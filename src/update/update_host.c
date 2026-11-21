@@ -94,6 +94,28 @@ enum {
 
 static unsigned joy_last;
 
+enum { REPEAT_KEYBOARD = 1, REPEAT_JOYSTICK = 2 };
+
+static struct {
+  unsigned held;
+  double next;
+} repeat[2];
+
+static void repeat_key(int key, int pressed, unsigned source) {
+  if (key != UH_KEY_UP && key != UH_KEY_DOWN) {
+    return;
+  }
+  int i = key == UH_KEY_UP ? 0 : 1;
+  if (pressed) {
+    if (!repeat[i].held) {
+      repeat[i].next = host_time() + 0.4;
+    }
+    repeat[i].held |= source;
+  } else {
+    repeat[i].held &= ~source;
+  }
+}
+
 static unsigned joy_state(void) {
   unsigned bits = 0;
   for (int pad = 0; pad < HOST_PADS; pad++) {
@@ -120,6 +142,7 @@ static unsigned joy_state(void) {
 }
 
 void uh_take_screen(int active) {
+  memset(repeat, 0, sizeof(repeat));
   if (!active) {
     // platform.c sets the emulator's own view again.
     return;
@@ -146,9 +169,11 @@ int uh_read_key(int *key, int *pressed) {
     switch (usage) {
     case K_UP:
       *key = UH_KEY_UP;
+      repeat_key(*key, *pressed, REPEAT_KEYBOARD);
       return 1;
     case K_DOWN:
       *key = UH_KEY_DOWN;
+      repeat_key(*key, *pressed, REPEAT_KEYBOARD);
       return 1;
     case K_LEFT:
       *key = UH_KEY_LEFT;
@@ -192,6 +217,16 @@ int uh_read_key(int *key, int *pressed) {
       joy_last ^= joy_keys[i].bit;
       *key = joy_keys[i].key;
       *pressed = (now & joy_keys[i].bit) != 0;
+      repeat_key(*key, *pressed, REPEAT_JOYSTICK);
+      return 1;
+    }
+  }
+  double time = host_time();
+  for (int i = 0; i < 2; i++) {
+    if (repeat[i].held && time >= repeat[i].next) {
+      repeat[i].next = time + 0.06;
+      *key = i == 0 ? UH_KEY_UP : UH_KEY_DOWN;
+      *pressed = 1;
       return 1;
     }
   }

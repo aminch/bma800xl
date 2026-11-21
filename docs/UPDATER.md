@@ -47,9 +47,10 @@ differs from the new version:
 | **New** | A file the new version adds | Add |
 | **Changed** | A file you changed (it matches no release) | Keep |
 
-Use Up/Down (keyboard, gamepad or joystick) to move, and Return, Space, Fire
-or the gamepad's A button to switch a file between Replace and Keep. A group
-heading switches the whole group. `start.elf` and `fixup.dat` always switch
+Use Up/Down (keyboard, gamepad or joystick) to move and hold either direction to
+repeat. Use Return, Space, Fire or the gamepad's A button to switch a file
+between Replace and Keep. A group heading switches the whole group.
+`start.elf` and `fixup.dat` always switch
 together, as do the Pi 4's `start4.elf` and `fixup4.dat`. Replacing
 `config.txt` or `cmdline.txt` loses your changes to it; the settings saved
 from the menu are in `bma800xl.cfg`, which is never replaced.

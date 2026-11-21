@@ -1,3 +1,7 @@
+## 1.4.8
+
+- Add directional repeat to BMA800XL Updater menu
+
 ## 1.4.7
 
 - Fix the web UI failing in Safari: idle connections stay open until a request arrives
