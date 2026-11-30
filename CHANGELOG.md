@@ -1,5 +1,6 @@
-## 1.4.8
+## 1.5.0
 
+- Add FujiNet N1: networking for XL Term (Telnet) and XL Browser (HTTP/HTTPS)
 - Add directional repeat to BMA800XL Updater menu
 
 ## 1.4.7
