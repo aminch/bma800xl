@@ -193,6 +193,17 @@ check_image joytest right
 check_image joytest fire
 check_image joytest back
 
+echo "Clock status and manual sync in the Network menu"
+BMA_IP=192.0.2.1 run clock 50 'network=wifi' \
+    "$(tap 150 0x3a)$(tap 170 0x52)$(tap 180 0x28)$(for f in 200 210 220 230 240 250 260 270; do tap "$f" 0x51; done)280 shot retry.ppm\n$(tap 290 0x28)450 shot synced.ppm\n$(tap 460 0x28)480 shot syncing.ppm\n600 shot refreshed.ppm\n610 quit\n"
+check_image clock retry
+check_log clock 'manual clock sync' "Sync Time Now requested a retry"
+check_image clock synced
+if [ ! -s "$OUT/clock/syncing.ppm" ] || cmp -s "$OUT/clock/synced.ppm" "$OUT/clock/syncing.ppm"; then
+    fail clock "no visible change during the second sync"
+fi
+cmp "$OUT/clock/synced.ppm" "$OUT/clock/refreshed.ppm" || fail clock "sync indicator did not clear"
+
 echo "Wi-Fi scan"
 # Network is one up from Emulator Menu; Scan is one down in Network. Choose
 # the strongest network, which needs a password: the Network page comes

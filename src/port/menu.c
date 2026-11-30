@@ -37,6 +37,7 @@
 #include "platform.h"
 #include "sound.h"
 #include "ui.h"
+#include "ui_basic.h"
 #include "util.h"
 
 #include "../host.h"
@@ -433,9 +434,37 @@ static int scan_wifi(void)
 	return aps[chosen].secure && wifi_psk[0] == '\0' ? 2 : 1;
 }
 
+static int watching_clock;
+static double next_clock_check;
+static char clock_text[40];
+
+int BMA_ClockMenuChanged(void)
+{
+	char text[sizeof(clock_text)];
+	int minute, changed;
+	unsigned retry;
+	enum host_clock_state state;
+	if (!watching_clock || host_time() < next_clock_check)
+		return FALSE;
+	next_clock_check = host_time() + 1.0;
+	state = host_clock_status(&minute, &retry);
+	if (minute >= 0)
+		snprintf(text, sizeof(text), "Clock: %02d:%02d%s", minute / 60, minute % 60,
+		         state == HOST_CLOCK_SYNCING ? " (syncing...)" : "");
+	else if (state == HOST_CLOCK_IDLE && retry)
+		snprintf(text, sizeof(text), "Clock: Not set (retry in %u min)", (retry + 59) / 60);
+	else if (state == HOST_CLOCK_SYNCING)
+		strcpy(text, "Clock: Syncing...");
+	else
+		strcpy(text, "Clock: Not set");
+	changed = strcmp(clock_text, text) != 0;
+	strcpy(clock_text, text);
+	return changed;
+}
+
 static void network_menu(void)
 {
-	enum { N_DEVICE, N_SCAN, N_SSID, N_PASSWORD, N_COUNTRY, N_WEBUI, N_PIN, N_TIMEZONE, N_REBOOT };
+	enum { N_DEVICE, N_SCAN, N_SSID, N_PASSWORD, N_COUNTRY, N_WEBUI, N_PIN, N_TIMEZONE, N_SYNC, N_REBOOT };
 	static const char *const devices[] = {"off", "ethernet", "wifi", NULL};
 	static const char *const device_names[] = {"Off", "Ethernet", "Wi-Fi", NULL};
 	static char status[64], device[16], ssid[20 * 4 + 1], password[16], country[8], pin[12], tz[16];
@@ -450,6 +479,9 @@ static void network_menu(void)
 		UI_MENU_CHECK(N_WEBUI, "Web UI"),
 		UI_MENU_ACTION_PREFIX(N_PIN, "Web UI PIN: ", pin),
 		UI_MENU_ACTION_PREFIX(N_TIMEZONE, "Time Zone: ", tz),
+		UI_MENU_LABEL(""),
+		UI_MENU_LABEL(clock_text),
+		UI_MENU_ACTION(N_SYNC, "Sync Time Now"),
 		UI_MENU_LABEL(""),
 		UI_MENU_LABEL("Changes apply after a reboot."),
 		UI_MENU_ACTION(N_REBOOT, "Reboot Now"),
@@ -475,7 +507,15 @@ static void network_menu(void)
 			snprintf(tz, sizeof(tz), "UTC%+d", minutes / 60);
 		items[7].flags = BMA_MenuCheckFlags(BMA_MenuSettingOn("webui", TRUE));
 
-		option = UI_driver->fSelect("Network", 0, option, items, NULL);
+		int selection_type;
+		watching_clock = TRUE;
+		next_clock_check = 0;
+		BMA_ClockMenuChanged();
+		do {
+			selection_type = 0;
+			option = UI_driver->fSelect("Network", 0, option, items, &selection_type);
+		} while (selection_type == UI_BASIC_USER_REFRESH && option >= 0);
+		watching_clock = FALSE;
 		switch (option) {
 		case N_DEVICE: {
 			int i = BMA_MenuChoose("Network", device_names, device_index);
@@ -531,6 +571,25 @@ static void network_menu(void)
 			if (h >= 0 && h != current) {
 				BMA_MenuSaveSettingInt("timezone", (h - 12) * 60);
 				reboot_needed = TRUE;
+			}
+			break;
+		}
+		case N_SYNC: {
+			int minute;
+			unsigned retry;
+			switch (host_clock_status(&minute, &retry)) {
+			case HOST_CLOCK_IDLE:
+				host_clock_sync();
+				break;
+			case HOST_CLOCK_OFF:
+				UI_driver->fMessage("Networking is off.", 1);
+				break;
+			case HOST_CLOCK_WAITING:
+				UI_driver->fMessage("Waiting for the network.", 1);
+				break;
+			case HOST_CLOCK_SYNCING:
+				UI_driver->fMessage("Clock sync already in progress.", 1);
+				break;
 			}
 			break;
 		}

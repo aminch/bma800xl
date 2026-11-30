@@ -185,6 +185,12 @@ int host_network_address(char *address, unsigned size);
 /* Network state for people: "Wi-Fi 192.168.1.50", "Off", "Ethernet:
    waiting for address"... */
 void host_network_status(char *text, unsigned size);
+enum host_clock_state {
+	HOST_CLOCK_OFF, HOST_CLOCK_WAITING, HOST_CLOCK_SYNCING, HOST_CLOCK_IDLE
+};
+/* Local minute of day (-1 until set) and seconds until the next attempt. */
+enum host_clock_state host_clock_status(int *minute, unsigned *retry);
+void host_clock_sync(void);
 /* A Wi-Fi network found by host_wifi_scan(). signal is in dBm. */
 struct host_wifi_ap {
 	char ssid[33];

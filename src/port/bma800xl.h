@@ -56,5 +56,6 @@ void bma_request_power(int power_off);
 /* menu.c: returns TRUE to go on to atari800's menu. */
 int BMA_Menu(void);
 int BMA_MenuRequests(void);
+int BMA_ClockMenuChanged(void);
 
 #endif /* BMA800XL_PORT_H_ */

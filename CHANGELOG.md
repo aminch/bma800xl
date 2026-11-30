@@ -5,6 +5,7 @@
   - **XL Browser:** browse HTTP and HTTPS sites
   - **XL Chat:** join IRC rooms and send private messages over TCP
   - See the [networking guide](docs/NETWORKING.md) to enable N1: and set up HTTPS
+- Network menu: show the current time set (24-hour), sync status and a **Sync Time Now** option
 - Add directional repeat to BMA800XL Updater menu
 
 ## 1.4.7

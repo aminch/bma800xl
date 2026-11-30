@@ -144,6 +144,7 @@ int host_key_event(int *usage, int *pressed)
 	return 1;
 }
 int BMA_MenuRequests(void) { return 0; }
+int BMA_ClockMenuChanged(void) { return 0; }
 void bma_request_power(int power) { assert(!"unexpected power request"); }
 
 static void reset(void)

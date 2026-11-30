@@ -329,6 +329,11 @@ The network also sets the Pi's clock, so files saved on the card get the
 right date and time. Set `timezone` to your offset from UTC in minutes, for
 example `timezone=600` for UTC+10.
 
+The Network menu shows the current local time in 24-hour format. Until
+the clock is set it shows *Not set*, with the retry time after a failed
+attempt. Choose *Sync Time Now* to try again without rebooting. If the time
+is already set, it stays visible with *syncing...* beside it during the update.
+
 ### Calling BBSes (R: device)
 
 With the network on, the Atari can call telnet BBSes through an emulated

@@ -638,6 +638,33 @@ void host_network_status(char *text, unsigned size)
 		snprintf(text, size, "Off");
 }
 
+/* Simulate a failed first sync and a successful manual retry. */
+static double clock_requested = -1;
+static double clock_set = -1;
+
+enum host_clock_state host_clock_status(int *minute, unsigned *retry)
+{
+	*minute = -1;
+	*retry = 0;
+	if (getenv("BMA_IP") == NULL)
+		return HOST_CLOCK_OFF;
+	if (clock_requested >= 0 && now >= clock_requested + 1 && clock_set < 0)
+		clock_set = clock_requested + 1;
+	if (clock_set >= 0)
+		*minute = (21 * 60 + 42 + (unsigned)(now - clock_set) / 60) % 1440;
+	if (clock_requested < 0)
+		*retry = 300;
+	else if (now < clock_requested + 1)
+		return HOST_CLOCK_SYNCING;
+	return HOST_CLOCK_IDLE;
+}
+
+void host_clock_sync(void)
+{
+	clock_requested = now;
+	fprintf(stderr, "[sim] manual clock sync\n");
+}
+
 /* BMA_FUJINET_REPLY supplies a page or a BBS greeting without a network. */
 static const char *fuji_reply;
 static long fuji_ready;

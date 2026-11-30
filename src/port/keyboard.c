@@ -284,7 +284,7 @@ int PLATFORM_Keyboard(void)
 	if (action != AKEY_NONE)
 		code = action;
 
-	if (code == AKEY_NONE && BMA_GamepadMenuChanged())
+	if (code == AKEY_NONE && (BMA_GamepadMenuChanged() || BMA_ClockMenuChanged()))
 		return UI_BASIC_KEY_REFRESH;
 
 	/* In the joystick test, a change on any joystick sends Tab, which makes
