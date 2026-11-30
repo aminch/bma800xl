@@ -1,6 +1,10 @@
 ## 1.5.0
 
-- Add FujiNet N1: networking for XL Term (Telnet) and XL Browser (HTTP/HTTPS)
+- Add FujiNet N1: networking for [XL Office](https://xloffice.mycomuapp.com/en/) apps over the Pi's own connection, with no PC or FujiNet hardware needed:
+  - **XL Term:** call bulletin boards over Telnet
+  - **XL Browser:** browse HTTP and HTTPS sites
+  - **XL Chat:** join IRC rooms and send private messages over TCP
+  - See the [networking guide](docs/NETWORKING.md) to enable N1: and set up HTTPS
 - Add directional repeat to BMA800XL Updater menu
 
 ## 1.4.7

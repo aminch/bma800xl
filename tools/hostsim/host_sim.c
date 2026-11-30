@@ -641,14 +641,14 @@ void host_network_status(char *text, unsigned size)
 /* BMA_FUJINET_REPLY supplies a page or a BBS greeting without a network. */
 static const char *fuji_reply;
 static long fuji_ready;
-static int fuji_telnet;
+static int fuji_stream;
 
 int host_fujinet_open(const char *url)
 {
 	fuji_reply = getenv("BMA_FUJINET_REPLY");
 	fprintf(stderr, "[sim] FujiNet open %s\n", url);
 	fuji_ready = frame + 1;
-	fuji_telnet = strncasecmp(url, "telnet://", 9) == 0;
+	fuji_stream = strncasecmp(url, "telnet://", 9) == 0 || strncasecmp(url, "tcp://", 6) == 0;
 	return fuji_reply != NULL;
 }
 
@@ -660,7 +660,7 @@ int host_fujinet_status(unsigned *available)
 	if (frame < fuji_ready)
 		return HOST_FUJINET_CONNECTING;
 	*available = (unsigned) strlen(fuji_reply);
-	return *available || fuji_telnet ? HOST_FUJINET_CONNECTED : HOST_FUJINET_EOF;
+	return *available || fuji_stream ? HOST_FUJINET_CONNECTED : HOST_FUJINET_EOF;
 }
 
 unsigned host_fujinet_read(uint8_t *data, unsigned size)
@@ -679,7 +679,7 @@ unsigned host_fujinet_read(uint8_t *data, unsigned size)
 
 unsigned host_fujinet_write(const uint8_t *data, unsigned size)
 {
-	if (!fuji_telnet || fuji_reply == NULL || frame < fuji_ready)
+	if (!fuji_stream || fuji_reply == NULL || frame < fuji_ready)
 		return 0;
 	fprintf(stderr, "[sim] FujiNet sent %.*s\n", (int) size, (const char *)data);
 	return size;

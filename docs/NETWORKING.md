@@ -82,7 +82,7 @@ Type these in the terminal when not connected, ending with Return:
 A key pressed while it dials cancels the call. Each call is written to the
 log.
 
-## FujiNet N1: (XL Term and XL Browser)
+## FujiNet N1: (XL Term, XL Chat and XL Browser)
 
 Use the Pi's existing Ethernet or Wi-Fi connection. In *Emulator Settings*
 turn on *SIO patch (fast disk access)* and *FujiNet N1: (needs SIO patch)*.
@@ -91,6 +91,8 @@ different program needs it. Mount the application's ATR locally as D1:.
 
 - **XL Term:** in the phone book choose an `N:TELNET://host:port/` entry. Do
   not enter an `ATDT` command for N1:.
+- **XL Chat:** choose an IRC server from the network list. XL Chat uses
+  `N:TCP://host:port` for plain, unencrypted IRC (usually port 6667).
 - **XL Browser:** turn BASIC off before booting. Press Ctrl+L and enter an
   `http://` or `https://` address. For HTTPS, put a trusted PEM root CA
   bundle named `fujinet-ca.pem` in the root of the SD card. For example,

@@ -54,6 +54,13 @@ int main() {
   assert(!url.Parse("telnet://host:65536"));
   assert(!url.Parse("http://host/a\r\nX:injected"));
   assert(url.Parse("TeLnEt://bbs.test:23/"));
+  assert(url.Parse("TCP://irc.libera.chat:6667") && url.scheme == Url::Tcp &&
+         url.port == 6667 && !strcmp(url.host, "irc.libera.chat"));
+  assert(url.Parse("tcp://127.0.0.1:1234/"));
+  assert(!url.Parse("tcp://irc.test"));
+  assert(!url.Parse("tcp://irc.test:6667/channel"));
+  assert(url.Parse("http://example.test/"));
+  assert(!url.Redirect("tcp://irc.test:6667"));
 
   Response chunk;
   assert(feed(chunk, "HTTP/1.1 100 Continue\r\n\r\nHTTP/1.1 200 OK\r\n"

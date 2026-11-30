@@ -341,7 +341,8 @@ Settings*, enable the SIO patch and the FujiNet N1: network device, then
 choose *Save Configuration*. N1: is off by default and independent of the
 850 modem and the web UI.
 
-Boot the XL Term or XL Browser disk normally (BASIC off for XL Browser).
+Boot the app's disk normally (BASIC off for XL Browser). In XL Chat,
+choose an IRC server from the network list.
 In XL Term choose an `N:TELNET://` phone-book entry; in XL Browser press
 Ctrl+L and enter a web address. The Pi makes the connection itself; no PC,
 FujiNet hardware or Atari handler disk is needed. See [Networking](NETWORKING.md)

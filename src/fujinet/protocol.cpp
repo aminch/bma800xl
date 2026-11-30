@@ -41,7 +41,16 @@ bool uriCharacters(const char *s) {
 }
 
 unsigned portFor(Url::Scheme scheme) {
-  return scheme == Url::Telnet ? 23 : scheme == Url::Http ? 80 : 443;
+  switch (scheme) {
+    case Url::Telnet:
+      return 23;
+    case Url::Http:
+      return 80;
+    case Url::Https:
+      return 443;
+    default:
+      return 0;
+  }
 }
 
 bool number(const char *s, unsigned base, uint64_t &out, const char **end) {
@@ -104,7 +113,10 @@ bool Url::Parse(const char *text) {
   if (!text || !uriCharacters(text)) {
     return false;
   }
-  if (!strncasecmp(text, "telnet://", 9)) {
+  if (!strncasecmp(text, "tcp://", 6)) {
+    scheme = Tcp;
+    text += 6;
+  } else if (!strncasecmp(text, "telnet://", 9)) {
     scheme = Telnet;
     text += 9;
   } else if (!strncasecmp(text, "http://", 7)) {
@@ -145,7 +157,7 @@ bool Url::Parse(const char *text) {
     }
     port = parsed;
   }
-  if (*text && !strchr("/?#", *text)) {
+  if (!port || (*text && !strchr("/?#", *text))) {
     return false;
   }
   n = strcspn(text, "#");
@@ -156,7 +168,7 @@ bool Url::Parse(const char *text) {
   path[0] = '/';
   memcpy(path + prefix, text, n);
   path[prefix + n] = 0;
-  return scheme != Telnet || !strcmp(path, "/");
+  return !IsStream() || !strcmp(path, "/");
 }
 
 int Url::Authority(char *out, unsigned size) const {
@@ -180,7 +192,7 @@ bool Url::Redirect(const char *location) {
       }
       location = buf;
     }
-    if (!next.Parse(location) || next.scheme == Telnet ||
+    if (!next.Parse(location) || next.IsStream() ||
         (scheme == Https && next.scheme != Https)) {
       return false;
     }

@@ -135,8 +135,7 @@ public:
 
   unsigned Write(const unsigned char *p, unsigned n) {
     Guard guard(lock);
-    return p && state == HOST_FUJINET_CONNECTED &&
-                   requested.scheme == Url::Telnet
+    return p && state == HOST_FUJINET_CONNECTED && requested.IsStream()
                ? tx.Put(p, n)
                : 0;
   }
@@ -179,7 +178,9 @@ private:
   void Publish(unsigned id, int newState, const unsigned char *p, unsigned n) {
     Guard guard(lock);
     if (generation == id) {
-      rx.Put(p, n);
+      if (n) {
+        rx.Put(p, n);
+      }
       state = newState;
     }
   }
@@ -216,8 +217,8 @@ private:
       if (socket.Connect(address, url.port) < 0 || !Current(id)) {
         break;
       }
-      if (url.scheme == Url::Telnet) {
-        return Telnet(id, socket);
+      if (url.IsStream()) {
+        return Stream(id, socket, url.scheme == Url::Telnet);
       }
       Response response;
       int result;
@@ -320,7 +321,7 @@ private:
     return resp.state == Response::Done ? HOST_FUJINET_EOF : HOST_FUJINET_ERROR;
   }
 
-  int Telnet(unsigned id, CSocket &socket) {
+  int Stream(unsigned id, CSocket &socket, bool telnet) {
     Publish(id, HOST_FUJINET_CONNECTED, nullptr, 0);
     TelnetCodec codec;
     unsigned char frame[FRAME_BUFFER_SIZE], out[FRAME_BUFFER_SIZE + 3];
@@ -328,12 +329,20 @@ private:
     unsigned burst = 0;
     while (Current(id)) {
       if (sent == used) {
-        unsigned n;
+        sent = 0;
+        unsigned n = 0;
         {
           Guard guard(lock);
-          n = generation == id ? tx.Get(frame, sizeof frame / 2) : 0;
+          if (generation != id) {
+            return HOST_FUJINET_CLOSED;
+          }
+          if (telnet) {
+            n = tx.Get(frame, sizeof frame / 2);
+            used = 0;
+          } else {
+            used = tx.Get(out, FRAME_BUFFER_SIZE);
+          }
         }
-        used = sent = 0;
         for (unsigned i = 0; i < n; ++i) {
           out[used++] = frame[i];
           if (frame[i] == 255) {
@@ -364,13 +373,16 @@ private:
         Pause();
         continue;
       }
-      unsigned payload = 0;
-      for (int i = 0; i < n; ++i) {
-        unsigned count;
-        if (codec.Feed(frame[i], out + used, count)) {
-          frame[payload++] = frame[i];
+      unsigned payload = n;
+      if (telnet) {
+        payload = 0;
+        for (int i = 0; i < n; ++i) {
+          unsigned count;
+          if (codec.Feed(frame[i], out + used, count)) {
+            frame[payload++] = frame[i];
+          }
+          used += count;
         }
-        used += count;
       }
       Publish(id, HOST_FUJINET_CONNECTED, frame, payload);
       if (++burst % 16 == 0) {

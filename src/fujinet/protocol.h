@@ -28,10 +28,11 @@
 namespace FujiNet {
 
 struct Url {
-  enum Scheme { Telnet, Http, Https } scheme;
+  enum Scheme { Tcp, Telnet, Http, Https } scheme;
 
   char host[254], path[1024];
   unsigned port;
+  bool IsStream() const { return scheme == Tcp || scheme == Telnet; }
   bool Parse(const char *text);
   bool Redirect(const char *location);
   int Authority(char *out, unsigned size) const;
