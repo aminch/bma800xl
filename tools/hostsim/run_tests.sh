@@ -54,6 +54,7 @@ fi
 make -s -C "$HERE" -j"$(nproc 2>/dev/null || echo 2)" || exit 1
 make -s -C "$HERE" test-mouse || exit 1
 make -s -C "$HERE" test-gamepad || exit 1
+make -s -C "$HERE" test-fujinet || exit 1
 
 rm -rf "$OUT"
 mkdir -p "$OUT"
@@ -530,6 +531,48 @@ open(sys.argv[1], "wb").write(header + image)
 EOF
 run siospeed 50 "autostart=sio.atr" '300 shot result.ppm\n310 quit\n'
 check_image siospeed result
+
+echo "FujiNet N1 reads a page and sends its bytes to a Telnet session"
+mkdir -p "$OUT/fujinet"
+python3 - "$OUT/fujinet/network.xex" <<'EOF'
+import sys
+import struct
+code = bytearray()
+def set_byte(address, value):
+    code.extend((0xa9, value, 0x8d, address & 255, address >> 8))
+def sio(command, direction, buffer, length, aux):
+    dcb = struct.pack("<4B3H", 0x71, 1, ord(command), direction, buffer, 3, length)
+    for i, b in enumerate(dcb + struct.pack("<H", aux)):
+        set_byte(0x300 + i, b)
+    code.extend((0x20, 0x59, 0xe4, 0x10, 0x01, 0x02))  # SIOV; BPL ok; CIM
+def expect(address, value):
+    code.extend((0xad, address & 255, address >> 8, 0xc9, value, 0xf0, 1, 0x02))
+sio('O', 0x80, 0x4000, 256, 4)
+sio('S', 0x40, 0x4200, 4, 0)
+expect(0x4200, 5)
+sio('R', 0x40, 0x4300, 2, 2)
+sio('S', 0x40, 0x4200, 4, 0)
+expect(0x4200, 3)
+sio('R', 0x40, 0x4302, 3, 3)
+sio('S', 0x40, 0x4200, 4, 0)
+expect(0x4200, 0)
+expect(0x4203, 136)  # FujiNet EOF
+sio('C', 0, 0, 0, 0)
+sio('O', 0x80, 0x4100, 256, 12)
+sio('W', 0x80, 0x4300, 5, 5)
+sio('C', 0, 0, 0, 0)
+code.extend((0x4c, len(code) & 255, (0x2000 + len(code)) >> 8))
+def segment(address, data):
+    return struct.pack("<HH", address, address + len(data) - 1) + data
+with open(sys.argv[1], 'wb') as f:
+    f.write(b'\xff\xff' + segment(0x2000, code))
+    for address, url in [(0x4000, b'N:HTTPS://test.invalid/page'), (0x4100, b'N:TELNET://test.invalid:23/')]:
+        f.write(segment(address, (url + b'\x9b').ljust(256, b'\0')))
+    f.write(segment(0x02e0, struct.pack("<H", 0x2000)))
+EOF
+printf 'Atari800\nFUJINET_N1=1\n' > "$OUT/fujinet/atari800.cfg"
+BMA_FUJINET_REPLY=hello run fujinet 50 'autostart=network.xex' '250 quit\n'
+check_log fujinet '\[sim\] FujiNet sent hello$' "SIO open, status, split read, EOF, close and write"
 
 echo "Gamepad in a game, with an idle extra pad in slot 1"
 mkdir -p "$OUT/joy"

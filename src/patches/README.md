@@ -29,6 +29,7 @@ are kept. `git -C third_party/atari800 diff` shows what is patched.
 
 | Patch | Description |
 | --- | --- |
+| `atari800_fujinet.diff` | Routes patched SIOV requests for `$71`, unit 1, to the port's FujiNet network device. Adds the Emulator Settings checkbox and closes the session on reset or exit. |
 | `atari800_sio_framing_error.diff` | A reply from an emulated drive that POKEY receives at a speed the drive doesn't use arrives garbled with a framing error, as on a real Atari. atari800 only checked the speed of command frames, so a loader probing for a faster drive always found one: MyPicoDos 4.05 took the drive for a 1050 Turbo, read the wrong sectors and crashed (CIM at `$174D`). Now its probe fails and it uses XF551 high speed. |
 | `atari800_paddles.diff` | Declares `Atari_POT()` for BMA800XL, as for the SDL2 and Dreamcast ports, so USB paddles (gamepad axes) reach the POKEY POT inputs; it was fixed at 228. |
 | `atari800_trakball_motion.diff` | CX22 movement retains fractional pulses between frames and clocks each axis evenly across the scanlines. ST and Amiga mouse emulation is unchanged. Based on atari800's `src/input.c`. |

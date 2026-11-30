@@ -132,6 +132,11 @@ then
     git -C "$CIRCLE_HOME" submodule update --init addon/wlan/hostap
 fi
 
+if [ ! -f "$CIRCLE_STDLIB/libs/mbedtls/library/ssl_tls.c" ]
+then
+    git -C "$CIRCLE_STDLIB" submodule update --init libs/mbedtls
+fi
+
 echo "=============================================================="
 echo "APPLY PATCHES"
 echo "=============================================================="
@@ -155,7 +160,7 @@ echo "BUILD CIRCLE-STDLIB for Raspberry Pi $RASPI"
 echo "=============================================================="
 cd "$CIRCLE_STDLIB"
 find . -name config.cache -delete
-./configure --raspberrypi=$RASPI --kernel-max-size 16 "${CONFIGURE_PREFIX[@]}"
+./configure --raspberrypi=$RASPI --kernel-max-size 16 --opt-tls "${CONFIGURE_PREFIX[@]}"
 make -C libs/circle clean >/dev/null 2>&1 || true
 make -j"$(nproc)"
 

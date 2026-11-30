@@ -195,6 +195,21 @@ struct host_wifi_ap {
    (up to MAX), or -1 if Wi-Fi isn't running (it starts only when it is the
    selected network). */
 int host_wifi_scan(struct host_wifi_ap *aps, int max);
+
+/* ---- FujiNet N1: -------------------------------------------------------- */
+enum {
+	HOST_FUJINET_CLOSED,
+	HOST_FUJINET_CONNECTING,
+	HOST_FUJINET_CONNECTED,
+	HOST_FUJINET_EOF,
+	HOST_FUJINET_ERROR
+};
+/* OPEN queues a URL; STATUS reports its state and the unread byte count. */
+int host_fujinet_open(const char *url);
+int host_fujinet_status(unsigned *available);
+unsigned host_fujinet_read(uint8_t *data, unsigned size);
+unsigned host_fujinet_write(const uint8_t *data, unsigned size);
+void host_fujinet_close(void);
 /* ---- Modem (the R: device's TCP connection) ------------------------------ */
 
 #define HOST_MODEM_IDLE       0  /* no call: never dialled, failed or hung up */

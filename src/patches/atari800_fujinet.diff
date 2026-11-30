@@ -1,0 +1,134 @@
+diff --git a/src/atari.c b/src/atari.c
+index 96c95624..87516117 100644
+--- a/src/atari.c
++++ b/src/atari.c
+@@ -91,6 +91,9 @@
+ #include "rtime.h"
+ #include "pbi.h"
+ #include "sio.h"
++#ifdef BMA800XL
++#include "fujinet.h"
++#endif
+ #include "sysrom.h"
+ #include "util.h"
+ #if !defined(BASIC) && !defined(CURSES_BASIC)
+@@ -235,6 +238,9 @@ void Atari800_UpdateJumper(void)
+ 
+ void Atari800_Warmstart(void)
+ {
++#ifdef BMA800XL
++	FujiNet_Reset();
++#endif
+ 	if (Atari800_machine_type == Atari800_MACHINE_800) {
+ 		/* A real Axlon homebanks on reset */
+ 		/* XXX: what does Mosaic do? */
+@@ -264,6 +270,9 @@ void Atari800_Warmstart(void)
+ 
+ void Atari800_Coldstart(void)
+ {
++#ifdef BMA800XL
++	FujiNet_Reset();
++#endif
+ 	PBI_Reset();
+ 	PIA_Reset();
+ 	ANTIC_Reset();
+diff --git a/src/ui.c b/src/ui.c
+index 5b651bcf..39ba87fb 100644
+--- a/src/ui.c
++++ b/src/ui.c
+@@ -62,6 +62,9 @@
+ #include "rtime.h"
+ #include "screen.h"
+ #include "sio.h"
++#ifdef BMA800XL
++#include "fujinet.h"
++#endif
+ #include "statesav.h"
+ #include "sysrom.h"
+ #include "ui.h"
+@@ -2271,6 +2274,9 @@ static void AtariSettings(void)
+ #else
+ 		UI_MENU_CHECK(6, "R: device (Atari850 via net):"),
+ #endif
++#endif
++#ifdef BMA800XL
++		UI_MENU_CHECK(22, "FujiNet N1: (needs SIO patch):"),
+ #endif
+ 		UI_MENU_SUBMENU(11, "Host device settings"),
+ 		UI_MENU_SUBMENU(13, "System ROM settings"),
+@@ -2306,6 +2312,9 @@ static void AtariSettings(void)
+ 		SetItemChecked(menu_array, 5, Devices_enable_p_patch);
+ #ifdef R_IO_DEVICE
+ 		SetItemChecked(menu_array, 6, Devices_enable_r_patch);
++#endif
++#ifdef BMA800XL
++		SetItemChecked(menu_array, 22, FujiNet_enabled);
+ #endif
+ 		SetItemChecked(menu_array, 16, CFG_save_on_exit);
+ 
+@@ -2324,6 +2333,10 @@ static void AtariSettings(void)
+ 			break;
+ 		case 3:
+ 			ESC_enable_sio_patch = !ESC_enable_sio_patch;
++#ifdef BMA800XL
++			if (!ESC_enable_sio_patch)
++				FujiNet_Reset();
++#endif
+ 			break;
+ 		case 5:
+ 			Devices_enable_p_patch = !Devices_enable_p_patch;
+@@ -2332,6 +2345,13 @@ static void AtariSettings(void)
+ 		case 6:
+ 			Devices_enable_r_patch = !Devices_enable_r_patch;
+ 			break;
++#endif
++#ifdef BMA800XL
++		case 22:
++			FujiNet_enabled = !FujiNet_enabled;
++			if (!FujiNet_enabled)
++				FujiNet_Reset();
++			break;
+ #endif
+ 		case 11:
+ 			HDeviceStatus();
+diff --git a/src/sio.c b/src/sio.c
+--- a/src/sio.c
++++ b/src/sio.c
+@@ -44,6 +44,9 @@
+ #include "pokey.h"
+ #include "pokeysnd.h"
+ #include "sio.h"
++#ifdef BMA800XL
++#include "fujinet.h"
++#endif
+ #include "util.h"
+ #ifndef BASIC
+ #include "statesav.h"
+@@ -207,6 +210,9 @@ int SIO_Initialise(int *argc, char *argv[])
+ void SIO_Exit(void)
+ {
+ 	int i;
++#ifdef BMA800XL
++	FujiNet_Reset();
++#endif
+ 	for (i = 1; i <= SIO_MAX_DRIVES; i++)
+ 		SIO_Dismount(i);
+ }
+@@ -1143,6 +1149,17 @@ void SIO_Handler(void)
+ 	/* Disk 1 -> unit = 0 */
+ 	unit -= 0x31;
+ 
++#ifdef BMA800XL
++	if (FujiNet_enabled && MEMORY_dGetByte(0x300) == 0x71 && MEMORY_dGetByte(0x301) == 1) {
++		int reply = FujiNet_Command(cmd, MEMORY_dGetByte(0x303), data, length, sector, MEMORY_dGetByte(0x306));
++		if (reply < 0) {
++			CPU_regPC = 0xe459; /* stay at SIOV while the network task runs */
++			return;
++		}
++		result = reply;
++	}
++	else
++#endif
+ 	if (MEMORY_dGetByte(0x300) != 0x60 && unit < SIO_MAX_DRIVES && (SIO_drive_status[unit] != SIO_OFF || BINLOAD_start_binloading)) {	/* UBYTE range ! */
+ #ifdef DEBUG
+ 		Log_print("SIO disk command is %02x %02x %02x %02x %02x   %02x %02x %02x %02x %02x %02x",

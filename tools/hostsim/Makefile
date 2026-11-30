@@ -18,7 +18,7 @@ OUT := build
 OBJS := $(addprefix $(OUT)/a8/,$(A8_SRCS:.c=.o)) \
         $(OUT)/port/platform.o $(OUT)/port/keyboard.o $(OUT)/port/gamepad.o \
         $(OUT)/port/menu.o $(OUT)/port/menu_controllers.o $(OUT)/port/modem.o \
-        $(OUT)/gamepad_profiles.o $(OUT)/host_sim.o $(OUT)/update_stub.o
+        $(OUT)/port/fujinet.o $(OUT)/gamepad_profiles.o $(OUT)/host_sim.o $(OUT)/update_stub.o
 
 all: $(OUT)/bma800xl_sim
 
@@ -37,6 +37,13 @@ $(OUT)/gamepad_test: gamepad_test.c $(ROOT)/src/port/keyboard.c $(ROOT)/src/port
 
 test-gamepad: $(OUT)/gamepad_test
 	./$(OUT)/gamepad_test
+
+$(OUT)/fujinet_protocol_test: fujinet_protocol_test.cpp $(ROOT)/src/fujinet/protocol.cpp $(ROOT)/src/fujinet/protocol.h
+	@mkdir -p $(OUT)
+	$(CXX) -O2 -Wall -Wextra -o $@ $< $(ROOT)/src/fujinet/protocol.cpp
+
+test-fujinet: $(OUT)/fujinet_protocol_test
+	./$(OUT)/fujinet_protocol_test
 
 $(OUT)/bma800xl_sim: $(OBJS)
 	$(CC) -o $@ $(OBJS) -lm
@@ -68,4 +75,4 @@ $(OUT)/host_sim.o: host_sim.c $(ROOT)/src/host.h
 clean:
 	rm -rf $(OUT)
 
-.PHONY: all clean test-mouse test-gamepad
+.PHONY: all clean test-mouse test-gamepad test-fujinet

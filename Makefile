@@ -34,7 +34,8 @@ A8_LIB := $(BUILD)/libatari800.a
 OBJS = src/main.o src/kernel.o src/logging.o src/options.o src/gamepad_profiles.o \
        src/port/platform.o src/port/keyboard.o src/port/gamepad.o src/port/menu.o \
        src/port/menu_controllers.o src/port/fswrap.o \
-       src/port/modem.o src/network.o src/network_time_sync.o src/modem.o \
+       src/port/modem.o src/port/fujinet.o src/network.o src/network_time_sync.o src/modem.o \
+       src/fujinet/network.o src/fujinet/protocol.o src/fujinet/tls.o \
        src/webui/webui.o src/webui/webui_http.o src/webui/webui_fs.o \
        src/webui/webui_machine.o src/webui/webui_assets.o \
        src/sdcard/sd_fs_fatfs.o src/sdcard/sd_fs_file.o
@@ -83,6 +84,9 @@ endif
 include $(CIRCLEHOME)/Rules.mk
 
 INCLUDE := $(CIRCLE_STDLIB_INCLUDES) $(INCLUDE) -I $(CIRCLEHOME)/addon/fatfs
+MBEDTLS_DIR := third_party/circle-stdlib/libs/mbedtls
+src/fujinet/tls.o src/fujinet/tls.d: CFLAGS += -I $(MBEDTLS_DIR)/include \
+    -DMBEDTLS_CONFIG_FILE='<circle-mbedtls/config-circle-mbedtls.h>'
 
 # zlib (third_party/zlib, decompression for the updater) without its gz*
 # file functions; the updater supplies zalloc/zfree. It is built unchanged,
@@ -150,6 +154,9 @@ VIDEOCORE_LIBS := \
 endif
 
 LIBS := $(A8_LIB) \
+	third_party/circle-stdlib/src/circle-mbedtls/libcircle-mbedtls.a \
+	$(MBEDTLS_DIR)/library/libmbedtls.a $(MBEDTLS_DIR)/library/libmbedx509.a \
+	$(MBEDTLS_DIR)/library/libmbedcrypto.a \
 	$(CIRCLE_STDLIB_INSTALL_DIR)/lib/libm.a \
 	$(CIRCLE_STDLIB_INSTALL_DIR)/lib/libc.a \
 	$(CIRCLE_STDLIB_INSTALL_DIR)/lib/libcirclenewlib.a \
@@ -170,7 +177,7 @@ EXTRACLEAN += $(OBJS) src/*.o src/port/*.d src/*.d src/webui/*.d src/sdcard/*.d 
               src/av/*.o src/av/*.d src/kms/common/*.o src/kms/common/*.d \
               src/kms/pi4/*.o src/kms/pi4/*.d \
               src/kms/pi5/*.o src/kms/pi5/*.d src/v3d/*.o src/v3d/*.d \
-              src/pi45/*.o src/pi45/*.d \
+              src/pi45/*.o src/pi45/*.d src/fujinet/*.d \
               $(UPDATER_OBJS) src/update/*.d src/update/update_stub.o third_party/zlib/*.d
 .PHONY: check-submodule distclean
 

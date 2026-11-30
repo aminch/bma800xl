@@ -59,6 +59,7 @@
 #include "../host.h"
 #include "../update/update.h"
 #include "bma800xl.h"
+#include "fujinet.h"
 
 /* On-screen message (see below). */
 static int message_frames;
@@ -627,6 +628,7 @@ const char *BMA_FileTitle(const char *dir)
 void PLATFORM_ConfigInit(void)
 {
 	view_mode = VIEW_NORMAL;
+	FujiNet_enabled = FALSE;
 	/* Start in BASIC, like a real 800XL. Hold Option (F2) while booting a
 	   game that needs BASIC off, or turn it off in System Settings. */
 	Atari800_disable_basic = FALSE;
@@ -634,9 +636,12 @@ void PLATFORM_ConfigInit(void)
 
 int PLATFORM_Configure(char *option, char *parameters)
 {
+	if (strcmp(option, "FUJINET_N1") == 0) {
+		FujiNet_enabled = Util_sscanbool(parameters) == 1;
+		return TRUE;
+	}
 	/* Older versions kept these in atari800.cfg. They are BMA800XL
 	   settings now, in bma800xl.cfg; skip them quietly. */
-	(void) parameters;
 	return strcmp(option, "BMA800XL_BORDER") == 0
 	    || strcmp(option, "BMA800XL_KEYPAD_JOYSTICK") == 0
 	    || strcmp(option, "BMA800XL_ARROW_JOYSTICK") == 0;
@@ -644,7 +649,7 @@ int PLATFORM_Configure(char *option, char *parameters)
 
 void PLATFORM_ConfigSave(FILE *fp)
 {
-	(void) fp;
+	fprintf(fp, "FUJINET_N1=%d\n", FujiNet_enabled);
 }
 
 /* ---- Requests from the web UI ----------------------------------------------- */

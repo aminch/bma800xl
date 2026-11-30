@@ -9,6 +9,7 @@
   - [PAL and NTSC](#pal-and-ntsc)
   - [Networking and the web UI](#networking-and-the-web-ui)
     - [Calling BBSes (R: device)](#calling-bbses-r-device)
+    - [FujiNet networking (N1:)](#fujinet-networking-n1)
   - [Options](#options)
   - [ROMs](#roms)
   - [Logging](#logging)
@@ -332,6 +333,20 @@ example `timezone=600` for UTC+10.
 
 With the network on, the Atari can call telnet BBSes through an emulated
 850 interface and modem: see [Calling BBSes](NETWORKING.md).
+
+### FujiNet networking (N1:)
+
+Connect the Pi in *BMA800XL Menu → Network*. In *Emulator Menu → Emulator
+Settings*, enable the SIO patch and the FujiNet N1: network device, then
+choose *Save Configuration*. N1: is off by default and independent of the
+850 modem and the web UI.
+
+Boot the XL Term or XL Browser disk normally (BASIC off for XL Browser).
+In XL Term choose an `N:TELNET://` phone-book entry; in XL Browser press
+Ctrl+L and enter a web address. The Pi makes the connection itself; no PC,
+FujiNet hardware or Atari handler disk is needed. See [Networking](NETWORKING.md)
+for HTTPS setup. This emulates the network device through the OS SIO routine,
+not FujiNet disk drives or a complete SIO peripheral.
 
 ## Options
 

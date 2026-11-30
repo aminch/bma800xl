@@ -24,6 +24,12 @@ See [`third_party/circle-stdlib/`](https://github.com/smuehlst/circle-stdlib/tre
 
 The Raspberry Pi 4 and Pi 5 HDMI sound ([`src/av/hdmisound.cpp`](../src/av/hdmisound.cpp)) is adapted from Circle's HDMI sound driver, under Circle's GNU General Public License version 3 or later.
 
+FujiNet HTTPS uses the [Mbed TLS](https://github.com/Mbed-TLS/mbedtls) library supplied with circle-stdlib. Mbed TLS is licensed under Apache-2.0 or GPL-2.0-or-later; both licence texts are in the SD card's `licenses` folder.
+
+## FujiNet
+
+The [FujiNet project](https://fujinet.online/) developed the Atari network-device protocol. BMA800XL's `N1:` device independently implements the commands used by XL Term and XL Browser, using the [FujiNet firmware](https://github.com/FujiNetWIFI/fujinet-firmware) as the reference for SIO commands, data transfers and status codes.
+
 ## GCC Runtime
 
 BMA800XL links runtime code from the [Arm GNU Toolchain](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads) 15.2.rel1 (GCC), under the GNU General Public License version 3 with the GCC Runtime Library Exception 3.1. The toolchain's GCC licence section is in [`sdcard/licenses/GCC-Runtime.txt`](../sdcard/licenses/GCC-Runtime.txt).

@@ -22,6 +22,7 @@
 
 #include "network.h"
 
+#include "fujinet/network.h"
 #include "modem.h"
 #include "network_time_sync.h"
 #include "options.h"
@@ -141,6 +142,7 @@ static void SetTcpReceiveWindow(unsigned segments, const char *network) {
 static void StartServices(const Options *options) {
   StartNetworkTimeSync(s_net);
   StartModem(s_net);
+  StartFujiNet(s_net);
   if (options->GetBool("webui", true)) {
     WebUiStart(s_net, options->Get("webui_pin", ""));
   }

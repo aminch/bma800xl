@@ -61,7 +61,7 @@ jobs:
       - name: Fetch submodules
         run: |
           git submodule update --init --depth 1 third_party/atari800 third_party/circle-stdlib
-          git -C third_party/circle-stdlib submodule update --init --depth 1 libs/circle libs/circle-newlib
+          git -C third_party/circle-stdlib submodule update --init --depth 1 libs/circle libs/circle-newlib libs/mbedtls
           git -C third_party/circle-stdlib/libs/circle submodule update --init --depth 1 addon/wlan/hostap
 
       - name: Install build tools

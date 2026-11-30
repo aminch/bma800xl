@@ -43,6 +43,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 #include "../../src/host.h"
 #include "../../src/gamepad_profiles.h"
@@ -635,6 +636,58 @@ void host_network_status(char *text, unsigned size)
 		snprintf(text, size, "Wi-Fi %s", ip);
 	else
 		snprintf(text, size, "Off");
+}
+
+/* BMA_FUJINET_REPLY supplies a page or a BBS greeting without a network. */
+static const char *fuji_reply;
+static long fuji_ready;
+static int fuji_telnet;
+
+int host_fujinet_open(const char *url)
+{
+	fuji_reply = getenv("BMA_FUJINET_REPLY");
+	fprintf(stderr, "[sim] FujiNet open %s\n", url);
+	fuji_ready = frame + 1;
+	fuji_telnet = strncasecmp(url, "telnet://", 9) == 0;
+	return fuji_reply != NULL;
+}
+
+int host_fujinet_status(unsigned *available)
+{
+	*available = 0;
+	if (fuji_reply == NULL)
+		return HOST_FUJINET_CLOSED;
+	if (frame < fuji_ready)
+		return HOST_FUJINET_CONNECTING;
+	*available = (unsigned) strlen(fuji_reply);
+	return *available || fuji_telnet ? HOST_FUJINET_CONNECTED : HOST_FUJINET_EOF;
+}
+
+unsigned host_fujinet_read(uint8_t *data, unsigned size)
+{
+	unsigned available;
+	host_fujinet_status(&available);
+	if (size > available)
+		size = available;
+	if (size) {
+		memcpy(data, fuji_reply, size);
+		fuji_reply += size;
+		fprintf(stderr, "[sim] FujiNet read %u bytes\n", size);
+	}
+	return size;
+}
+
+unsigned host_fujinet_write(const uint8_t *data, unsigned size)
+{
+	if (!fuji_telnet || fuji_reply == NULL || frame < fuji_ready)
+		return 0;
+	fprintf(stderr, "[sim] FujiNet sent %.*s\n", (int) size, (const char *)data);
+	return size;
+}
+
+void host_fujinet_close(void)
+{
+	fuji_reply = NULL;
 }
 
 /* No network: every call fails. */
