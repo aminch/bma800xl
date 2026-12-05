@@ -23,7 +23,7 @@
 
 """Copy the parts of zlib that BMA800XL uses into third_party/zlib/.
 
-BMA800XL uses only zlib's decompression (the updater, src/update/). This script
+BMA800XL bundles zlib's compression and decompression code. This script
 is the only way those files get into the tree: it downloads the official
 release from https://github.com/madler/zlib, checks it against the SHA-256
 below, and copies the listed files unchanged, with zlib's LICENSE and README.
@@ -43,10 +43,11 @@ SHA256 = "bb329a0a2cd0274d05519d61c667c062e06990d72e125ee2dfa8de64f0119d16"
 URL = ("https://github.com/madler/zlib/releases/download/v{0}/zlib-{0}.tar.gz"
        .format(VERSION))
 
-# Decompression only (inflate), built with Z_SOLO (no gz* file functions).
+# Compression and decompression, built with Z_SOLO (no gz* file functions).
 FILES = [
-    "adler32.c", "crc32.c", "crc32.h", "inffast.c", "inffast.h", "inffixed.h",
-    "inflate.c", "inflate.h", "inftrees.c", "inftrees.h", "zutil.c", "zutil.h",
+    "adler32.c", "crc32.c", "crc32.h", "deflate.c", "deflate.h",
+    "inffast.c", "inffast.h", "inffixed.h", "inflate.c", "inflate.h",
+    "inftrees.c", "inftrees.h", "trees.c", "trees.h", "zutil.c", "zutil.h",
     "zlib.h", "zconf.h", "LICENSE", "README",
 ]
 
@@ -55,9 +56,11 @@ DEST = os.path.join(REPO, "third_party", "zlib")
 
 NOTE = """# zlib in BMA800XL
 
-This folder holds only zlib's decompression files, copied unchanged from the
-official release. The BMA800XL Updater (`src/update/`) uses them to unpack
-release zips. The files are built with `Z_SOLO` (no `gz*` file functions).
+This folder holds zlib's compression (deflate) and decompression (inflate)
+files, copied unchanged from the official release. The BMA800XL Updater
+(`src/update/`) uses inflate to unpack release zips. Deflate is available
+in the source tree but is not yet linked into the kernel. The subset uses
+`Z_SOLO` (no `gz*` file functions).
 
 | | |
 | --- | --- |
@@ -80,8 +83,8 @@ downloads the release archive, checks its SHA-256 and replaces this folder.
    (<https://github.com/madler/zlib/releases>) and check that the same file on
    <https://zlib.net> has the same hash.
 2. Run `python3 tools/vendor_zlib.py`.
-3. If the release adds or renames a decompression file, update `FILES` in the
-   script and the zlib objects in the top-level `Makefile` and in
+3. If the release adds or renames a required file, update `FILES` in the script
+   and, for files they build, the top-level `Makefile` and
    `tools/update/test/run_tests.py`.
 4. Run the updater tests (`python3 tools/update/test/run_tests.py`) and a
    build, then commit this folder and the script together.

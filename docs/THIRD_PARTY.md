@@ -44,7 +44,7 @@ BMC64-derived files retain their original license and attribution notices: the A
 
 ## zlib
 
-BMA800XL incorporates the decompression code of [zlib](https://github.com/madler/zlib), version 1.3.2, unchanged, for the BMA800XL Updater.
+BMA800XL bundles the compression and decompression code of [zlib](https://github.com/madler/zlib), version 1.3.2, unchanged. The BMA800XL Updater uses the decompression code.
 
 See [`third_party/zlib/`](../third_party/zlib/) for the files used and their copyright and license information. Its notice is in [`sdcard/licenses/zlib.txt`](../sdcard/licenses/zlib.txt), under the zlib license.
 

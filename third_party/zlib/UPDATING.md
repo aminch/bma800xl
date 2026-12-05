@@ -1,8 +1,10 @@
 # zlib in BMA800XL
 
-This folder holds only zlib's decompression files, copied unchanged from the
-official release. The BMA800XL Updater (`src/update/`) uses them to unpack
-release zips. The files are built with `Z_SOLO` (no `gz*` file functions).
+This folder holds zlib's compression (deflate) and decompression (inflate)
+files, copied unchanged from the official release. The BMA800XL Updater
+(`src/update/`) uses inflate to unpack release zips. Deflate is available
+in the source tree but is not yet linked into the kernel. The subset uses
+`Z_SOLO` (no `gz*` file functions).
 
 | | |
 | --- | --- |
@@ -13,7 +15,7 @@ release zips. The files are built with `Z_SOLO` (no `gz*` file functions).
 | SHA-256 | `bb329a0a2cd0274d05519d61c667c062e06990d72e125ee2dfa8de64f0119d16` |
 | Licence | zlib licence, see [LICENSE](LICENSE) |
 
-Files: `adler32.c`, `crc32.c`, `crc32.h`, `inffast.c`, `inffast.h`, `inffixed.h`, `inflate.c`, `inflate.h`, `inftrees.c`, `inftrees.h`, `zutil.c`, `zutil.h`, `zlib.h`, `zconf.h`, `LICENSE`, `README`
+Files: `adler32.c`, `crc32.c`, `crc32.h`, `deflate.c`, `deflate.h`, `inffast.c`, `inffast.h`, `inffixed.h`, `inflate.c`, `inflate.h`, `inftrees.c`, `inftrees.h`, `trees.c`, `trees.h`, `zutil.c`, `zutil.h`, `zlib.h`, `zconf.h`, `LICENSE`, `README`
 
 ## Updating
 
@@ -25,8 +27,8 @@ downloads the release archive, checks its SHA-256 and replaces this folder.
    (<https://github.com/madler/zlib/releases>) and check that the same file on
    <https://zlib.net> has the same hash.
 2. Run `python3 tools/vendor_zlib.py`.
-3. If the release adds or renames a decompression file, update `FILES` in the
-   script and the zlib objects in the top-level `Makefile` and in
+3. If the release adds or renames a required file, update `FILES` in the script
+   and, for files they build, the top-level `Makefile` and
    `tools/update/test/run_tests.py`.
 4. Run the updater tests (`python3 tools/update/test/run_tests.py`) and a
    build, then commit this folder and the script together.

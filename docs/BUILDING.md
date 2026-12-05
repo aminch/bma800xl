@@ -191,7 +191,7 @@ release), and boot.
 | `sdcard/`                    | Files for the SD card                       |
 | `third_party/atari800`       | atari800 (submodule)                        |
 | `third_party/circle-stdlib`  | Circle and newlib (submodule)               |
-| `third_party/zlib`           | zlib's decompression, for the updater (`tools/vendor_zlib.py`) |
+| `third_party/zlib`           | zlib compression and decompression (`tools/vendor_zlib.py`); the updater uses decompression |
 | `release/`                   | The updater's history of every release's files |
 | `src/av/`                   | Shared Pi 4/5 video, ARM scaling / CRT shader and sound |
 | `src/v3d/`                  | Shared Pi 4/5 GPU driver and CRT rendering   |
