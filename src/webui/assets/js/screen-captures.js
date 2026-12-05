@@ -195,18 +195,23 @@ function captureActions(entry) {
   return button;
 }
 
+function previewButton(entry, className) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = className;
+  button.setAttribute("aria-label", "Preview " + entry.name);
+  button.setAttribute("aria-haspopup", "dialog");
+  button.addEventListener("click", (event) => preview(entry, event));
+  return button;
+}
+
 function renderList(sorted) {
   const rows = document.createDocumentFragment();
   for (const entry of sorted) {
     const row = document.createElement("tr");
     const nameCell = row.insertCell();
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "capture-name";
+    const button = previewButton(entry, "capture-name");
     button.textContent = entry.name;
-    button.setAttribute("aria-label", "Preview " + entry.name);
-    button.setAttribute("aria-haspopup", "dialog");
-    button.addEventListener("click", (event) => preview(entry, event));
     nameCell.append(button);
     const date = captureDate(entry);
     const mobileDate = document.createElement("div");
@@ -235,20 +240,22 @@ function renderGallery(sorted) {
   const cards = document.createDocumentFragment();
   for (const entry of sorted.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)) {
     const item = document.createElement("li");
+    const button = previewButton(entry, "capture-thumbnail");
     const image = document.createElement("img");
     const name = document.createElement("div");
     const link = captureDownload(entry);
     link.className = "btn";
-    image.alt = "Screen capture " + entry.name;
+    image.alt = "";
     image.addEventListener("error", () => {
       const message = document.createElement("p");
       message.className = "msg err";
       message.textContent = "Could not load preview.";
-      image.replaceWith(message);
+      button.replaceWith(message);
     });
     image.src = link.href;
     name.textContent = entry.name;
-    item.append(image, name);
+    button.append(image);
+    item.append(button, name);
     if (entry.mtime) {
       const time = document.createElement("time");
       time.dateTime = entry.mtime;
@@ -325,6 +332,14 @@ export function initScreenCaptures() {
   });
   window.addEventListener("resize", positionPreview);
   const dialog = $("capture-preview");
+  dialog.addEventListener("click", (event) => {
+    if (event.target !== dialog) return;
+    const { left, right, top, bottom } = dialog.getBoundingClientRect();
+    if (event.clientX < left || event.clientX >= right ||
+        event.clientY < top || event.clientY >= bottom) {
+      closePreview();
+    }
+  });
   dialog.addEventListener("close", () => {
     if (!dialog.open) clearPreview();
   });

@@ -4,7 +4,7 @@
 - Display an on-screen message showing the saved filename when saving a screen capture.
 - Add **Screen Captures** section to the WebUI to browse and download screen captures..
 - Add **List** and **Gallery** views to the screen capture browser.
-- Add floating preview to list view for Screen Capture items.
+- Add a floating full-size preview in List and Gallery for screen captures.
 
 ## 1.5.0
 

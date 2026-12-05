@@ -421,7 +421,15 @@ a:hover { text-decoration: underline; }
   border-radius: 7px;
   overflow-wrap: anywhere;
 }
-.capture-grid img {
+.capture-thumbnail {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.capture-thumbnail img {
+  display: block;
   width: 100%;
   aspect-ratio: 7 / 5;
   object-fit: contain;

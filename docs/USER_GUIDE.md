@@ -325,8 +325,10 @@ The web UI has:
   **Modified**; in **Gallery** or on a phone,
   use **Sort by**. Filenames sort Z–A by default. **Gallery** shows 10
   screen captures per page, with page controls below the images.
-  Select a filename in **List** to preview it. Use **Actions** in **List**
-  or the buttons in **Gallery** to download or delete a screen capture.
+  Select a filename in **List** or a thumbnail in **Gallery** to open a
+  full-size preview. Click outside it or choose **Close** to dismiss it.
+  Use **Actions** in **List** or the buttons in
+  **Gallery** to download or delete a screen capture.
   Captures made without a set clock may have no date; sorting by filename
   uses the capture sequence instead.
 - **Update**: the installed version and the latest releases on GitHub.
