@@ -1,6 +1,10 @@
 ## 1.6.0
 
-- Press **F10** during emulation to save a PNG screen capture in `/screencaptures/` on the SD card. Files are numbered without overwriting existing screen captures.
+- Add support to take screen captures by pressing **F10**.
+- Display an on-screen message showing the saved filename when saving a screen capture.
+- Add **Screen Captures** section to the WebUI to browse and download screen captures..
+- Add **List** and **Gallery** views to the screen capture browser.
+- Add floating preview to list view for Screen Capture items.
 
 ## 1.5.0
 

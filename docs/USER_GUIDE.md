@@ -320,10 +320,15 @@ The web UI has:
   *Run Atari Program*. `cmdline.txt`, `config.txt`, `bma800xl.cfg`,
   `atari800.cfg` and `wpa_supplicant.conf` can be **edited** in the browser; changes take
   effect after a reboot, and the previous version is kept as `.bak`.
-- **Screen Captures**: click **Name** or **Modified** to sort the list
-  (use **Sort by** on a phone). Select a filename to open a preview next
-  to it, then choose **Download** or **Close**. Captures made without a
-  set clock may have no date and sorting by filename uses the capture sequence instead.
+- **Screen Captures**: use the list and grid icons to switch views. Your
+  browser remembers the chosen view. In **List**, click **Name** or
+  **Modified**; in **Gallery** or on a phone,
+  use **Sort by**. Filenames sort Z–A by default. **Gallery** shows 10
+  screen captures per page, with page controls below the images.
+  Select a filename in **List** to preview it. Use **Actions** in **List**
+  or the buttons in **Gallery** to download or delete a screen capture.
+  Captures made without a set clock may have no date; sorting by filename
+  uses the capture sequence instead.
 - **Update**: the installed version and the latest releases on GitHub.
   Drop a downloaded release zip on it to install it on the next boot; see
   [The BMA800XL Updater](UPDATER.md).

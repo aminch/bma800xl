@@ -182,24 +182,40 @@
       <div class="card fb-card">
         <h2><span class="c-ico">▧</span>Screen Captures</h2>
         <div class="fb-bar">
+          <div class="capture-view-toggle" role="group" aria-label="Screen capture view">
+            <button class="btn" id="capture-view-list" type="button" title="List view" aria-label="List view" aria-pressed="true">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+            </button>
+            <button class="btn" id="capture-view-gallery" type="button" title="Gallery view" aria-label="Gallery view" aria-pressed="false">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z" fill="currentColor"/></svg>
+            </button>
+          </div>
           <select class="btn fb-sort-pick" id="capture-sort" aria-label="Sort by">
             <option value="name:1">Name A–Z</option>
             <option value="name:-1" selected>Name Z–A</option>
             <option value="mtime:-1">Newest date first</option>
             <option value="mtime:1">Oldest date first</option>
           </select>
-          <button class="btn" id="capture-refresh">Refresh</button>
+          <button class="btn" id="capture-refresh" type="button" title="Refresh" aria-label="Refresh">⟳</button>
         </div>
         <p class="msg" id="capture-status" role="status"></p>
-        <div class="fb-scroll">
+        <div class="fb-scroll" id="capture-list">
           <table class="fb-table">
             <thead><tr>
               <th scope="col"><button class="fb-sort-h" data-sort="name">Name</button></th>
               <th scope="col" class="col-mod"><button class="fb-sort-h" data-sort="mtime">Modified</button></th>
-              <th scope="col">Download</th>
+              <th scope="col" class="col-act">Actions</th>
             </tr></thead>
             <tbody id="capture-rows"></tbody>
           </table>
+        </div>
+        <div id="capture-gallery" hidden>
+          <ul class="capture-grid" id="capture-grid"></ul>
+          <nav class="fb-bar" id="capture-pages" aria-label="Gallery pages" hidden>
+            <button class="btn" id="capture-prev" type="button">Previous</button>
+            <span id="capture-page" role="status"></span>
+            <button class="btn" id="capture-next" type="button">Next</button>
+          </nav>
         </div>
         <dialog class="card" id="capture-preview" aria-labelledby="capture-preview-name">
           <h2 id="capture-preview-name"></h2>
