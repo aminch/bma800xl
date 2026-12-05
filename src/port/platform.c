@@ -65,7 +65,7 @@
 #include "../update/update.h"
 #include "bma800xl.h"
 #include "fujinet.h"
-#include "screen_capture_name.h"
+#include "screen_capture_request.h"
 
 /* On-screen message (see below). */
 static int message_frames;
@@ -679,6 +679,43 @@ static volatile int request_coldstart = FALSE;
 static volatile int request_autostart = FALSE;
 static char autostart_path[FILENAME_MAX];
 
+enum {
+	CAPTURE_IDLE, CAPTURE_QUEUED, CAPTURE_SAVING, CAPTURE_SAVED,
+	CAPTURE_FAILED, CAPTURE_ABANDONED
+};
+static int web_capture_state;
+static char web_capture_name[BMA_CAPTURE_FILENAME_MAX];
+
+static int change_capture_state(int from, int to)
+{
+	return __atomic_compare_exchange_n(&web_capture_state, &from, to, FALSE,
+	                                   __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE);
+}
+
+int bma_request_screen_capture(void)
+{
+	return change_capture_state(CAPTURE_IDLE, CAPTURE_QUEUED);
+}
+
+enum bma_capture_result bma_screen_capture_result(char name[BMA_CAPTURE_FILENAME_MAX], int timeout)
+{
+	for (;;) {
+		int state = __atomic_load_n(&web_capture_state, __ATOMIC_ACQUIRE);
+		if (state == CAPTURE_SAVED || state == CAPTURE_FAILED) {
+			if (state == CAPTURE_SAVED)
+				strcpy(name, web_capture_name);
+			__atomic_store_n(&web_capture_state, CAPTURE_IDLE, __ATOMIC_RELEASE);
+			return state == CAPTURE_SAVED ? BMA_CAPTURE_SAVED : BMA_CAPTURE_FAILED;
+		}
+		if (!timeout)
+			return BMA_CAPTURE_PENDING;
+		if (state == CAPTURE_IDLE || state == CAPTURE_ABANDONED ||
+		    (state == CAPTURE_QUEUED && change_capture_state(state, CAPTURE_IDLE)) ||
+		    (state == CAPTURE_SAVING && change_capture_state(state, CAPTURE_ABANDONED)))
+			return BMA_CAPTURE_TIMED_OUT;
+	}
+}
+
 void bma_request_power(int power_off)
 {
 	request_power = power_off ? 1 : 0;
@@ -734,7 +771,8 @@ static void handle_requests(void)
 int BMA_MenuRequests(void)
 {
 	handle_power_request();
-	return request_coldstart || request_autostart;
+	return request_coldstart || request_autostart ||
+	       __atomic_load_n(&web_capture_state, __ATOMIC_ACQUIRE) == CAPTURE_QUEUED;
 }
 
 /* ---- On-screen message ------------------------------------------------------ */
@@ -951,7 +989,7 @@ static unsigned next_screen_capture_number(const char *path)
 
 /* Screen indices and palette: atari800's screen.h and colours.h.
    Indexed PNG output: libpng's simplified write API (png.h). */
-static int save_screen_capture(void)
+static int save_screen_capture(char name[BMA_CAPTURE_FILENAME_MAX])
 {
 	static unsigned next_number;
 	const char *root = sd_root();
@@ -984,8 +1022,9 @@ static int save_screen_capture(void)
 			Log_print("Screen capture numbering exhausted in %s", dir);
 			return FALSE;
 		}
-		n = snprintf(path, sizeof(path), "%s/%0*u-%s.png", dir,
-		             BMA_CAPTURE_NUMBER_WIDTH, next_number, label);
+		snprintf(name, BMA_CAPTURE_FILENAME_MAX, "%0*u-%s.png",
+		         BMA_CAPTURE_NUMBER_WIDTH, next_number, label);
+		n = snprintf(path, sizeof(path), "%s/%s", dir, name);
 		if (n < 0 || n >= (int) sizeof(path)) {
 			Log_print("No usable screen capture filename in %s", dir);
 			return FALSE;
@@ -1020,8 +1059,6 @@ static int save_screen_capture(void)
 	if (closed != 0)
 		Log_print("Cannot close screen capture %s: %s", path, strerror(errno));
 	if (written && closed == 0) {
-		snprintf(capture_message, sizeof(capture_message), "Saved: %0*u-%s.png",
-		         BMA_CAPTURE_NUMBER_WIDTH, next_number, label);
 		++next_number;
 		Log_print("Screen capture saved: %s", path);
 		return TRUE;
@@ -1188,11 +1225,22 @@ void bma800xl_main(void)
 		BMA_ReadMouse();
 		Atari800_Frame();
 		if (Atari800_display_screen) {
-			if (capture_pending) {
-				if (!save_screen_capture())
+			int web_capture = change_capture_state(CAPTURE_QUEUED, CAPTURE_SAVING);
+			if (capture_pending || web_capture) {
+				char name[BMA_CAPTURE_FILENAME_MAX];
+				int saved = save_screen_capture(name);
+				if (saved)
+					snprintf(capture_message, sizeof(capture_message), "Saved: %s", name);
+				else
 					strcpy(capture_message, "Screen capture failed");
 				capture_message_until = host_time() + 2.0;
 				capture_pending = FALSE;
+				if (web_capture) {
+					if (saved)
+						strcpy(web_capture_name, name);
+					if (!change_capture_state(CAPTURE_SAVING, saved ? CAPTURE_SAVED : CAPTURE_FAILED))
+						__atomic_store_n(&web_capture_state, CAPTURE_IDLE, __ATOMIC_RELEASE);
+				}
 			}
 			PLATFORM_DisplayScreen();
 		} else

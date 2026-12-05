@@ -149,8 +149,9 @@ fi
 run screencapture 50 "" '150 key 0x43 1\n151 shot saved.ppm\n152 key 0x43 0\n156 key 0x43 1\n157 shot next.ppm\n158 key 0x43 0\n180 quit\n'
 mkdir -p "$OUT/screencapturefailed"
 touch "$OUT/screencapturefailed/screencaptures"
-run screencapturefailed 50 "" '150 key 0x43 1\n151 shot failed.ppm\n152 key 0x43 0\n180 quit\n'
+run screencapturefailed 50 "" '150 webui capture\n151 shot failed.ppm\n155 capture-result\n180 quit\n'
 check_log screencapturefailed "Cannot open screen capture folder" "the save failure is logged"
+check_log screencapturefailed "screen capture result: failed" "the Web UI request reports the failure"
 if python3 - "$OUT" <<'EOF'
 from pathlib import Path
 import sys
@@ -182,6 +183,12 @@ then
 else
     fail "screencapture" "wrong PNG contents or filenames (see out/screencapture)"
 fi
+
+run webcapture 50 "" '140 webui capture\n140 capture-result timeout\n150 webui capture\n150 webui capture\n150 capture-result\n160 capture-result\n180 quit\n'
+check_log webcapture "screen capture result: timed out" "a request can be cancelled before a frame"
+check_log webcapture "screen capture request: busy" "another request cannot replace a pending one"
+check_log webcapture "screen capture result: pending" "a queued request does not report early success"
+check_log webcapture "screen capture result: 000001-atari\\.png" "the Web UI receives the saved filename"
 
 echo "Norwegian keyboard"
 # tap FRAME USAGE [MODIFIER]: script lines pressing a key (USB HID usage) at

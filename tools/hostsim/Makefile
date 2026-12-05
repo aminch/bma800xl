@@ -75,7 +75,9 @@ $(OUT)/port/%.o: $(ROOT)/src/port/%.c $(ROOT)/src/port/config.h $(ROOT)/src/port
 $(OUT)/port/menu.o $(OUT)/port/menu_controllers.o: $(ROOT)/src/port/menu.h
 $(OUT)/port/platform.o: CFLAGS += $(PNG_CFLAGS)
 $(OUT)/port/platform.o: $(PNG_CONF)
-$(OUT)/port/platform.o $(OUT)/port/screen_capture_name.o: $(CAPTURE_NAME).h
+CAPTURE_REQUEST := $(ROOT)/src/port/screen_capture_request.h
+$(OUT)/port/platform.o $(OUT)/host_sim.o: $(CAPTURE_REQUEST)
+$(OUT)/port/platform.o $(OUT)/port/screen_capture_name.o $(OUT)/host_sim.o: $(CAPTURE_NAME).h
 
 $(ZLIB_BUILD)/%.o: $(ZLIB_DIR)/%.c $(wildcard $(ZLIB_DIR)/*.h)
 	@mkdir -p $(ZLIB_BUILD)

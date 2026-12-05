@@ -391,6 +391,46 @@ a:hover { text-decoration: underline; }
 
 /* the table keeps its natural width; on a narrow screen it scrolls instead of widening the page */
 .fb-scroll { overflow-x: auto; }
+#capture-preview {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(420px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  color: var(--fg);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#capture-preview::backdrop { background: rgba(0, 0, 0, 0.65); }
+#capture-preview-name { display: block; overflow-wrap: anywhere; text-transform: none; }
+#capture-preview-status:empty { display: none; }
+#capture-image {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  max-height: 60vh;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+#capture-image[hidden] { display: none; }
+.capture-preview-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+.capture-preview-actions a { text-decoration: none; }
+.capture-name {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--gold);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.capture-name:hover { text-decoration: underline; }
 .fb-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .fb-table th {
   text-align: left;

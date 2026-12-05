@@ -29,3 +29,5 @@ sdcard_out/
 
 # Local files
 docs/a*/*.md
+
+screencaptures/*.png

@@ -310,7 +310,8 @@ The web UI has:
   the Atari (power it off and on), **Reboot** BMA800XL, **Shut Down** (the
   Pi halts; switch it off, then on again to restart; a Pi 400 switches
   itself off, and its power key starts it again), and **Disable Web UI**
-  until the next reboot.
+  until the next reboot. **Take Screen Capture** saves the Atari picture
+  to the SD card and shows the filename when it is saved.
 - **Files**: browse the SD card and USB sticks (a button for each drive,
   while a stick is plugged in; reload the page after plugging one in);
   upload (or drag and drop) files into a folder, download, rename, delete,
@@ -319,6 +320,10 @@ The web UI has:
   *Run Atari Program*. `cmdline.txt`, `config.txt`, `bma800xl.cfg`,
   `atari800.cfg` and `wpa_supplicant.conf` can be **edited** in the browser; changes take
   effect after a reboot, and the previous version is kept as `.bak`.
+- **Screen Captures**: click **Name** or **Modified** to sort the list
+  (use **Sort by** on a phone). Select a filename to open a preview next
+  to it, then choose **Download** or **Close**. Captures made without a
+  set clock may have no date and sorting by filename uses the capture sequence instead.
 - **Update**: the installed version and the latest releases on GitHub.
   Drop a downloaded release zip on it to install it on the next boot; see
   [The BMA800XL Updater](UPDATER.md).

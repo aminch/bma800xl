@@ -49,6 +49,7 @@
 #include "../../src/gamepad_profiles.h"
 
 /* From src/port/platform.c, called by the web UI on the Pi. */
+#include "../../src/port/screen_capture_request.h"
 void bma_request_power(int power_off);
 void bma_request_coldstart(void);
 
@@ -565,6 +566,16 @@ static void run_script(void)
 				bma_request_power(0);
 			else if (strstr(line + n, "coldstart"))
 				bma_request_coldstart();
+			else if (strstr(line + n, "capture")) {
+				fprintf(stderr, "[sim] screen capture request: %s\n",
+				        bma_request_screen_capture() ? "queued" : "busy");
+			}
+		} else if (strcmp(cmd, "capture-result") == 0) {
+			char name[BMA_CAPTURE_FILENAME_MAX];
+			enum bma_capture_result result = bma_screen_capture_result(name, strstr(line + n, "timeout") != NULL);
+			fprintf(stderr, "[sim] screen capture result: %s\n",
+			        result == BMA_CAPTURE_SAVED ? name : result == BMA_CAPTURE_FAILED ? "failed" :
+			        result == BMA_CAPTURE_TIMED_OUT ? "timed out" : "pending");
 		} else if (strcmp(cmd, "audio") == 0) {
 			fprintf(stderr, "[sim] frame %ld: audio written %ld frames in %ld writes, "
 			        "queue before write min %.0f, after write max %.0f, underruns %ld\n",
