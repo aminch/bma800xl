@@ -143,7 +143,7 @@ top folder:
 | --- | --- |
 | `on` | The updater and the web UI's Update page. |
 | `kernel_only` | The updater only, with no Update page: an update is a release zip copied to the card as `bma800xl-update.zip`. |
-| `off` | No updater: `src/update/` and zlib are left out, `bma800xl-update.zip` is ignored, there is no Update page, the SD card gets no `bma800xl-manifest.txt`, and the updater's tests and release check are skipped. No `updater.cfg` is the same. |
+| `off` | No updater: `src/update/` and zlib decompression are left out, `bma800xl-update.zip` is ignored, there is no Update page, the SD card gets no `bma800xl-manifest.txt`, and the updater's tests and release check are skipped. No `updater.cfg` is the same. |
 
 `repo` is the GitHub repository whose releases are official. The Update page
 lists and trusts its releases, and `make_all.sh` runs
@@ -191,7 +191,8 @@ release), and boot.
 | `sdcard/`                    | Files for the SD card                       |
 | `third_party/atari800`       | atari800 (submodule)                        |
 | `third_party/circle-stdlib`  | Circle and newlib (submodule)               |
-| `third_party/zlib`           | zlib compression and decompression (`tools/vendor_zlib.py`); the updater uses decompression |
+| `third_party/libpng`         | libpng, built with PNG reading disabled (submodule) |
+| `third_party/zlib`           | zlib compression for screen captures and decompression for the updater (`tools/vendor_zlib.py`) |
 | `release/`                   | The updater's history of every release's files |
 | `src/av/`                   | Shared Pi 4/5 video, ARM scaling / CRT shader and sound |
 | `src/v3d/`                  | Shared Pi 4/5 GPU driver and CRT rendering   |

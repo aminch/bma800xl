@@ -31,11 +31,14 @@
 
 #include "config.h"
 
+#include <errno.h>
 #include <math.h>
+#include <png.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include "afile.h"
@@ -856,6 +859,73 @@ static const char *sd_root(void)
 	return host_option("root", "/");
 }
 
+/* Screen indices and palette: atari800's screen.h and colours.h.
+   Indexed PNG output: libpng's simplified write API (png.h). */
+static void save_screen_capture(void)
+{
+	static unsigned next_number = 1;
+	const char *root = sd_root();
+	char dir[FILENAME_MAX], path[FILENAME_MAX];
+	png_image image = {0};
+	png_byte palette[256 * 3];
+	const UBYTE *pixels;
+	FILE *file;
+	int i, n, written, closed;
+
+	n = snprintf(dir, sizeof(dir), "%s%sscreencaptures", root,
+	             *root && root[strlen(root) - 1] == '/' ? "" : "/");
+	if (n < 0 || n >= (int) sizeof(dir)) {
+		Log_print("Screen capture folder path is too long");
+		return;
+	}
+	if (mkdir(dir, 0777) != 0 && errno != EEXIST) {
+		Log_print("Cannot create screen capture folder %s: %s", dir, strerror(errno));
+		return;
+	}
+	for (;;) {
+		n = snprintf(path, sizeof(path), "%s/atari-%06u.png", dir, next_number);
+		if (n < 0 || n >= (int) sizeof(path) || next_number == 0) {
+			Log_print("No usable screen capture filename in %s", dir);
+			return;
+		}
+		/* Circle's SD file adapter does not implement fdopen's F_GETFL. */
+		file = fopen(path, "wbx");
+		if (file != NULL)
+			break;
+		if (errno != EEXIST) {
+			Log_print("Cannot create screen capture %s: %s", path, strerror(errno));
+			return;
+		}
+		++next_number;
+	}
+	pixels = (const UBYTE *) Screen_atari +
+	         Screen_visible_y1 * Screen_WIDTH + Screen_visible_x1;
+	for (i = 0; i < 256; ++i) {
+		palette[3 * i] = Colours_GetR(i);
+		palette[3 * i + 1] = Colours_GetG(i);
+		palette[3 * i + 2] = Colours_GetB(i);
+	}
+	image.version = PNG_IMAGE_VERSION;
+	image.width = Screen_visible_x2 - Screen_visible_x1;
+	image.height = Screen_visible_y2 - Screen_visible_y1;
+	image.format = PNG_FORMAT_RGB_COLORMAP;
+	image.colormap_entries = 256;
+	image.flags = PNG_IMAGE_FLAG_FAST;
+	written = png_image_write_to_stdio(&image, file, 0, pixels, Screen_WIDTH, palette);
+	if (!written)
+		Log_print("Cannot write screen capture %s: %s", path, image.message);
+	closed = fclose(file);
+	if (closed != 0)
+		Log_print("Cannot close screen capture %s: %s", path, strerror(errno));
+	if (written && closed == 0) {
+		++next_number;
+		Log_print("Screen capture saved: %s", path);
+		return;
+	}
+	if (unlink(path) != 0)
+		Log_print("Cannot remove incomplete screen capture %s: %s", path, strerror(errno));
+}
+
 /* ---- For the BMA800XL menu ---------------------------------------------------- */
 
 const char *BMA_SdRoot(void)
@@ -945,6 +1015,7 @@ void bma800xl_main(void)
 	static char *argv[16];
 	int argc = build_args(argv, 14);
 	int frames_since_sync = 0;
+	int capture_pending = FALSE;
 
 	atexit(bma_on_exit);
 
@@ -975,6 +1046,10 @@ void bma800xl_main(void)
 
 	for (;;) {
 		INPUT_key_code = PLATFORM_Keyboard();
+		if (INPUT_key_code == AKEY_SCREENSHOT) {
+			capture_pending = TRUE;
+			INPUT_key_code = AKEY_NONE;
+		}
 
 		/* F1, Home or Select+Start open the BMA800XL menu, which leads on
 		   to atari800's. Alt+letter shortcuts go straight to atari800's. */
@@ -1008,9 +1083,13 @@ void bma800xl_main(void)
 
 		BMA_ReadMouse();
 		Atari800_Frame();
-		if (Atari800_display_screen)
+		if (Atari800_display_screen) {
+			if (capture_pending) {
+				save_screen_capture();
+				capture_pending = FALSE;
+			}
 			PLATFORM_DisplayScreen();
-		else
+		} else
 			host_yield();
 
 		if (++frames_since_sync >= 50) {

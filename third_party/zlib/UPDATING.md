@@ -1,10 +1,9 @@
 # zlib in BMA800XL
 
 This folder holds zlib's compression (deflate) and decompression (inflate)
-files, copied unchanged from the official release. The BMA800XL Updater
-(`src/update/`) uses inflate to unpack release zips. Deflate is available
-in the source tree but is not yet linked into the kernel. The subset uses
-`Z_SOLO` (no `gz*` file functions).
+files, copied unchanged from the official release. PNG screen captures
+use deflate. The BMA800XL Updater (`src/update/`) uses inflate to unpack
+release zips. The subset uses `Z_SOLO` (no `gz*` file functions).
 
 | | |
 | --- | --- |

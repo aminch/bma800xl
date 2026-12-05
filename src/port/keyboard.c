@@ -438,6 +438,9 @@ static int read_keyboard(void)
 	case KBD_OSK:
 		key_pressed = 0;
 		return AKEY_KEYB;
+	case K_F10:
+		key_pressed = 0;
+		return in_menu() ? AKEY_NONE : AKEY_SCREENSHOT;
 	case KBD_TURBO:
 		key_pressed = 0;
 		return AKEY_TURBO;

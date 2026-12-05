@@ -90,6 +90,7 @@ The keys follow atari800's usual layout:
 | Shift+F5               | Power off and on (cold start)                 |
 | F6                     | Help                                          |
 | F7, Pause/Break        | Break                                         |
+| F10                    | Take a screen capture                         |
 | F11                    | On-screen keyboard (pick a key with the arrows) |
 | F12                    | Turbo (run as fast as possible) on/off        |
 | ` (backtick), left Windows key | Atari key (inverse video); on a Norwegian keyboard only the Windows key, as \| is on the backtick key |
@@ -107,6 +108,11 @@ The keys follow atari800's usual layout:
 | Alt+S / Alt+L          | Save state / load state                       |
 | Alt+J                  | Controller configuration                      |
 | Alt+A                  | About                                         |
+
+Press **F10** during emulation to save a PNG screen capture in `screencaptures/`
+on the SD card. Files are numbered, starting at `atari-000001.png`, without
+overwriting existing files. The PNG shows the Atari picture without scaling
+or CRT effects.
 
 Characters are typed as they appear on the PC keyboard, so Shift+2 gives `@`
 on a US keyboard. The layout is chosen in the menu's *Controllers*, or with

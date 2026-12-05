@@ -1,3 +1,7 @@
+## 1.6.0
+
+- Press **F10** during emulation to save a PNG screen capture in `/screencaptures/` on the SD card. Files are numbered without overwriting existing screen captures.
+
 ## 1.5.0
 
 - Add FujiNet N1: networking for [XL Office](https://xloffice.mycomuapp.com/en/) apps over the Pi's own connection, with no PC or FujiNet hardware needed:

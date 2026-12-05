@@ -18,8 +18,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Fetch atari800
-        run: git submodule update --init --depth 1 third_party/atari800
+      - name: Fetch atari800 and libpng
+        run: git submodule update --init --depth 1 third_party/atari800 third_party/libpng
 
       - name: Install build tools
         run: |
@@ -49,7 +49,7 @@ jobs:
       # Only the submodules make_all.sh uses.
       - name: Fetch submodules
         run: |
-          git submodule update --init --depth 1 third_party/atari800 third_party/circle-stdlib
+          git submodule update --init --depth 1 third_party/atari800 third_party/circle-stdlib third_party/libpng
           git -C third_party/circle-stdlib submodule update --init --depth 1 libs/circle libs/circle-newlib libs/mbedtls
           git -C third_party/circle-stdlib/libs/circle submodule update --init --depth 1 addon/wlan/hostap
 

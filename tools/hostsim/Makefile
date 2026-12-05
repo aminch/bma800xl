@@ -15,10 +15,17 @@ CC ?= cc
 CFLAGS = -O2 -g -I $(ROOT)/src/port -I $(A8_DIR) -DA8_VERSION=\"$(A8_VERSION)\" -w
 
 OUT := build
+BUILD := $(OUT)
+THIRD_PARTY := $(ROOT)/third_party
+ZLIB_BUILD := $(OUT)/zlib
+include $(ROOT)/src/port/screen_capture.mk
+.DEFAULT_GOAL := all
+
 OBJS := $(addprefix $(OUT)/a8/,$(A8_SRCS:.c=.o)) \
         $(OUT)/port/platform.o $(OUT)/port/keyboard.o $(OUT)/port/gamepad.o \
         $(OUT)/port/menu.o $(OUT)/port/menu_controllers.o $(OUT)/port/modem.o \
-        $(OUT)/port/fujinet.o $(OUT)/gamepad_profiles.o $(OUT)/host_sim.o $(OUT)/update_stub.o
+        $(OUT)/port/fujinet.o $(OUT)/gamepad_profiles.o $(OUT)/host_sim.o $(OUT)/update_stub.o \
+        $(PNG_OBJS) $(ZLIB_COMMON) $(ZLIB_DEFLATE)
 
 all: $(OUT)/bma800xl_sim
 
@@ -57,6 +64,12 @@ $(OUT)/port/%.o: $(ROOT)/src/port/%.c $(ROOT)/src/port/config.h $(ROOT)/src/port
 	$(CC) $(CFLAGS) -Wall -c -o $@ $<
 
 $(OUT)/port/menu.o $(OUT)/port/menu_controllers.o: $(ROOT)/src/port/menu.h
+$(OUT)/port/platform.o: CFLAGS += $(PNG_CFLAGS)
+$(OUT)/port/platform.o: $(PNG_CONF)
+
+$(ZLIB_BUILD)/%.o: $(ZLIB_DIR)/%.c $(wildcard $(ZLIB_DIR)/*.h)
+	@mkdir -p $(ZLIB_BUILD)
+	$(CC) $(CFLAGS) -DZ_SOLO -c -o $@ $<
 
 $(OUT)/gamepad_profiles.o: $(ROOT)/src/gamepad_profiles.c $(GAMEPAD_HEADERS)
 	@mkdir -p $(OUT)

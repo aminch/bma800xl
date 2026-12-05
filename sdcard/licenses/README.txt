@@ -13,8 +13,9 @@ projects; this folder has their notices and licences:
   Linux-V3D.txt   Parts of the Linux kernel's V3D and BCM2835 power
                   drivers, for the Raspberry Pi 4 and Pi 5 GPU (GPL
                   version 2 or later).
-  zlib.txt        zlib's decompression code, for the BMA800XL Updater
-                  (zlib licence).
+  zlib.txt        zlib compression and decompression (zlib licence).
+  libpng.txt      PNG writing for screen captures (PNG Reference Library
+                  License version 2).
   Apache-2.0.txt  The Apache License 2.0, for the BMC64 code under it
                   and Mbed TLS (Copyright The Mbed TLS Contributors;
                   Apache-2.0 or GPL-2.0-or-later).

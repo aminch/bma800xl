@@ -137,6 +137,36 @@ check_log basic "synchronised to display" "locked to a 50 Hz display"
 check_image basic boot
 check_image basic print
 
+echo "PNG screen captures"
+run screencapture 50 "" '150 key 0x43 1\n151 shot frame.ppm\n168 key 0x43 0\n180 quit\n'
+capture_dir="$OUT/screencapture/screencaptures"
+if [ -f "$capture_dir/atari-000001.png" ]; then
+    cp "$capture_dir/atari-000001.png" "$OUT/screencapture/first.png"
+fi
+run screencapture 50 "" '150 key 0x43 1\n151 shot frame.ppm\n168 key 0x43 0\n180 quit\n'
+if python3 - "$OUT/screencapture" <<'EOF'
+from pathlib import Path
+import sys
+
+from PIL import Image, ImageChops
+
+root = Path(sys.argv[1])
+captures = sorted((root / "screencaptures").glob("*.png"))
+assert [capture.name for capture in captures] == ["atari-000001.png", "atari-000002.png"]
+assert captures[0].read_bytes() == (root / "first.png").read_bytes()
+with Image.open(root / "frame.ppm") as frame:
+    for capture in captures:
+        with Image.open(capture) as image:
+            assert image.format == "PNG" and image.mode == "P"
+            assert image.size == frame.size
+            assert ImageChops.difference(image.convert("RGB"), frame).getbbox() is None
+EOF
+then
+    pass "screencapture: F10 saves one indexed PNG matching the frame and does not overwrite after restart"
+else
+    fail "screencapture" "wrong PNG contents or filenames (see out/screencapture)"
+fi
+
 echo "Norwegian keyboard"
 # tap FRAME USAGE [MODIFIER]: script lines pressing a key (USB HID usage) at
 # FRAME, with MODIFIER (0xe1 Shift, 0xe6 AltGr) held around it.

@@ -86,6 +86,8 @@ REQUIRED_FILES=(
     "licenses/Mesa-MIT.txt"
     "licenses/newlib.txt"
     "licenses/libgloss.txt"
+    "licenses/libpng.txt"
+    "licenses/zlib.txt"
     "licenses/GCC-Runtime.txt"
     "wpa_supplicant.conf.example"
 
@@ -137,11 +139,10 @@ fi
 RELEASE_DIRECTORY=${1:-$SRC_DIR/build/sdcard}
 RELEASE_DIRECTORY=${RELEASE_DIRECTORY%/}
 
-# The updater's manifest, and the notice of the zlib code it uses, when the
-# updater is built in (updater.cfg).
+# The updater's manifest when the updater is built in (updater.cfg).
 if [ "$(python3 "$SRC_DIR/tools/update/updater_cfg.py" kernel)" = "yes" ]
 then
-    REQUIRED_FILES+=("bma800xl-manifest.txt" "licenses/zlib.txt")
+    REQUIRED_FILES+=("bma800xl-manifest.txt")
 fi
 
 if [ ! -d "$RELEASE_DIRECTORY" ]
@@ -166,7 +167,7 @@ do
 done
 
 # Every notice in licenses/ must have text, and the copied ones must be those
-# of the circle-stdlib the kernels are built with.
+# from the dependency sources the kernels are built with.
 for notice in "$RELEASE_DIRECTORY"/licenses/*.txt
 do
     if [ ! -s "$notice" ]
@@ -177,7 +178,8 @@ do
 done
 for notice in \
     "newlib.txt:third_party/circle-stdlib/libs/circle-newlib/COPYING.NEWLIB" \
-    "libgloss.txt:third_party/circle-stdlib/libs/circle-newlib/COPYING.LIBGLOSS"
+    "libgloss.txt:third_party/circle-stdlib/libs/circle-newlib/COPYING.LIBGLOSS" \
+    "libpng.txt:third_party/libpng/LICENSE"
 do
     if [ -f "$SRC_DIR/${notice#*:}" ] &&
        [ -f "$RELEASE_DIRECTORY/licenses/${notice%%:*}" ] &&
