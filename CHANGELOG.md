@@ -5,6 +5,7 @@
 - Add **Screen Captures** section to the WebUI to browse and download screen captures..
 - Add **List** and **Gallery** views to the screen capture browser.
 - Add a floating full-size preview in List and Gallery for screen captures.
+- Fix audio glitches with display lock enabled on the Raspberry Pi Zero and Zero W.
 
 ## 1.5.0
 

@@ -14,7 +14,8 @@
 // limitations under the License.
 //
 // Modifications Copyright (C) 2026 aminch <https://github.com/aminch>
-// From BMC64's src/fbl.cpp, unchanged.
+// From BMC64's src/fbl.cpp. Pi Zero refresh measurement uses Circle's
+// vc_dispmanx_vsync_callback and CTimer::GetClockTicks.
 //
 
 // Notes: This class started out being just a wrapper around the
@@ -30,6 +31,10 @@
 #include <stdio.h>
 #include <string.h>
 #include <circle/bcmframebuffer.h>
+#if RASPPI == 1
+#include <circle/logger.h>
+#include <circle/timer.h>
+#endif
 
 #include "crt_pi_idx.h"
 #include "crt_pi_rgb.h"
@@ -1139,6 +1144,89 @@ void FrameBufferLayer::SwapResources(bool sync,
     vc_dispmanx_update_submit_sync(dispman_update);
   }
 }
+
+#if RASPPI == 1
+namespace {
+constexpr unsigned VBlankIntervals = 512;
+constexpr unsigned VBlankTimeout = 90 * CLOCKHZ;
+
+struct VBlankMeasurement {
+  unsigned period;
+  unsigned intervals;
+  unsigned start;
+  unsigned last;
+  unsigned previous;
+  unsigned accepted;
+  bool haveLast;
+};
+
+VBlankMeasurement vblank;
+
+void OnVBlank(DISPMANX_UPDATE_HANDLE_T, void *) {
+  if (__atomic_load_n(&vblank.accepted, __ATOMIC_RELAXED)) return;
+
+  const unsigned now = CTimer::GetClockTicks();
+  const unsigned gap = now - vblank.last;
+  vblank.last = now;
+  if (!vblank.haveLast || gap < vblank.period / 2 ||
+      gap > vblank.period + vblank.period / 2) {
+    vblank.haveLast = true;
+    vblank.intervals = 0;
+    vblank.start = now;
+    vblank.previous = 0;
+    return;
+  }
+  if (++vblank.intervals < VBlankIntervals) return;
+
+  const unsigned elapsed = now - vblank.start;
+  const unsigned previous = vblank.previous;
+  const unsigned difference = elapsed > previous ? elapsed - previous : previous - elapsed;
+  // Two consecutive windows must agree within 100 parts per million.
+  if (previous && difference <= elapsed / 10000) {
+    __atomic_store_n(&vblank.accepted, elapsed + previous, __ATOMIC_RELEASE);
+  }
+  vblank.previous = elapsed;
+  vblank.start = now;
+  vblank.intervals = 0;
+}
+}
+
+double FrameBufferLayer::MeasureVBlankRate(double estimate) {
+  static bool active = false;
+  static bool finished = false;
+  static unsigned started;
+
+  if (!active && !finished && estimate > 0.0) {
+    vblank = {};
+    vblank.period = static_cast<unsigned>(CLOCKHZ / estimate);
+    started = CTimer::GetClockTicks();
+    active = vc_dispmanx_vsync_callback(dispman_display_, OnVBlank, nullptr) == 0;
+    if (!active) {
+      CLogger::Get()->Write("dispmanx", LogWarning, "Cannot start vertical blank measurement");
+      finished = true;
+      vc_dispmanx_vsync_callback(dispman_display_, nullptr, nullptr);
+    }
+  }
+  if (!active) return 0.0;
+
+  const unsigned elapsed = __atomic_load_n(&vblank.accepted, __ATOMIC_ACQUIRE);
+  const bool timedOut = CTimer::GetClockTicks() - started >= VBlankTimeout;
+  if (!elapsed && !timedOut && estimate > 0.0) return 0.0;
+
+  if (vc_dispmanx_vsync_callback(dispman_display_, nullptr, nullptr) != 0) {
+    CLogger::Get()->Write("dispmanx", LogWarning, "Cannot stop vertical blank measurement");
+  }
+  active = false;
+  finished = estimate > 0.0;
+  if (estimate <= 0.0) return 0.0;
+  if (!elapsed) {
+    CLogger::Get()->Write("dispmanx", LogWarning,
+                          "No stable vertical blank rate; keeping the boot estimate");
+    return 0.0;
+  }
+  return 2.0 * VBlankIntervals * CLOCKHZ / elapsed;
+}
+#endif
 
 void FrameBufferLayer::SetPalette(uint8_t index, uint16_t rgb565) {
   assert(!transparency_);

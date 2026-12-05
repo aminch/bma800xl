@@ -185,13 +185,12 @@ static void measure_refresh_rate(void)
 	}
 }
 
-/* The refresh rate measured at start up is only roughly right. While the
-   emulation runs in step with the display, keep timing vertical blanks over
-   a long window; the sound rate is then corrected with the better figure. */
+static int refresh_refined = FALSE;
+
+#if !defined(RASPPI) || RASPPI != 1
 static double vbl_window_start = 0.0;
 static double vbl_last = 0.0;
 static long vbl_count = 0;
-static int refresh_refined = FALSE;
 
 static void track_refresh_rate(void)
 {
@@ -206,12 +205,28 @@ static void track_refresh_rate(void)
 	vbl_last = t;
 	vbl_count++;
 }
+#endif
+
+static void reset_refresh_tracking(void)
+{
+	refresh_refined = FALSE;
+#if !defined(RASPPI) || RASPPI != 1
+	vbl_count = 0;
+#endif
+}
 
 /* Returns TRUE when a better refresh rate is known and the sound rate should
    be recalculated. */
 static int refine_refresh_rate(void)
 {
 	double measured;
+#if defined(RASPPI) && RASPPI == 1
+	if (refresh_refined)
+		return FALSE;
+	measured = host_display_vblank_rate(refresh_rate);
+	if (measured <= 0.0)
+		return FALSE;
+#else
 	if (vbl_count < 200)
 		return FALSE;
 	measured = (vbl_count - 1) / (vbl_last - vbl_window_start);
@@ -221,6 +236,7 @@ static int refine_refresh_rate(void)
 		return FALSE;
 	if (refresh_refined && vbl_count < 1000)
 		return FALSE;
+#endif
 	Log_print("BMA800XL: display refresh rate %.4f Hz", measured);
 	refresh_rate = measured;
 	refresh_refined = TRUE;
@@ -242,6 +258,10 @@ static void update_sync_mode(void)
 		vsync_lock = ratio > 0.98 && ratio < 1.02;
 	vsync_tv_mode = Atari800_tv_mode;
 
+#if defined(RASPPI) && RASPPI == 1
+	if (!vsync_lock)
+		host_display_vblank_rate(0.0);
+#endif
 	Log_print("%s: display %.2f Hz, Atari %.2f Hz, %s",
 	          "BMA800XL", refresh_rate, atari_fps(),
 	          vsync_lock ? "synchronised to display" : "timer paced");
@@ -414,8 +434,7 @@ void PLATFORM_DisplayScreen(void)
 		   the display too where the host can change its mode. */
 		if (host_display_match_rate(atari_fps())) {
 			measure_refresh_rate();
-			refresh_refined = FALSE;
-			vbl_count = 0;
+			reset_refresh_tracking();
 		}
 		update_sync_mode();
 		restart_sound();
@@ -449,8 +468,10 @@ void PLATFORM_DisplayScreen(void)
 		present_capture_message(wait);
 	else
 		host_video_present(wait);
+#if !defined(RASPPI) || RASPPI != 1
 	if (wait)
 		track_refresh_rate();
+#endif
 }
 
 /* ---- Files ------------------------------------------------------------------ */
@@ -1095,8 +1116,7 @@ void BMA_DisplayModeChanged(void)
 {
 	if (host_display_match_rate(atari_fps())) {
 		measure_refresh_rate();
-		refresh_refined = FALSE;
-		vbl_count = 0;
+		reset_refresh_tracking();
 	}
 	update_sync_mode();
 	restart_sound();

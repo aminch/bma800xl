@@ -146,6 +146,10 @@ public:
 
   static void SetInterpolation(int enable);
 
+#if RASPPI == 1
+  static double MeasureVBlankRate(double estimate);
+#endif
+
 private:
   void FreeInternal(bool keepPixels);
   void Swap(DISPMANX_UPDATE_HANDLE_T& dispman_update);

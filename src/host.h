@@ -245,6 +245,11 @@ void host_display_size(int *width, int *height);
    again. On the Pi 5 the "resolution" setting (auto, 1920x1080 or
    1280x720) also chooses the mode's size. */
 int host_display_match_rate(double fps);
+#if defined(RASPPI) && RASPPI == 1
+/* Poll for the measured refresh rate; returns zero until ready.
+   Pass zero to cancel a measurement in progress. */
+double host_display_vblank_rate(double estimate);
+#endif
 /* TRUE if the "resolution" setting applies (the Pi 5 with
    video_driver=kms). */
 int host_display_resolution_choice(void);

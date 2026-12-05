@@ -1285,6 +1285,12 @@ int host_display_match_rate(double fps) {
   return CKernel::Get()->DisplayMatchRate(fps) ? 1 : 0;
 }
 
+#if RASPPI == 1
+double host_display_vblank_rate(double estimate) {
+  return FrameBufferLayer::MeasureVBlankRate(estimate);
+}
+#endif
+
 int host_display_resolution_choice(void) {
   return CKernel::Get()->DisplayResolutionChoice() ? 1 : 0;
 }
