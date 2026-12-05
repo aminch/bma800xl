@@ -31,6 +31,7 @@
 
 #include "config.h"
 
+#include <dirent.h>
 #include <errno.h>
 #include <math.h>
 #include <png.h>
@@ -44,6 +45,7 @@
 #include "afile.h"
 #include "akey.h"
 #include "atari.h"
+#include "cartridge.h"
 #include "cassette.h"
 #include "colours.h"
 #include "cpu.h"
@@ -63,6 +65,7 @@
 #include "../update/update.h"
 #include "bma800xl.h"
 #include "fujinet.h"
+#include "screen_capture_name.h"
 
 /* On-screen message (see below). */
 static int message_frames;
@@ -859,12 +862,51 @@ static const char *sd_root(void)
 	return host_option("root", "/");
 }
 
+static const char *screen_capture_source(void)
+{
+	if (CARTRIDGE_main.type > CARTRIDGE_NONE)
+		return CARTRIDGE_main.filename;
+	if (SIO_drive_status[0] == SIO_READ_ONLY || SIO_drive_status[0] == SIO_READ_WRITE)
+		return SIO_filename[0];
+	return NULL;
+}
+
+static unsigned next_screen_capture_number(const char *path)
+{
+	DIR *dir = opendir(path);
+	struct dirent *entry;
+	unsigned highest = 0;
+	int read_error, close_error;
+
+	if (dir == NULL) {
+		Log_print("Cannot open screen capture folder %s: %s", path, strerror(errno));
+		return 0;
+	}
+	for (;;) {
+		errno = 0;
+		entry = readdir(dir);
+		if (entry == NULL)
+			break;
+		unsigned number = BMA_ScreenCaptureNumber(entry->d_name);
+		if (number > highest)
+			highest = number;
+	}
+	read_error = errno;
+	close_error = closedir(dir);
+	if (read_error != 0)
+		Log_print("Cannot read screen capture folder %s: %s", path, strerror(read_error));
+	else if (close_error != 0)
+		Log_print("Cannot close screen capture folder %s: %s", path, strerror(errno));
+	return read_error == 0 && close_error == 0 ? highest + 1 : 0;
+}
+
 /* Screen indices and palette: atari800's screen.h and colours.h.
    Indexed PNG output: libpng's simplified write API (png.h). */
 static void save_screen_capture(void)
 {
-	static unsigned next_number = 1;
+	static unsigned next_number;
 	const char *root = sd_root();
+	char label[BMA_CAPTURE_LABEL_MAX];
 	char dir[FILENAME_MAX], path[FILENAME_MAX];
 	png_image image = {0};
 	png_byte palette[256 * 3];
@@ -872,6 +914,7 @@ static void save_screen_capture(void)
 	FILE *file;
 	int i, n, written, closed;
 
+	BMA_ScreenCaptureLabel(screen_capture_source(), label);
 	n = snprintf(dir, sizeof(dir), "%s%sscreencaptures", root,
 	             *root && root[strlen(root) - 1] == '/' ? "" : "/");
 	if (n < 0 || n >= (int) sizeof(dir)) {
@@ -882,9 +925,19 @@ static void save_screen_capture(void)
 		Log_print("Cannot create screen capture folder %s: %s", dir, strerror(errno));
 		return;
 	}
+	if (next_number == 0) {
+		next_number = next_screen_capture_number(dir);
+		if (next_number == 0)
+			return;
+	}
 	for (;;) {
-		n = snprintf(path, sizeof(path), "%s/atari-%06u.png", dir, next_number);
-		if (n < 0 || n >= (int) sizeof(path) || next_number == 0) {
+		if (next_number > BMA_CAPTURE_NUMBER_MAX) {
+			Log_print("Screen capture numbering exhausted in %s", dir);
+			return;
+		}
+		n = snprintf(path, sizeof(path), "%s/%0*u-%s.png", dir,
+		             BMA_CAPTURE_NUMBER_WIDTH, next_number, label);
+		if (n < 0 || n >= (int) sizeof(path)) {
 			Log_print("No usable screen capture filename in %s", dir);
 			return;
 		}
@@ -1025,7 +1078,6 @@ void bma800xl_main(void)
 		for (;;)
 			host_sleep_us(1000000);
 	}
-
 	/* The file browser starts in the SD card's root unless the
 	   configuration says otherwise. */
 	if (UI_n_atari_files_dir == 0) {

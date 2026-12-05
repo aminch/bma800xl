@@ -24,6 +24,7 @@ include $(ROOT)/src/port/screen_capture.mk
 OBJS := $(addprefix $(OUT)/a8/,$(A8_SRCS:.c=.o)) \
         $(OUT)/port/platform.o $(OUT)/port/keyboard.o $(OUT)/port/gamepad.o \
         $(OUT)/port/menu.o $(OUT)/port/menu_controllers.o $(OUT)/port/modem.o \
+        $(OUT)/port/screen_capture_name.o \
         $(OUT)/port/fujinet.o $(OUT)/gamepad_profiles.o $(OUT)/host_sim.o $(OUT)/update_stub.o \
         $(PNG_OBJS) $(ZLIB_COMMON) $(ZLIB_DEFLATE)
 
@@ -52,6 +53,14 @@ $(OUT)/fujinet_protocol_test: fujinet_protocol_test.cpp $(ROOT)/src/fujinet/prot
 test-fujinet: $(OUT)/fujinet_protocol_test
 	./$(OUT)/fujinet_protocol_test
 
+CAPTURE_NAME := $(ROOT)/src/port/screen_capture_name
+$(OUT)/screen_capture_name_test: screen_capture_name_test.c $(CAPTURE_NAME).c $(CAPTURE_NAME).h
+	@mkdir -p $(OUT)
+	$(CC) $(filter-out -w,$(CFLAGS)) -Wall -Wextra -o $@ $< $(CAPTURE_NAME).c
+
+test-screen-capture-name: $(OUT)/screen_capture_name_test
+	./$(OUT)/screen_capture_name_test
+
 $(OUT)/bma800xl_sim: $(OBJS)
 	$(CC) -o $@ $(OBJS) -lm
 
@@ -66,6 +75,7 @@ $(OUT)/port/%.o: $(ROOT)/src/port/%.c $(ROOT)/src/port/config.h $(ROOT)/src/port
 $(OUT)/port/menu.o $(OUT)/port/menu_controllers.o: $(ROOT)/src/port/menu.h
 $(OUT)/port/platform.o: CFLAGS += $(PNG_CFLAGS)
 $(OUT)/port/platform.o: $(PNG_CONF)
+$(OUT)/port/platform.o $(OUT)/port/screen_capture_name.o: $(CAPTURE_NAME).h
 
 $(ZLIB_BUILD)/%.o: $(ZLIB_DIR)/%.c $(wildcard $(ZLIB_DIR)/*.h)
 	@mkdir -p $(ZLIB_BUILD)
@@ -88,4 +98,4 @@ $(OUT)/host_sim.o: host_sim.c $(ROOT)/src/host.h
 clean:
 	rm -rf $(OUT)
 
-.PHONY: all clean test-mouse test-gamepad test-fujinet
+.PHONY: all clean test-mouse test-gamepad test-fujinet test-screen-capture-name

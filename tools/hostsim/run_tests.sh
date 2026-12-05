@@ -55,6 +55,7 @@ make -s -C "$HERE" -j"$(nproc 2>/dev/null || echo 2)" || exit 1
 make -s -C "$HERE" test-mouse || exit 1
 make -s -C "$HERE" test-gamepad || exit 1
 make -s -C "$HERE" test-fujinet || exit 1
+make -s -C "$HERE" test-screen-capture-name || exit 1
 
 rm -rf "$OUT"
 mkdir -p "$OUT"
@@ -140,8 +141,9 @@ check_image basic print
 echo "PNG screen captures"
 run screencapture 50 "" '150 key 0x43 1\n151 shot frame.ppm\n168 key 0x43 0\n180 quit\n'
 capture_dir="$OUT/screencapture/screencaptures"
-if [ -f "$capture_dir/atari-000001.png" ]; then
-    cp "$capture_dir/atari-000001.png" "$OUT/screencapture/first.png"
+if [ -f "$capture_dir/000001-atari.png" ]; then
+    cp "$capture_dir/000001-atari.png" "$OUT/screencapture/first.png"
+    cp "$capture_dir/000001-atari.png" "$capture_dir/000009-other-game.png"
 fi
 run screencapture 50 "" '150 key 0x43 1\n151 shot frame.ppm\n168 key 0x43 0\n180 quit\n'
 if python3 - "$OUT/screencapture" <<'EOF'
@@ -152,7 +154,9 @@ from PIL import Image, ImageChops
 
 root = Path(sys.argv[1])
 captures = sorted((root / "screencaptures").glob("*.png"))
-assert [capture.name for capture in captures] == ["atari-000001.png", "atari-000002.png"]
+assert [capture.name for capture in captures] == [
+    "000001-atari.png", "000009-other-game.png", "000010-atari.png",
+]
 assert captures[0].read_bytes() == (root / "first.png").read_bytes()
 with Image.open(root / "frame.ppm") as frame:
     for capture in captures:
@@ -162,7 +166,7 @@ with Image.open(root / "frame.ppm") as frame:
             assert ImageChops.difference(image.convert("RGB"), frame).getbbox() is None
 EOF
 then
-    pass "screencapture: F10 saves one indexed PNG matching the frame and does not overwrite after restart"
+    pass "screencapture: F10 saves an indexed PNG matching the frame and continues the shared sequence after restart"
 else
     fail "screencapture" "wrong PNG contents or filenames (see out/screencapture)"
 fi
@@ -744,9 +748,15 @@ echo "USB sticks"
 mkdir -p "$OUT/usbeject/usb"
 python3 -c "import sys; boot = bytes([0, 1, 0, 7, 6, 7, 0x4c, 6, 7]); sys.stdout.buffer.write(bytes([0x96, 2, 0x80, 0x16, 0x80, 0]) + bytes(10) + boot + bytes(720 * 128 - len(boot)))" \
     > "$OUT/usbeject/usb/blank.atr"
-(cd "$OUT/usbeject" && printf '150 usb 1 0\n160 quit\n' \
+(cd "$OUT/usbeject" && printf '140 key 0x43 1\n142 key 0x43 0\n150 usb 1 0\n155 key 0x43 1\n157 key 0x43 0\n165 quit\n' \
     | BMA_USB=1 BMA_REFRESH=50 BMA_CMDLINE="root=. autostart=usb/blank.atr" timeout 600 "$SIM" > log.txt 2>&1)
 check_log usbeject "usb/ removed: D1: ejected" "a disk on the stick is ejected when it is pulled out"
+if [ -s "$OUT/usbeject/screencaptures/000001-blank.png" ] &&
+   [ -s "$OUT/usbeject/screencaptures/000002-atari.png" ]; then
+    pass "usbeject: screen captures keep a shared sequence when the D1 label changes"
+else
+    fail "usbeject" "missing screen captures with the D1 or fallback label"
+fi
 # Two sticks, the disk on the second: pulling out the first leaves it in,
 # pulling out the second ejects it.
 for pull in 1 2; do
