@@ -74,6 +74,7 @@ ROMs and upgrading. All the documents are listed in
 | F5             | Reset (Shift+F5: power off and on)                   |
 | F6             | Help                                                 |
 | F7, Pause      | Break                                                |
+| F10            | Save a PNG screen capture in `screencaptures/` on the SD card |
 | F11            | On-screen keyboard                                   |
 | F12            | Turbo on/off                                         |
 | Alt+D, Alt+C, Alt+R, Alt+S, Alt+L | Disks, Cartridge, Run program, Save state, Load state |
