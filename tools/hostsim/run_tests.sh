@@ -139,34 +139,46 @@ check_image basic boot
 check_image basic print
 
 echo "PNG screen captures"
-run screencapture 50 "" '150 key 0x43 1\n151 shot frame.ppm\n168 key 0x43 0\n180 quit\n'
+run screencaptureclean 50 "" '151 shot frame.ppm\n157 shot next.ppm\n180 quit\n'
+run screencapture 50 "" '150 key 0x43 1\n151 shot saved.ppm\n152 key 0x43 0\n180 quit\n'
 capture_dir="$OUT/screencapture/screencaptures"
 if [ -f "$capture_dir/000001-atari.png" ]; then
     cp "$capture_dir/000001-atari.png" "$OUT/screencapture/first.png"
     cp "$capture_dir/000001-atari.png" "$capture_dir/000009-other-game.png"
 fi
-run screencapture 50 "" '150 key 0x43 1\n151 shot frame.ppm\n168 key 0x43 0\n180 quit\n'
-if python3 - "$OUT/screencapture" <<'EOF'
+run screencapture 50 "" '150 key 0x43 1\n151 shot saved.ppm\n152 key 0x43 0\n156 key 0x43 1\n157 shot next.ppm\n158 key 0x43 0\n180 quit\n'
+mkdir -p "$OUT/screencapturefailed"
+touch "$OUT/screencapturefailed/screencaptures"
+run screencapturefailed 50 "" '150 key 0x43 1\n151 shot failed.ppm\n152 key 0x43 0\n180 quit\n'
+check_log screencapturefailed "Cannot open screen capture folder" "the save failure is logged"
+if python3 - "$OUT" <<'EOF'
 from pathlib import Path
 import sys
 
 from PIL import Image, ImageChops
 
-root = Path(sys.argv[1])
+out = Path(sys.argv[1])
+root = out / "screencapture"
+clean = out / "screencaptureclean"
 captures = sorted((root / "screencaptures").glob("*.png"))
 assert [capture.name for capture in captures] == [
-    "000001-atari.png", "000009-other-game.png", "000010-atari.png",
+    "000001-atari.png", "000009-other-game.png", "000010-atari.png", "000011-atari.png",
 ]
 assert captures[0].read_bytes() == (root / "first.png").read_bytes()
-with Image.open(root / "frame.ppm") as frame:
-    for capture in captures:
-        with Image.open(capture) as image:
-            assert image.format == "PNG" and image.mode == "P"
-            assert image.size == frame.size
-            assert ImageChops.difference(image.convert("RGB"), frame).getbbox() is None
+for capture, reference in zip(captures, ["frame.ppm"] * 3 + ["next.ppm"]):
+    with Image.open(capture) as image, Image.open(clean / reference) as frame:
+        assert image.format == "PNG" and image.mode == "P"
+        assert image.size == frame.size
+        assert ImageChops.difference(image.convert("RGB"), frame).getbbox() is None
+with (Image.open(clean / "frame.ppm") as frame,
+      Image.open(root / "saved.ppm") as saved,
+      Image.open(out / "screencapturefailed" / "failed.ppm") as failed):
+    assert ImageChops.difference(frame, saved).getbbox() is not None
+    assert ImageChops.difference(frame, failed).getbbox() is not None
+    assert ImageChops.difference(saved, failed).getbbox() is not None
 EOF
 then
-    pass "screencapture: F10 saves an indexed PNG matching the frame and continues the shared sequence after restart"
+    pass "screencapture: shared sequence continues after restart and feedback stays out of the PNGs"
 else
     fail "screencapture" "wrong PNG contents or filenames (see out/screencapture)"
 fi

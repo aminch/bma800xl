@@ -113,8 +113,9 @@ Press **F10** during emulation to save a PNG screen capture in `screencaptures/`
 on the SD card. Names start with a shared sequence number, followed by the
 mounted cartridge or D1 disk name, for example `000001-ballblazer.png`.
 If neither is mounted, the label is `atari`. After a reboot, numbering
-continues after the highest existing number in the new format. The PNG shows the Atari picture without
-scaling or CRT effects.
+continues after the highest existing number in the new format. A brief
+on-screen message shows the saved filename or reports a failure. The PNG
+shows the Atari picture without the confirmation, scaling or CRT effects.
 
 Characters are typed as they appear on the PC keyboard, so Shift+2 gives `@`
 on a US keyboard. The layout is chosen in the menu's *Controllers*, or with

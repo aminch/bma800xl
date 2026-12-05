@@ -70,6 +70,9 @@
 /* On-screen message (see below). */
 static int message_frames;
 static void draw_message(void);
+static char capture_message[BMA_CAPTURE_LABEL_MAX + 24];
+static double capture_message_until;
+static void present_capture_message(int wait);
 
 /* ---- Display --------------------------------------------------------------- */
 
@@ -79,6 +82,7 @@ enum {
 	VIEW_NORMAL = 1,      /* 336x240, atari800's default */
 	VIEW_FULL = 2         /* 384x240, everything */
 };
+enum { PLAYFIELD_WIDTH = 320, PLAYFIELD_TOP = 24, PLAYFIELD_HEIGHT = 192 };
 
 static int view_mode = VIEW_NORMAL;
 static uint8_t *fb_pixels = NULL;
@@ -98,7 +102,8 @@ static void apply_view(void)
 
 	switch (view_mode) {
 	case VIEW_PLAYFIELD:
-		x = 32; y = 24; w = 320; h = 192;
+		x = (Screen_WIDTH - PLAYFIELD_WIDTH) / 2;
+		y = PLAYFIELD_TOP; w = PLAYFIELD_WIDTH; h = PLAYFIELD_HEIGHT;
 		break;
 	case VIEW_FULL:
 		x = 0; y = 0; w = Screen_WIDTH; h = Screen_HEIGHT;
@@ -418,7 +423,9 @@ void PLATFORM_DisplayScreen(void)
 		restart_sound();
 	}
 
-	if (message_frames > 0 && !UI_is_active) {
+	int show_capture = !UI_is_active && capture_message_until > 0 &&
+	                   host_time() < capture_message_until;
+	if (!show_capture && message_frames > 0 && !UI_is_active) {
 		message_frames--;
 		draw_message();
 	}
@@ -438,7 +445,10 @@ void PLATFORM_DisplayScreen(void)
 		feed_silence();
 
 	wait = !Atari800_turbo && (vsync_lock || UI_is_active);
-	host_video_present(wait);
+	if (show_capture)
+		present_capture_message(wait);
+	else
+		host_video_present(wait);
 	if (wait)
 		track_refresh_rate();
 }
@@ -785,6 +795,45 @@ static void draw_message(void)
 	}
 }
 
+/* ATASCII font from atari800's MEMORY_GetCharset, also used by the updater. */
+static void present_capture_message(int wait)
+{
+	enum { HEIGHT = 12, MAX_CHARS = (PLAYFIELD_WIDTH - 4) / 8, MAX_WIDTH = MAX_CHARS * 8 + 4 };
+	static UBYTE charset[1024];
+	static int have_charset;
+	UBYTE saved[HEIGHT][MAX_WIDTH];
+	int len = (int) strlen(capture_message);
+	int shown = len > MAX_CHARS ? MAX_CHARS : len;
+	int width = shown * 8 + 4;
+	int bottom = view_mode == VIEW_PLAYFIELD ? PLAYFIELD_TOP + PLAYFIELD_HEIGHT : Screen_visible_y2;
+	UBYTE *pixels = fb_pixels + (bottom - HEIGHT - 3) * fb_pitch +
+	                (Screen_WIDTH - width) / 2;
+	int i, x, y;
+
+	if (!have_charset) {
+		MEMORY_GetCharset(charset);
+		have_charset = TRUE;
+	}
+	for (y = 0; y < HEIGHT; ++y) {
+		UBYTE *row = pixels + y * fb_pitch;
+		memcpy(saved[y], row, width);
+		memset(row, 0, width);
+	}
+	for (i = 0; i < shown; ++i) {
+		unsigned char ch = capture_message[i];
+		if (len > shown && i >= shown - 7)
+			ch = i < shown - 4 ? '.' : capture_message[len - shown + i];
+		for (y = 0; y < 8; ++y)
+			for (x = 0; x < 8; ++x)
+				if (charset[ch * 8 + y] & (0x80 >> x))
+					pixels[(y + 2) * fb_pitch + i * 8 + x + 2] = 0x0f;
+	}
+	host_video_present(wait);
+	/* The presenter consumes the source before returning. Keep it clean for F10. */
+	for (y = 0; y < HEIGHT; ++y)
+		memcpy(pixels + y * fb_pitch, saved[y], width);
+}
+
 /* Shows the web UI's address on screen once the network is up. */
 static void show_network_address(void)
 {
@@ -902,7 +951,7 @@ static unsigned next_screen_capture_number(const char *path)
 
 /* Screen indices and palette: atari800's screen.h and colours.h.
    Indexed PNG output: libpng's simplified write API (png.h). */
-static void save_screen_capture(void)
+static int save_screen_capture(void)
 {
 	static unsigned next_number;
 	const char *root = sd_root();
@@ -919,27 +968,27 @@ static void save_screen_capture(void)
 	             *root && root[strlen(root) - 1] == '/' ? "" : "/");
 	if (n < 0 || n >= (int) sizeof(dir)) {
 		Log_print("Screen capture folder path is too long");
-		return;
+		return FALSE;
 	}
 	if (mkdir(dir, 0777) != 0 && errno != EEXIST) {
 		Log_print("Cannot create screen capture folder %s: %s", dir, strerror(errno));
-		return;
+		return FALSE;
 	}
 	if (next_number == 0) {
 		next_number = next_screen_capture_number(dir);
 		if (next_number == 0)
-			return;
+			return FALSE;
 	}
 	for (;;) {
 		if (next_number > BMA_CAPTURE_NUMBER_MAX) {
 			Log_print("Screen capture numbering exhausted in %s", dir);
-			return;
+			return FALSE;
 		}
 		n = snprintf(path, sizeof(path), "%s/%0*u-%s.png", dir,
 		             BMA_CAPTURE_NUMBER_WIDTH, next_number, label);
 		if (n < 0 || n >= (int) sizeof(path)) {
 			Log_print("No usable screen capture filename in %s", dir);
-			return;
+			return FALSE;
 		}
 		/* Circle's SD file adapter does not implement fdopen's F_GETFL. */
 		file = fopen(path, "wbx");
@@ -947,7 +996,7 @@ static void save_screen_capture(void)
 			break;
 		if (errno != EEXIST) {
 			Log_print("Cannot create screen capture %s: %s", path, strerror(errno));
-			return;
+			return FALSE;
 		}
 		++next_number;
 	}
@@ -971,12 +1020,15 @@ static void save_screen_capture(void)
 	if (closed != 0)
 		Log_print("Cannot close screen capture %s: %s", path, strerror(errno));
 	if (written && closed == 0) {
+		snprintf(capture_message, sizeof(capture_message), "Saved: %0*u-%s.png",
+		         BMA_CAPTURE_NUMBER_WIDTH, next_number, label);
 		++next_number;
 		Log_print("Screen capture saved: %s", path);
-		return;
+		return TRUE;
 	}
 	if (unlink(path) != 0)
 		Log_print("Cannot remove incomplete screen capture %s: %s", path, strerror(errno));
+	return FALSE;
 }
 
 /* ---- For the BMA800XL menu ---------------------------------------------------- */
@@ -1137,7 +1189,9 @@ void bma800xl_main(void)
 		Atari800_Frame();
 		if (Atari800_display_screen) {
 			if (capture_pending) {
-				save_screen_capture();
+				if (!save_screen_capture())
+					strcpy(capture_message, "Screen capture failed");
+				capture_message_until = host_time() + 2.0;
 				capture_pending = FALSE;
 			}
 			PLATFORM_DisplayScreen();
