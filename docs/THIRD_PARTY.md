@@ -6,15 +6,15 @@ The original copyright, license, and attribution notices supplied with these com
 
 ## atari800
 
-BMA800XL incorporates the [atari800 project](https://github.com/atari800/atari800), version 7.2.1.
+BMA800XL incorporates the [atari800 project](https://github.com/atari800/atari800), version 7.3.0.
 
-See [`third_party/atari800/`](https://github.com/atari800/atari800/tree/ATARI800_7_2_1) for the version used by BMA800XL and its accompanying copyright and license information. Its notice is in [`sdcard/licenses/atari800.txt`](../sdcard/licenses/atari800.txt), under the GNU General Public License version 2 or later ([`sdcard/licenses/GPL-2.0.txt`](../sdcard/licenses/GPL-2.0.txt)).
+See [`third_party/atari800/`](https://github.com/atari800/atari800/tree/ATARI800_7_3_0) for the version used by BMA800XL and its accompanying copyright and license information. Its notice is in [`sdcard/licenses/atari800.txt`](../sdcard/licenses/atari800.txt), under the GNU General Public License version 2 or later ([`sdcard/licenses/GPL-2.0.txt`](../sdcard/licenses/GPL-2.0.txt)).
 
 ## Altirra OS and Altirra BASIC
 
 BMA800XL incorporates the Altirra OS and Altirra BASIC ROM replacements by Avery Lee, as included with atari800.
 
-See [`src/roms/`](https://github.com/atari800/atari800/tree/ATARI800_7_2_1/src/roms) in atari800 for the files and their accompanying copyright and license information. Their notices are in [`sdcard/licenses/Altirra.txt`](../sdcard/licenses/Altirra.txt).
+See [`src/roms/`](https://github.com/atari800/atari800/tree/ATARI800_7_3_0/src/roms) in atari800 for the files and their accompanying copyright and license information. Their notices are in [`sdcard/licenses/Altirra.txt`](../sdcard/licenses/Altirra.txt).
 
 ## circle-stdlib
 

@@ -1,3 +1,7 @@
+## 1.7.0
+
+- Update the emulator core to [Atari800 7.3.0](https://github.com/atari800/atari800/releases/tag/ATARI800_7_3_0) release
+
 ## 1.6.0
 
 - Add support to take screen captures by pressing **F10**.

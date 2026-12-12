@@ -1,8 +1,8 @@
 atari800
 ========
 
-BMA800XL's emulation is atari800 7.2.1 (https://github.com/atari800/atari800,
-tag ATARI800_7_2_1), built into the kernels with BMA800XL's platform layer
+BMA800XL's emulation is atari800 7.3.0 (https://github.com/atari800/atari800,
+tag ATARI800_7_3_0), built into the kernels with BMA800XL's platform layer
 (src/port/). Its notice, as in its source files:
 
     Copyright (c) 1995-1998 David Firth
@@ -20,4 +20,4 @@ tag ATARI800_7_2_1), built into the kernels with BMA800XL's platform layer
 
 The GNU General Public License version 2 is in GPL-2.0.txt. atari800's
 DOC/CREDITS is in its source:
-https://github.com/atari800/atari800/blob/ATARI800_7_2_1/DOC/CREDITS
+https://github.com/atari800/atari800/blob/ATARI800_7_3_0/DOC/CREDITS
