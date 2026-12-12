@@ -21,6 +21,7 @@ See [third-party](docs/THIRD_PARTY.md) acknowledgements for details.
   cartridges (CAR, ROM, BIN) and tapes (CAS)
 - USB keyboards and gamepads, the numeric keypad as a joystick, and real
   Atari joysticks wired to the GPIO header
+    - The [BMC joystick adapter](https://github.com/aminch/bmc-joy-pcb) works to connect original joysticks.
 - A BMA800XL menu (F1) for network, controllers, video and sound settings,
   with atari800's own menus one item away for everything else
 - Optional Ethernet or Wi-Fi with Web UI: manage the SD card from a
