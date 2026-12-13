@@ -1,10 +1,10 @@
 diff --git a/src/input.h b/src/input.h
-index d106c759..f7a1dea6 100644
+index e5279880..d630bc97 100644
 --- a/src/input.h
 +++ b/src/input.h
 @@ -94,6 +94,9 @@ int INPUT_PlaybackInt(void);
  extern int Atari_POT(int);
- #elif SDL2
+ #elif defined(GUI_SDL) && SDL2
  extern int Atari_POT(int);
 +#elif defined(BMA800XL)
 +/* BMA800XL: USB paddles, from gamepad axes. */

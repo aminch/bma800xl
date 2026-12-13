@@ -2,7 +2,7 @@ Altirra OS and Altirra BASIC
 ============================
 
 BMA800XL's built-in OS and BASIC ROMs are Avery Lee's Altirra replacements,
-as included with atari800 7.3.0 (src/roms/). Their notices:
+as included with atari800 7.3.1 (src/roms/). Their notices:
 
   altirraos_xl.c, altirraos_800.c (XL/XE and 400/800 OS):
 
