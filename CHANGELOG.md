@@ -1,3 +1,7 @@
+## 1.7.2
+
+- Fix a crash in Bosconian (130XE) on the Raspberry Pi 3, when a game's timer interrupt fell at the end of a screen line. #3
+
 ## 1.7.1
 
 - Update the emulator core to [Atari800 7.3.1](https://github.com/atari800/atari800/releases/tag/ATARI800_7_3_1).
