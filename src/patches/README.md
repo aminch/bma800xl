@@ -29,6 +29,7 @@ are kept. `git -C third_party/atari800 diff` shows what is patched.
 
 | Patch | Description |
 | --- | --- |
+| `atari800_cycle_map_overshoot.diff` | Makes room in ANTIC's cycle maps for the CPU running up to 14 cycles past the end of a scan line: a POKEY timer IRQ taken on the line's last CPU cycle (7) and then one more instruction (up to 8). The maps had room for 8, so the cycle count went wrong and later indexed outside the tables. Bosconian (130XE) crashed the Pi 3 with a data abort in `ANTIC_Frame`. |
 | `atari800_fujinet.diff` | Routes patched SIOV requests for `$71`, unit 1, to the port's FujiNet network device. Adds the Emulator Settings checkbox and closes the session on reset or exit. |
 | `atari800_sio_framing_error.diff` | A reply from an emulated drive that POKEY receives at a speed the drive doesn't use arrives garbled with a framing error, as on a real Atari. atari800 only checked the speed of command frames, so a loader probing for a faster drive always found one: MyPicoDos 4.05 took the drive for a 1050 Turbo, read the wrong sectors and crashed (CIM at `$174D`). Now its probe fails and it uses XF551 high speed. |
 | `atari800_paddles.diff` | Declares `Atari_POT()` for BMA800XL, as for the SDL2 and Dreamcast ports, so USB paddles (gamepad axes) reach the POKEY POT inputs; it was fixed at 228. |

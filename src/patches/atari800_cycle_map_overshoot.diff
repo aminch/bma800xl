@@ -1,0 +1,16 @@
+diff --git a/src/cycle_map.h b/src/cycle_map.h
+index 39d7831a..de6a2e24 100644
+--- a/src/cycle_map.h
++++ b/src/cycle_map.h
+@@ -1,7 +1,10 @@
+ #ifndef CYCLE_MAP_H_
+ #define CYCLE_MAP_H_
+ 
+-#define CYCLE_MAP_SIZE (114 + 9)
++/* 114 cycles a line, plus the most the CPU can run past the end of a
++   line: an IRQ taken on the last cycle (7) and then an instruction (up
++   to 8). */
++#define CYCLE_MAP_SIZE (114 + 9 + 7)
+ extern int CYCLE_MAP_cpu2antic[CYCLE_MAP_SIZE * (17 * 7 + 1)];
+ extern int CYCLE_MAP_antic2cpu[CYCLE_MAP_SIZE * (17 * 7 + 1)];
+ void CYCLE_MAP_Create(void);
