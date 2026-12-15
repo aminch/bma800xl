@@ -1,3 +1,11 @@
+## 1.8.0
+
+- Add hard disk support for SpartaDOS X through an emulated ICD MIO or CSS Black Box. #4
+- Add **"Hard disk"** to main OSD menu for easy selection of select hard disk options. 
+- Hard disks work alongside the fast disk patch, FujiNet N1 and the R: modem.
+- Fix a crash when SpartaDOS X reads the hard disk with the OS ROM switched off (e.g. `DIR D8:`).
+- Fix saving the MIO setup and formatting the hard disk with the MIO 1.4.2 firmware.
+
 ## 1.7.2
 
 - Fix a crash in Bosconian (130XE) on the Raspberry Pi 3, when a game's timer interrupt fell at the end of a screen line. #3
