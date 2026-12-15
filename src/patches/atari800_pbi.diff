@@ -307,3 +307,87 @@
  void PBI_MIO_StateSave(void);
  void PBI_MIO_StateRead(void);
  
+--- a/src/pbi_scsi.c
++++ b/src/pbi_scsi.c
+@@ -152,6 +152,40 @@
+ 			scsi_changephase(SCSI_PHASE_DATAOUT);
+ 			scsi_count = 256;
+ 			break;
++#ifdef BMA800XL
++		case 0x25: {
++			/* read capacity (10): the last block and the block size, 256 */
++			long blocks;
++			fseek(PBI_SCSI_disk, 0, SEEK_END);
++			blocks = ftell(PBI_SCSI_disk) / 256;
++			lba = blocks > 0 ? (int) blocks - 1 : 0;
++			scsi_buffer[0] = (UBYTE) (lba >> 24);
++			scsi_buffer[1] = (UBYTE) (lba >> 16);
++			scsi_buffer[2] = (UBYTE) (lba >> 8);
++			scsi_buffer[3] = (UBYTE) lba;
++			scsi_buffer[4] = 0;
++			scsi_buffer[5] = 0;
++			scsi_buffer[6] = 1;
++			scsi_buffer[7] = 0;
++			scsi_changephase(SCSI_PHASE_DATAIN);
++			scsi_count = 8;
++			break;
++		}
++		case 0x28:
++			/* read (10), one block */
++			lba = (scsi_buffer[2]<<24)|(scsi_buffer[3]<<16)|(scsi_buffer[4]<<8)|scsi_buffer[5];
++			fseek(PBI_SCSI_disk, lba*256, SEEK_SET);
++			scsi_count = fread(scsi_buffer, 1, 256, PBI_SCSI_disk);
++			scsi_changephase(SCSI_PHASE_DATAIN);
++			break;
++		case 0x2a:
++			/* write (10), one block */
++			lba = (scsi_buffer[2]<<24)|(scsi_buffer[3]<<16)|(scsi_buffer[4]<<8)|scsi_buffer[5];
++			fseek(PBI_SCSI_disk, lba*256, SEEK_SET);
++			scsi_changephase(SCSI_PHASE_DATAOUT);
++			scsi_count = 256;
++			break;
++#endif
+ 		default:
+ 			D(printf("SCSI: unknown command:%2x\n", scsi_buffer[0]));
+ 			scsi_changephase(SCSI_PHASE_SELECTION);
+@@ -159,6 +193,14 @@
+ 	}
+ }
+ 
++#ifdef BMA800XL
++/* Commands in groups 1 and 2 ($20-$5F) are 10 bytes long, group 0 six. */
++static int command_length(UBYTE opcode)
++{
++	return (opcode >> 5) == 1 || (opcode >> 5) == 2 ? 10 : 6;
++}
++#endif
++
+ static void scsi_nextbyte(void)
+ {
+ 	if (scsi_phase == SCSI_PHASE_DATAIN) {
+@@ -179,7 +221,11 @@
+ 	}
+ 	else if (scsi_phase == SCSI_PHASE_COMMAND) {
+ 		scsi_buffer[scsi_bufpos++] = scsi_byte;
++#ifdef BMA800XL
++		if (scsi_bufpos >= command_length(scsi_buffer[0])) {
++#else
+ 		if (scsi_bufpos >= 0x06) {
++#endif
+ 			scsi_process_command();
+ 			scsi_bufpos = 0;
+ 		}
+@@ -200,7 +246,13 @@
+ 	if (newsel != PBI_SCSI_SEL) {
+ 		/* SEL changed state */
+ 		PBI_SCSI_SEL = newsel;
++#ifdef BMA800XL
++		/* Target ID 0: its bit, with or without the initiator's (SCSI
++		   selection puts both on the bus, SASI only the target's). */
++		if (PBI_SCSI_SEL && scsi_phase == SCSI_PHASE_SELECTION && (scsi_byte & 0x01)) {
++#else
+ 		if (PBI_SCSI_SEL && scsi_phase == SCSI_PHASE_SELECTION && scsi_byte == 0x01) {
++#endif
+ 			scsi_changephase(SCSI_PHASE_COMMAND);
+ 		}
+ 		D(printf("changed SEL:%d  scsi_byte:%2x\n",PBI_SCSI_SEL, scsi_byte));
