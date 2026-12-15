@@ -53,6 +53,8 @@
 #include "log.h"
 #include "memory.h"
 #include "monitor.h"
+#include "pbi_bb.h"
+#include "pbi_mio.h"
 #include "platform.h"
 #include "screen.h"
 #include "sio.h"
@@ -1162,6 +1164,20 @@ static int build_args(char **argv, int max)
 		argv[argc++] = strcmp(value, "1") == 0 || strcmp(value, "on") == 0
 		               ? "-basic" : "-nobasic";
 
+	/* A hard disk interface on the parallel bus (atari800's pbi_mio.c,
+	   pbi_bb.c); its ROM and disk image are set in atari800.cfg. */
+	value = host_option("pbi", NULL);
+	if (value != NULL && argc < max) {
+		if (strcmp(value, "mio") == 0) {
+			argv[argc++] = "-mio";
+			Log_print("Hard disk: ICD MIO");
+		}
+		else if (strcmp(value, "bb") == 0) {
+			argv[argc++] = "-bb";
+			Log_print("Hard disk: CSS Black Box");
+		}
+	}
+
 	/* A disk, program or cartridge to start: autostart=/games/foo.atr */
 	value = host_option("autostart", NULL);
 	if (value != NULL && *value != '\0' && argc < max) {
@@ -1187,6 +1203,10 @@ void bma800xl_main(void)
 		for (;;)
 			host_sleep_us(1000000);
 	}
+	/* atari800 logs why (a ROM it cannot load). */
+	if ((strcmp(host_option("pbi", ""), "mio") == 0 && !PBI_MIO_enabled)
+	    || (strcmp(host_option("pbi", ""), "bb") == 0 && !PBI_BB_enabled))
+		Log_print("Hard disk: not started");
 	/* The file browser starts in the SD card's root unless the
 	   configuration says otherwise. */
 	if (UI_n_atari_files_dir == 0) {

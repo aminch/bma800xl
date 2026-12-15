@@ -1,0 +1,72 @@
+--- a/src/pbi_bb.c
++++ b/src/pbi_bb.c
+@@ -146,6 +146,18 @@
+ 	}
+ }
+ 
++#ifdef BMA800XL
++const char *PBI_BB_RomFilename(void)
++{
++	return bb_rom_filename;
++}
++
++const char *PBI_BB_DiskFilename(void)
++{
++	return bb_scsi_disk_filename;
++}
++#endif
++
+ UBYTE PBI_BB_D1GetByte(UWORD addr, int no_side_effects)
+ {
+ 	UBYTE result = 0x00;/*ff;*/
+--- a/src/pbi_bb.h
++++ b/src/pbi_bb.h
+@@ -15,6 +15,12 @@
+ void PBI_BB_D6PutByte(UWORD addr, UBYTE byte);
+ int PBI_BB_ReadConfig(char *string, char *ptr);
+ void PBI_BB_WriteConfig(FILE *fp);
++#ifdef BMA800XL
++/* The ROM and SCSI disk image file names (the disk image's is
++   Util_FILENAME_NOT_SET when not set). */
++const char *PBI_BB_RomFilename(void);
++const char *PBI_BB_DiskFilename(void);
++#endif
+ void PBI_BB_StateSave(void);
+ void PBI_BB_StateRead(void);
+ 
+--- a/src/pbi_mio.c
++++ b/src/pbi_mio.c
+@@ -131,6 +131,18 @@
+ 	}
+ }
+ 
++#ifdef BMA800XL
++const char *PBI_MIO_RomFilename(void)
++{
++	return mio_rom_filename;
++}
++
++const char *PBI_MIO_DiskFilename(void)
++{
++	return mio_scsi_disk_filename;
++}
++#endif
++
+ /* $D1xx */
+ UBYTE PBI_MIO_D1GetByte(UWORD addr, int no_side_effects)
+ {
+--- a/src/pbi_mio.h
++++ b/src/pbi_mio.h
+@@ -14,6 +14,12 @@
+ void PBI_MIO_D6PutByte(UWORD addr, UBYTE byte);
+ int PBI_MIO_ReadConfig(char *string, char *ptr);
+ void PBI_MIO_WriteConfig(FILE *fp);
++#ifdef BMA800XL
++/* The ROM and SCSI disk image file names (the disk image's is
++   Util_FILENAME_NOT_SET when not set). */
++const char *PBI_MIO_RomFilename(void);
++const char *PBI_MIO_DiskFilename(void);
++#endif
+ void PBI_MIO_StateSave(void);
+ void PBI_MIO_StateRead(void);
+ 

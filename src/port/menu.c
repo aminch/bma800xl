@@ -17,10 +17,10 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  *
- * BMA800XL's own settings (network, controllers, video, sound, power) and
- * information, shown with atari800's menu code so it looks and works like
- * atari800's menu, which is one item away. F1, the gamepad's Home button
- * or Select+Start open it. Settings are saved in bma800xl.cfg.
+ * BMA800XL's own settings (network, controllers, video, sound, hard disk,
+ * power) and information, shown with atari800's menu code so it looks and
+ * works like atari800's menu, which is one item away. F1, the gamepad's
+ * Home button or Select+Start open it. Settings are saved in bma800xl.cfg.
  * Controller screens are in menu_controllers.c.
  */
 
@@ -32,8 +32,11 @@
 
 #include "akey.h"
 #include "atari.h"
+#include "cfg.h"
 #include "input.h"
 #include "memory.h"
+#include "pbi_bb.h"
+#include "pbi_mio.h"
 #include "platform.h"
 #include "sound.h"
 #include "ui.h"
@@ -741,6 +744,83 @@ static void sound_menu(void)
 	}
 }
 
+/* ---- Hard disk -------------------------------------------------------------------- */
+
+/* The ICD MIO or CSS Black Box (atari800's pbi_mio.c, pbi_bb.c), started
+   with -mio or -bb (platform.c). The interface is a BMA800XL setting, "pbi"
+   in bma800xl.cfg; the ROM and disk image are atari800's settings, kept in
+   atari800.cfg. Returns TRUE to go back to the Atari (Black Box Button). */
+static int hard_disk_menu(void)
+{
+	enum { H_INTERFACE, H_ROM, H_DISK, H_BUTTON, H_REBOOT };
+	static const char *const interfaces[] = {"off", "mio", "bb", NULL};
+	static const char *const interface_names[] = {"Off", "ICD MIO", "CSS Black Box", NULL};
+	static char interface[16], rom[FILENAME_MAX], disk[FILENAME_MAX];
+	static UI_tMenuItem items[] = {
+		UI_MENU_ACTION_PREFIX(H_INTERFACE, "Interface (reboot): ", interface),
+		UI_MENU_FILESEL_PREFIX(H_ROM, "ROM: ", rom),
+		UI_MENU_FILESEL_PREFIX(H_DISK, "Disk Image: ", disk),
+		UI_MENU_ACTION(H_BUTTON, "Black Box Button"),
+		UI_MENU_LABEL(""),
+		UI_MENU_LABEL("Changes apply after a reboot."),
+		UI_MENU_ACTION(H_REBOOT, "Reboot Now"),
+		UI_MENU_END
+	};
+	int option = H_INTERFACE;
+
+	for (;;) {
+		int index = BMA_MenuValueIndex(interfaces, host_option("pbi", "off"));
+		int mio = index == 1;
+		const char *rom_name = mio ? PBI_MIO_RomFilename() : PBI_BB_RomFilename();
+		const char *disk_name = mio ? PBI_MIO_DiskFilename() : PBI_BB_DiskFilename();
+		char path[FILENAME_MAX];
+
+		Util_strlcpy(interface, interface_names[index], sizeof(interface));
+		Util_strlcpy(rom, rom_name[0] != '\0' ? rom_name : "None", sizeof(rom));
+		Util_strlcpy(disk, !Util_filenamenotset(disk_name) ? disk_name : "None", sizeof(disk));
+		items[1].prefix = mio ? "MIO ROM: " : "Black Box ROM: ";
+		items[1].flags = index != 0 ? UI_ITEM_FILESEL : UI_ITEM_HIDDEN;
+		items[2].flags = index != 0 ? UI_ITEM_FILESEL : UI_ITEM_HIDDEN;
+		/* Only while the Black Box is running. */
+		items[3].flags = PBI_BB_enabled ? UI_ITEM_ACTION : UI_ITEM_HIDDEN;
+
+		option = UI_driver->fSelect("Hard Disk", 0, option, items, NULL);
+		switch (option) {
+		case H_INTERFACE: {
+			int i = BMA_MenuChoose("Hard Disk Interface", interface_names, index);
+			if (i >= 0 && i != index) {
+				BMA_MenuSaveSetting("pbi", interfaces[i]);
+				reboot_needed = TRUE;
+			}
+			break;
+		}
+		case H_ROM:
+		case H_DISK: {
+			const char *current = option == H_ROM ? rom_name : disk_name;
+			Util_strlcpy(path, Util_filenamenotset(current) ? "" : current, sizeof(path));
+			if (!UI_driver->fGetLoadFilename(path, UI_atari_files_dir, UI_n_atari_files_dir))
+				break;
+			if (mio)
+				PBI_MIO_ReadConfig(option == H_ROM ? "MIO_ROM" : "MIO_SCSI_DISK", path);
+			else
+				PBI_BB_ReadConfig(option == H_ROM ? "BLACK_BOX_ROM" : "BB_SCSI_DISK", path);
+			if (!CFG_WriteConfig())
+				UI_driver->fMessage("Cannot save atari800.cfg", 1);
+			reboot_needed = TRUE;
+			break;
+		}
+		case H_BUTTON:
+			PBI_BB_Menu();
+			return TRUE;
+		case H_REBOOT:
+			power(0);
+			return FALSE;
+		default:
+			return FALSE;
+		}
+	}
+}
+
 /* ---- Logging -------------------------------------------------------------------- */
 
 /* Where the log goes: changed at once, and kept in bma800xl.cfg. */
@@ -770,7 +850,7 @@ static void logging_menu(void)
 static int main_menu(void)
 {
 	enum { M_EMULATOR, M_ABOUT, M_LICENCE, M_NETWORK, M_CONTROLLERS, M_VIDEO, M_SOUND,
-	       M_LOGGING, M_REBOOT, M_POWER_OFF, M_BACK };
+	       M_HARD_DISK, M_LOGGING, M_REBOOT, M_POWER_OFF, M_BACK };
 	static const char *const logging_names[] = {"Off", "UART", "File", NULL};
 	static char machine[64], network[64], logging[8];
 	static UI_tMenuItem items[] = {
@@ -785,6 +865,7 @@ static int main_menu(void)
 		UI_MENU_SUBMENU(M_CONTROLLERS, "Controllers"),
 		UI_MENU_SUBMENU(M_VIDEO, "Video"),
 		UI_MENU_SUBMENU(M_SOUND, "Sound"),
+		UI_MENU_SUBMENU(M_HARD_DISK, "Hard Disk"),
 		UI_MENU_ACTION_PREFIX(M_LOGGING, "Logging: ", logging),
 		UI_MENU_LABEL(""),
 		UI_MENU_ACTION(M_REBOOT, "Reboot"),
@@ -820,6 +901,12 @@ static int main_menu(void)
 			break;
 		case M_SOUND:
 			sound_menu();
+			break;
+		case M_HARD_DISK:
+			if (hard_disk_menu()) {
+				option = M_EMULATOR;
+				return FALSE;
+			}
 			break;
 		case M_LOGGING:
 			logging_menu();
