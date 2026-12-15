@@ -1,0 +1,68 @@
+--- a/src/sio.c
++++ b/src/sio.c
+@@ -46,6 +46,12 @@
+ #include "sio.h"
+ #ifdef BMA800XL
+ #include "fujinet.h"
++#ifdef PBI_MIO
++#include "pbi_mio.h"
++#endif
++#ifdef PBI_BB
++#include "pbi_bb.h"
++#endif
+ #endif
+ #include "util.h"
+ #ifndef BASIC
+@@ -1116,6 +1122,43 @@
+ static int last_ypos = 0;
+ #endif
+ 
++#ifdef BMA800XL
++/* With the MIO or Black Box on, a request the SIO patch does not handle
++   (not FujiNet, not an emulated drive that is on, not the cassette) goes
++   on to the OS's own SIO routine, which offers it to the PBI devices
++   first. SIOV ($E459) is a JMP in the OS; this continues at its target in
++   the unpatched OS (MEMORY_os). Returns TRUE if it did. UNIT is the drive
++   number from 0, as in SIO_Handler. */
++static int pass_to_os(UBYTE unit)
++{
++	UBYTE device = MEMORY_dGetByte(0x300);
++	int os_rom_start;
++	const UBYTE *siov;
++
++	if (!(0
++#ifdef PBI_MIO
++	      || PBI_MIO_enabled
++#endif
++#ifdef PBI_BB
++	      || PBI_BB_enabled
++#endif
++	     ))
++		return FALSE;
++	if (FujiNet_enabled && device == 0x71 && MEMORY_dGetByte(0x301) == 1)
++		return FALSE;
++	if (device == 0x60)
++		return FALSE;
++	if (unit < SIO_MAX_DRIVES && (SIO_drive_status[unit] != SIO_OFF || BINLOAD_start_binloading))
++		return FALSE;
++	os_rom_start = Atari800_machine_type == Atari800_MACHINE_800 ? 0xd800 : 0xc000;
++	siov = MEMORY_os + 0xe459 - os_rom_start;
++	if (siov[0] != 0x4c) /* JMP abs */
++		return FALSE;
++	CPU_regPC = siov[1] | (siov[2] << 8);
++	return TRUE;
++}
++#endif
++
+ /* SIO patch emulation routine */
+ void SIO_Handler(void)
+ {
+@@ -1150,6 +1193,8 @@
+ 	unit -= 0x31;
+ 
+ #ifdef BMA800XL
++	if (pass_to_os(unit))
++		return;
+ 	if (FujiNet_enabled && MEMORY_dGetByte(0x300) == 0x71 && MEMORY_dGetByte(0x301) == 1) {
+ 		int reply = FujiNet_Command(cmd, MEMORY_dGetByte(0x303), data, length, sector, MEMORY_dGetByte(0x306));
+ 		if (reply < 0) {
