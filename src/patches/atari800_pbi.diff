@@ -1,3 +1,150 @@
+--- a/src/esc.c
++++ b/src/esc.c
+@@ -31,6 +31,9 @@
+ #include "log.h"
+ #include "memory.h"
+ #include "pia.h"
++#ifdef BMA800XL
++#include "pbi.h"
++#endif
+ #include "sio.h"
+ #include "sysrom.h"
+ #include "ui.h"
+@@ -302,6 +305,9 @@
+ 		if (os_rom_start < 0xd000)
+ 			MEMORY_dCopyToMem(MEMORY_os, os_rom_start, 0xd000 - os_rom_start);
+ 		MEMORY_dCopyToMem(MEMORY_os + 0xd800 - os_rom_start, 0xd800, 0x2800);
++#ifdef BMA800XL
++		PBI_RestoreRom();
++#endif
+ 		/* Set patches */
+ 		ESC_PatchOS();
+ 		Devices_UpdatePatches();
+--- a/src/memory.c
++++ b/src/memory.c
+@@ -728,6 +728,40 @@
+ }
+ 
+ /* Note: this function is only for XL/XE! */
++#ifdef BMA800XL
++/* The OS ROM is off and $C000-$FFFF is RAM (64 KB or more). */
++static int os_rom_off(void)
++{
++	return MEMORY_ram_size > 48 && MEMORY_attrib[0xe000] == MEMORY_RAM;
++}
++
++/* A PBI ROM bank is at $D800 with the OS ROM off; the RAM there is in
++   under_atarixl_os. */
++static int pbi_rom_over_ram(void)
++{
++	return os_rom_off() && MEMORY_attrib[0xd800] == MEMORY_ROM;
++}
++
++void MEMORY_PBIRom(const UBYTE *rom)
++{
++	if (!os_rom_off()) {
++		/* Over the floating point ROM, as before. */
++		memcpy(MEMORY_mem + 0xd800, rom != NULL ? rom : MEMORY_os + 0x1800, 0x800);
++		return;
++	}
++	if (rom != NULL) {
++		if (!pbi_rom_over_ram())
++			memcpy(under_atarixl_os + 0x1800, MEMORY_mem + 0xd800, 0x800);
++		memcpy(MEMORY_mem + 0xd800, rom, 0x800);
++		MEMORY_SetROM(0xd800, 0xdfff);
++	}
++	else if (pbi_rom_over_ram()) {
++		memcpy(MEMORY_mem + 0xd800, under_atarixl_os + 0x1800, 0x800);
++		MEMORY_SetRAM(0xd800, 0xdfff);
++	}
++}
++#endif
++
+ void MEMORY_HandlePORTB(UBYTE byte, UBYTE oldval)
+ {
+ 	int antic_bank = 0;
+@@ -810,12 +844,21 @@
+ 			/* Enable OS ROM */
+ 			if (MEMORY_ram_size > 48) {
+ 				memcpy(under_atarixl_os, MEMORY_mem + 0xc000, 0x1000);
++#ifdef BMA800XL
++				/* A PBI ROM at $D800: its RAM is already kept. */
++				if (pbi_rom_over_ram())
++					memcpy(under_atarixl_os + 0x2000, MEMORY_mem + 0xe000, 0x2000);
++				else
++#endif
+ 				memcpy(under_atarixl_os + 0x1800, MEMORY_mem + 0xd800, 0x2800);
+ 				MEMORY_SetROM(0xc000, 0xcfff);
+ 				MEMORY_SetROM(0xd800, 0xffff);
+ 			}
+ 			memcpy(MEMORY_mem + 0xc000, MEMORY_os, 0x1000);
+ 			memcpy(MEMORY_mem + 0xd800, MEMORY_os + 0x1800, 0x2800);
++#ifdef BMA800XL
++			PBI_RestoreRom();
++#endif
+ 			ESC_PatchOS();
+ 		}
+ 		else {
+@@ -829,6 +872,9 @@
+ 				MEMORY_dFillMem(0xc000, 0xff, 0x1000);
+ 				MEMORY_dFillMem(0xd800, 0xff, 0x2800);
+ 			}
++#ifdef BMA800XL
++			PBI_RestoreRom();
++#endif
+ 			/* When OS ROM is disabled we also have to disable Self Test - Jindroush */
+ 			if (MEMORY_selftest_enabled) {
+ 				if (MEMORY_ram_size > 20) {
+--- a/src/memory.h
++++ b/src/memory.h
+@@ -112,6 +112,12 @@
+ void MEMORY_CopyFromMem(UWORD from, UBYTE *to, int size);
+ void MEMORY_CopyToMem(const UBYTE *from, UWORD to, int size);
+ void MEMORY_HandlePORTB(UBYTE byte, UBYTE oldval);
++#ifdef BMA800XL
++/* Puts a PBI device's 2 KB ROM bank at $D800 (ROM NULL: takes it away).
++   A selected device's ROM shows there whether the OS ROM is on or off;
++   with the OS ROM off the RAM under it is kept and put back afterwards. */
++void MEMORY_PBIRom(const UBYTE *rom);
++#endif
+ void MEMORY_Cart809fDisable(void);
+ void MEMORY_Cart809fEnable(void);
+ void MEMORY_CartA0bfDisable(void);
+--- a/src/pbi.c
++++ b/src/pbi.c
+@@ -144,6 +144,18 @@
+ #endif
+ }
+ 
++#ifdef BMA800XL
++void PBI_RestoreRom(void)
++{
++#ifdef PBI_MIO
++	PBI_MIO_RestoreRom();
++#endif
++#ifdef PBI_BB
++	PBI_BB_RestoreRom();
++#endif
++}
++#endif
++
+ void PBI_Reset(void)
+ {
+ 	/* Reset all PBI ROMs */
+--- a/src/pbi.h
++++ b/src/pbi.h
+@@ -9,6 +9,11 @@
+ int PBI_ReadConfig(char *string, char *ptr);
+ void PBI_WriteConfig(FILE *fp);
+ void PBI_Reset(void);
++#ifdef BMA800XL
++/* The MIO and Black Box show their ROM by copying a bank to $D800. Called
++   after the OS ROM is copied back over $D800, to put the bank back. */
++void PBI_RestoreRom(void);
++#endif
+ UBYTE PBI_D1GetByte(UWORD addr, int no_side_effects);
+ void PBI_D1PutByte(UWORD addr, UBYTE byte);
+ UBYTE PBI_D6GetByte(UWORD addr, int no_side_effects);
 --- a/src/pbi_bb.c
 +++ b/src/pbi_bb.c
 @@ -64,6 +64,12 @@
@@ -13,7 +160,7 @@
  	bb_rom_size = Util_flen(bbfp);
  	fclose(bbfp);
  	if (bb_rom_size != 0x10000 && bb_rom_size != 0x4000) {
-@@ -146,6 +152,18 @@
+@@ -146,6 +152,28 @@
  	}
  }
  
@@ -27,14 +174,56 @@
 +{
 +	return bb_scsi_disk_filename;
 +}
++
++void PBI_BB_RestoreRom(void)
++{
++	UBYTE bank = bb_rom_bank;
++	if (!PBI_BB_enabled)
++		return;
++	/* Select the same bank again. */
++	bb_rom_bank = bank ^ 0xff;
++	PBI_BB_D1PutByte(0xd1ff, bank);
++}
 +#endif
 +
  UBYTE PBI_BB_D1GetByte(UWORD addr, int no_side_effects)
  {
  	UBYTE result = 0x00;/*ff;*/
+@@ -214,7 +242,11 @@
+ 			/* high bit has changed */
+ 			bb_rom_high_bit = ((byte & 0x04) << 2);
+ 			if (bb_rom_bank > 0 && bb_rom_bank < 8) {
++#ifdef BMA800XL
++					MEMORY_PBIRom(bb_rom + (bb_rom_bank + bb_rom_high_bit)*0x800);
++#else
+ 					memcpy(MEMORY_mem + 0xd800, bb_rom + (bb_rom_bank + bb_rom_high_bit)*0x800, 0x800);
++#endif
+ 					D(printf("black box bank:%2x activated\n", bb_rom_bank+bb_rom_high_bit));
+ 			}
+ 		}
+@@ -233,11 +265,19 @@
+ 			}
+ 
+ 			if (offset != -1) {
++#ifdef BMA800XL
++					MEMORY_PBIRom(bb_rom + offset);
++#else
+ 					memcpy(MEMORY_mem + 0xd800, bb_rom + offset, 0x800);
++#endif
+ 					D(printf("black box bank:%2x activated\n", byte + bb_rom_high_bit));
+ 			}
+ 			else {
++#ifdef BMA800XL
++					MEMORY_PBIRom(NULL);
++#else
+ 					memcpy(MEMORY_mem + 0xd800, MEMORY_os + 0x1800, 0x800);
++#endif
+ 					if (byte != 0) D(printf("d1ff ERROR: byte=%2x\n", byte));
+ 					D(printf("Floating point rom activated\n"));
+ 			}
 --- a/src/pbi_bb.h
 +++ b/src/pbi_bb.h
-@@ -15,6 +15,12 @@
+@@ -15,6 +15,15 @@
  void PBI_BB_D6PutByte(UWORD addr, UBYTE byte);
  int PBI_BB_ReadConfig(char *string, char *ptr);
  void PBI_BB_WriteConfig(FILE *fp);
@@ -43,13 +232,16 @@
 +   Util_FILENAME_NOT_SET when not set). */
 +const char *PBI_BB_RomFilename(void);
 +const char *PBI_BB_DiskFilename(void);
++/* Puts the selected ROM bank back at $D800 after the OS ROM was copied
++   over it. */
++void PBI_BB_RestoreRom(void);
 +#endif
  void PBI_BB_StateSave(void);
  void PBI_BB_StateRead(void);
  
 --- a/src/pbi_mio.c
 +++ b/src/pbi_mio.c
-@@ -131,6 +131,18 @@
+@@ -131,6 +131,28 @@
  	}
  }
  
@@ -63,14 +255,43 @@
 +{
 +	return mio_scsi_disk_filename;
 +}
++
++void PBI_MIO_RestoreRom(void)
++{
++	UBYTE bank = mio_rom_bank;
++	if (!PBI_MIO_enabled)
++		return;
++	/* Select the same bank again. */
++	mio_rom_bank = bank ^ 0xff;
++	PBI_MIO_D1PutByte(0xd1e3, bank);
++}
 +#endif
 +
  /* $D1xx */
  UBYTE PBI_MIO_D1GetByte(UWORD addr, int no_side_effects)
  {
+@@ -188,10 +210,18 @@
+ 			else if (byte == 0x10) offset = 0x3000;
+ 			else if (byte == 0x20) offset = 0x3800;
+ 			if (offset != -1) {
++#ifdef BMA800XL
++				MEMORY_PBIRom(mio_rom+offset);
++#else
+ 				memcpy(MEMORY_mem + 0xd800, mio_rom+offset, 0x800);
++#endif
+ 				D(printf("mio bank:%2x activated\n", byte));
+ 			}else{
++#ifdef BMA800XL
++				MEMORY_PBIRom(NULL);
++#else
+ 				memcpy(MEMORY_mem + 0xd800, MEMORY_os + 0x1800, 0x800);
++#endif
+ 				D(printf("Floating point rom activated\n"));
+ 
+ 			}
 --- a/src/pbi_mio.h
 +++ b/src/pbi_mio.h
-@@ -14,6 +14,12 @@
+@@ -14,6 +14,15 @@
  void PBI_MIO_D6PutByte(UWORD addr, UBYTE byte);
  int PBI_MIO_ReadConfig(char *string, char *ptr);
  void PBI_MIO_WriteConfig(FILE *fp);
@@ -79,6 +300,9 @@
 +   Util_FILENAME_NOT_SET when not set). */
 +const char *PBI_MIO_RomFilename(void);
 +const char *PBI_MIO_DiskFilename(void);
++/* Puts the selected ROM bank back at $D800 after the OS ROM was copied
++   over it. */
++void PBI_MIO_RestoreRom(void);
 +#endif
  void PBI_MIO_StateSave(void);
  void PBI_MIO_StateRead(void);
