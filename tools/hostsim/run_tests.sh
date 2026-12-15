@@ -802,6 +802,29 @@ check_image usbfiles root
 check_image usbfiles drives
 check_image usbfiles usb
 
+echo "Hard disk interface"
+# No ROMs in the test folder: the board is asked for, then reported as not
+# started (a missing Black Box ROM must not crash atari800).
+run pbimio 50 "pbi=mio" '150 quit\n'
+check_log pbimio "Hard disk: ICD MIO" "pbi=mio asks for the MIO"
+check_log pbimio "Hard disk: not started" "a missing MIO ROM is reported"
+run pbibb 50 "pbi=bb" '150 quit\n'
+check_log pbibb "Hard disk: CSS Black Box" "pbi=bb asks for the Black Box"
+check_log pbibb "Hard disk: not started" "a missing Black Box ROM is reported"
+if grep -q "Hard disk" "$OUT/basic/log.txt"; then
+    fail basic "a hard disk interface was asked for without pbi"
+else
+    pass "basic: no hard disk interface without pbi"
+fi
+# Hard Disk is four down from Emulator Menu; Interface, then ICD MIO (one
+# down in the list).
+run pbimenu 50 "" "$(tap 150 0x3a)$(for f in 170 180 190 200; do tap "$f" 0x51; done)$(tap 210 0x28)$(tap 230 0x28)$(tap 250 0x51)$(tap 260 0x28)290 quit\n"
+if grep -qx 'pbi=mio' "$OUT/pbimenu/bma800xl.cfg" 2>/dev/null; then
+    pass "pbimenu: ICD MIO saved as pbi=mio"
+else
+    fail "pbimenu" "pbi=mio not saved to bma800xl.cfg"
+fi
+
 echo "Configuration saved"
 check_log basic "Writing config file" "atari800.cfg written"
 if grep -q "^DISABLE_BASIC=0" "$OUT/basic/atari800.cfg" 2>/dev/null; then
