@@ -1,6 +1,19 @@
 --- a/src/pbi_bb.c
 +++ b/src/pbi_bb.c
-@@ -146,6 +146,18 @@
+@@ -64,6 +64,12 @@
+ {
+ 	FILE *bbfp;
+ 	bbfp = fopen(bb_rom_filename,"rb");
++#ifdef BMA800XL
++	if (bbfp == NULL) {
++		Log_print("Error loading ROM image: %s", bb_rom_filename);
++		return;
++	}
++#endif
+ 	bb_rom_size = Util_flen(bbfp);
+ 	fclose(bbfp);
+ 	if (bb_rom_size != 0x10000 && bb_rom_size != 0x4000) {
+@@ -146,6 +152,18 @@
  	}
  }
  
