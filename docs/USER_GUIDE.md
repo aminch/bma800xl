@@ -58,6 +58,7 @@ status, and BMA800XL's own settings:
 | Controllers | Which gamepad is which joystick, the keypad and arrow keys as joystick 1, GPIO joysticks, the keyboard layout, and a **Joystick Test** that shows live what the Atari sees on each joystick port |
 | Video | Locking frames to the display, the border, the resolution (Pi 5), the CRT shader and its curvature, smooth scaling |
 | Sound | HDMI or headphones, the sound buffer |
+| Hard Disk | An ICD MIO or CSS Black Box hard disk interface *(reboot)*, its ROM and disk image (see Hard disk) |
 | Logging | Where the log goes: Off, UART (serial port) or File (`bma800xl.log` and serial port); changes at once (see Logging) |
 | Reboot, Shut Down | Shut Down also from a keyboard's power key: Fn+F10 on a Pi 400, which switches off; Fn+F10 starts it again |
 
@@ -398,6 +399,7 @@ edited from the web UI.
 | `vsync`             | `auto`, `on`, `off`          | `auto`   | Lock frames to the display (see PAL and NTSC) |
 | `resolution`        | `auto`, `1920x1080`, `1280x720` | `auto` | Pi 5 only, with `video_driver=kms`: the display's resolution; `auto` keeps the one the firmware chose (the Pi 5's firmware ignores `hdmi_mode`) |
 | `video_driver`      | `kms`, `hvs`, `firmware`     | `kms`      | Pi 4 only: `kms` runs the display at the Atari's exact frame rate; `hvs` leaves the mode set in `config.txt`; `firmware` uses the firmware's framebuffer, if the others give trouble (see [PI4.md](PI4.md)) |
+| `pbi`               | `mio`, `bb`                  | none     | Hard disk interface: ICD MIO or CSS Black Box (see Hard disk) |
 | `audio_out`         | `auto`, `hdmi`, `headphones` | `auto`   | Where the sound goes (`auto`: HDMI, or the headphone jack if the display takes no sound) |
 | `volume`            | 0 to 100                     | `100`    | Sound volume |
 | `audio_buffer_ms`   | 10 or more                   | `40`     | Sound buffer; raise it if the sound breaks up. At least 32 on the Pi 4 and 40 on the Pi 5: shorter ones play at that |
@@ -429,6 +431,32 @@ card) and start BMA800XL. atari800 recognises them by their contents, not
 their names, and picks them up the first time it starts without an
 `atari800.cfg`; if you already have one, delete it or use *System Settings*
 in the menu to choose the ROMs, then *Save Configuration*.
+
+## Hard disk
+
+BMA800XL can emulate an ICD MIO or a CSS Black Box, which connect a SCSI
+hard disk to the Atari, for SpartaDOS X. You need the interface's ROM and
+a SpartaDOS X cartridge image; neither is included.
+
+1. Copy the ROM to the `ROM` folder. For the disk, use an empty image file
+   of the size you want (e.g. 16 MB), in `disks/`.
+2. In *BMA800XL Menu → Hard Disk*, choose the *Interface*, then the ROM and
+   the *Disk Image*, and choose *Reboot Now*. They are saved in
+   `atari800.cfg`.
+3. Insert the SpartaDOS X cartridge in atari800's menu and set up the
+   drive in the interface's own menu:
+   - **MIO**: hold **F3** (Select) and press **F5** (Reset). Set a drive
+     to SCSI, ID,LUN 00, start 1, then save the setup.
+   - **Black Box**: choose *Black Box Button* in the Hard Disk menu, then
+     *Drive Configuration*. Press Return twice on a drive to make it a hard
+     disk partition, set its length (at most 65534 sectors, so a 32 MB disk
+     needs two partitions), and press **S** to save.
+4. Format the drive with `FORMAT` in SpartaDOS X.
+
+The setup is kept on the disk image. The SIO patch works with the hard
+disk, and FujiNet N1: and the R: modem keep working. If the hard disk gives
+trouble, turn the SIO patch off in *Emulator Menu → Emulator Settings*;
+disk images then load at normal speed and N1: is not available.
 
 ## Logging
 
