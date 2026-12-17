@@ -173,7 +173,8 @@ then
     echo "Wi-Fi firmware could not be fetched (it is cached once it has been)." >&2
     exit 1
 fi
-cp "$SRC_DIR/sdcard/config.txt" "$SRC_DIR/sdcard/cmdline.txt" \
+cp "$SRC_DIR/sdcard/config.txt" "$SRC_DIR/sdcard/video.txt" \
+   "$SRC_DIR/sdcard/cmdline.txt" \
    "$SRC_DIR/sdcard/wpa_supplicant.conf.example" "$STAGING_DIR/"
 cp "$SRC_DIR/LICENSE" "$STAGING_DIR/LICENSE.txt"
 # The notices and licences of other projects' code in the kernels

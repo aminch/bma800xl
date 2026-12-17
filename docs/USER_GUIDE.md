@@ -21,7 +21,8 @@
 |------------------|------------------------------------------------------------|
 | `kernel8-32.img`, `kernel7.img`, `kernel.img`, `kernel8-rpi4.img`, `kernel_2712.img` | The emulator for the Pi 3 and Zero 2 W, the Pi 2, the Pi Zero and Zero W, the Pi 4 and Pi 400, and the Pi 5, 500 and 500+ |
 | `bootcode.bin`, `start.elf`, `fixup.dat`, `start4.elf`, `fixup4.dat`, `armstub8-rpi4.bin`, `*.dtb`, `overlays/` | Raspberry Pi firmware |
-| `config.txt`     | Raspberry Pi settings: video mode                          |
+| `config.txt`     | Raspberry Pi settings                                      |
+| `video.txt`      | The video mode, written by the menu's *Video*, *Mode*; `config.txt` includes it |
 | `cmdline.txt`    | Emulator options (see below)                               |
 | `bma800xl.cfg`   | BMA800XL's settings, written by the BMA800XL menu          |
 | `atari800.cfg`   | atari800's settings, written by *Save Configuration* in atari800's menu |
@@ -56,7 +57,7 @@ status, and BMA800XL's own settings:
 | Network | Ethernet or Wi-Fi, **Scan for Wi-Fi Networks**, the Wi-Fi network, password and country (written to `wpa_supplicant.conf`), the web UI and its PIN, the time zone |
 | Emulator Menu (atari800) | atari800's own menu (see below) |
 | Controllers | Which gamepad is which joystick, the keypad and arrow keys as joystick 1, GPIO joysticks, the keyboard layout, and a **Joystick Test** that shows live what the Atari sees on each joystick port |
-| Video | Locking frames to the display, the border, the resolution (Pi 5), the CRT shader and its curvature, smooth scaling |
+| Video | The mode: PAL or NTSC, at 720p or 1080p (see PAL and NTSC); locking frames to the display, the border, the CRT shader and its curvature, smooth scaling |
 | Sound | HDMI or headphones, the sound buffer |
 | Hard Disk | An ICD MIO or CSS Black Box hard disk interface *(reboot)*, its ROM and disk image (see Hard disk) |
 | Logging | Where the log goes: Off, UART (serial port) or File (`bma800xl.log` and serial port); changes at once (see Logging) |
@@ -261,20 +262,37 @@ Atari joystick connector (DB9): pin 1 up, 2 down, 3 left, 4 right, 6 fire,
 
 ## PAL and NTSC
 
-BMA800XL emulates a PAL Atari unless told otherwise, and `config.txt` sets the
-display to 50 Hz to match. When the display's refresh rate is within 2% of
-the Atari's, each Atari frame is shown on exactly one display refresh, which
-makes scrolling perfectly smooth.
+BMA800XL emulates a PAL Atari unless told otherwise, with the display at
+50 Hz to match. When the display's refresh rate is within 2% of the Atari's,
+each Atari frame is shown on exactly one display refresh, which makes
+scrolling perfectly smooth.
 
-For an NTSC Atari:
+To change it, choose **Video**, then **Mode** in the BMA800XL menu and pick PAL (50 Hz)
+or NTSC (60 Hz), at 720p or 1080p. The Atari restarts at once in the new
+system, the choice is saved (`tv` in `bma800xl.cfg`), and the display's mode
+is written to `video.txt`:
 
-1. In `config.txt`, set `hdmi_mode=4` (720p at 60 Hz).
-2. In the Emulator Menu, *System Settings*, set the video system to NTSC and *Save
-   Configuration* (or put `tv=ntsc` in `cmdline.txt`).
+- **Pi 4, Pi 400, Pi 5**: the display switches at once, to the Atari's
+  exact rate. On the Pi 4 a change between 720p and 1080p takes a reboot.
+- **Pi Zero, 2 and 3**: the display changes at the next boot. The menu
+  asks to reboot now; after *Later*, *Mode* shows the new mode marked
+  *(reboot)* until then.
 
-If the display and the Atari don't match (a PAL Atari on a 60 Hz display),
-the emulator still runs at the right speed but frames can't be locked to the
-display, so scrolling isn't as smooth.
+On the Pi Zero, 2, 3 and Pi 4 B, *Mode* also offers PAL
+Composite and NTSC Composite, for composite video with HDMI unplugged, and they
+take a reboot.
+
+If the display and the Atari still don't match (a display without a 50 or
+60 Hz mode, or the Pi 5 with `video_driver=hvs` or `firmware`, where the
+display picks its own mode), the emulator runs at the right speed but frames
+can't be locked to the display, so scrolling isn't as smooth.
+
+A `config.txt` from an older release sets the mode itself, and *Mode*
+shows *Legacy*. Choosing it warns first, then moves the mode to `video.txt`:
+the old video lines in `config.txt` are commented out, `include video.txt`
+is added, and the old file is kept as `config.txt.bak`. Once *Mode* has been used, its choice wins
+over `tv` in `cmdline.txt`. (atari800's *System Settings* has no video system
+item in BMA800XL.)
 
 ## Networking and the web UI
 
@@ -318,8 +336,8 @@ The web UI has:
   upload (or drag and drop) files into a folder, download, rename, delete,
   and create folders. Clicking a disk
   image, program, cartridge or tape **starts it** on the Atari, the same as
-  *Run Atari Program*. `cmdline.txt`, `config.txt`, `bma800xl.cfg`,
-  `atari800.cfg` and `wpa_supplicant.conf` can be **edited** in the browser; changes take
+  *Run Atari Program*. `cmdline.txt`, `config.txt`, `video.txt`,
+  `bma800xl.cfg`, `atari800.cfg` and `wpa_supplicant.conf` can be **edited** in the browser; changes take
   effect after a reboot, and the previous version is kept as `.bak`.
 - **Screen Captures**: use the list and grid icons to switch views. Your
   browser remembers the chosen view. In **List**, click **Name** or
@@ -336,7 +354,7 @@ The web UI has:
   Drop a downloaded release zip on it to install it on the next boot; see
   [The BMA800XL Updater](UPDATER.md).
 
-Uploads can't overwrite `cmdline.txt`, `config.txt` or `wpa_supplicant.conf`
+Uploads can't overwrite `cmdline.txt`, `config.txt`, `video.txt` or `wpa_supplicant.conf`
 (edit them instead), or anything in `firmware`. Everything else, including
 the kernels, can be replaced, so a new build of BMA800XL can be
 uploaded and started with **Reboot**. A mistake in `cmdline.txt` or
@@ -386,7 +404,7 @@ edited from the web UI.
 | Option              | Values                       | Default  | What it does |
 |---------------------|------------------------------|----------|--------------|
 | `machine`           | `800`, `1200xl`, `xl`, `130xe`, `320xe`, `xegs`, `5200` | from `atari800.cfg` | Machine to emulate (overrides the saved setting) |
-| `tv`                | `pal`, `ntsc`                | from `atari800.cfg` | Video system (overrides the saved setting) |
+| `tv`                | `pal`, `ntsc`                | from `atari800.cfg` | Video system (overrides atari800's saved setting); the Video menu's *Mode* saves it |
 | `basic`             | `on`, `off`                  | from `atari800.cfg` | Built in BASIC (overrides the saved setting) |
 | `autostart`         | path, e.g. `/disks/game.atr` | none     | Disk, program, cartridge or tape to start at boot |
 | `border`            | `none`, `normal`, `full`     | `normal` | How much of the border to show |
@@ -397,8 +415,8 @@ edited from the web UI.
 | `crt_curvature`     | `0`, `1`                     | `0`      | With `crt_shader`, a curved screen |
 | `crt_gpu`           | `0`, `1`                     | `1`      | Pi 4 only: the 3D GPU draws the smooth and CRT pictures; `0` has the ARM draw them (see [PI4.md](PI4.md)) |
 | `vsync`             | `auto`, `on`, `off`          | `auto`   | Lock frames to the display (see PAL and NTSC) |
-| `resolution`        | `auto`, `1920x1080`, `1280x720` | `auto` | Pi 5 only, with `video_driver=kms`: the display's resolution; `auto` keeps the one the firmware chose (the Pi 5's firmware ignores `hdmi_mode`) |
-| `video_driver`      | `kms`, `hvs`, `firmware`     | `kms`      | Pi 4 only: `kms` runs the display at the Atari's exact frame rate; `hvs` leaves the mode set in `config.txt`; `firmware` uses the firmware's framebuffer, if the others give trouble (see [PI4.md](PI4.md)) |
+| `resolution`        | `auto`, `1920x1080`, `1280x720` | `auto` | Pi 5 only, with `video_driver=kms`: the display's resolution, which the Video menu's *Mode* saves; `auto` keeps the one the firmware chose (the Pi 5's firmware ignores `hdmi_mode`) |
+| `video_driver`      | `kms`, `hvs`, `firmware`     | `kms`      | Pi 4 only: `kms` runs the display at the Atari's exact frame rate; `hvs` leaves the mode set in `video.txt`; `firmware` uses the firmware's framebuffer, if the others give trouble (see [PI4.md](PI4.md)) |
 | `pbi`               | `mio`, `bb`                  | none     | Hard disk interface: ICD MIO or CSS Black Box (see Hard disk) |
 | `audio_out`         | `auto`, `hdmi`, `headphones` | `auto`   | Where the sound goes (`auto`: HDMI, or the headphone jack if the display takes no sound) |
 | `volume`            | 0 to 100                     | `100`    | Sound volume |
@@ -479,7 +497,8 @@ changes at once), or `enable_logging` in `cmdline.txt`:
 ## Troubleshooting
 
 **No picture**: uncomment `hdmi_safe=1` in `config.txt`. If that works, your
-display doesn't accept 720p at 50 Hz; try `hdmi_mode=4` (60 Hz).
+display doesn't accept 720p at 50 Hz; try `hdmi_mode=4` (60 Hz) in
+`video.txt` (both lines), or choose *NTSC 720p 60Hz* in *Video*, *Mode*.
 
 **No sound over HDMI**: try `hdmi_drive=2` in `config.txt`, or
 `audio_out=hdmi` in `cmdline.txt`.

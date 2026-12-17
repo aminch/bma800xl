@@ -129,6 +129,7 @@ static int is_wifi_firmware(const char *path) {
 
 static int is_boot_config(const char *path) {
   return strcasecmp(path, "config.txt") == 0 ||
+         strcasecmp(path, "video.txt") == 0 ||
          strcasecmp(path, "cmdline.txt") == 0;
 }
 

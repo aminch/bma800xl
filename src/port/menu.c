@@ -22,6 +22,11 @@
  * works like atari800's menu, which is one item away. F1, the gamepad's
  * Home button or Select+Start open it. Settings are saved in bma800xl.cfg.
  * Controller screens are in menu_controllers.c.
+ *
+ * Video, Mode (PAL or NTSC, and the display's mode) also writes video.txt,
+ * which config.txt includes. hdmi_group, hdmi_mode (CTA modes 4, 16, 19 and
+ * 31), sdtv_mode, include and the [pi4] filter are from the Raspberry Pi
+ * documentation of config.txt.
  */
 
 #include "config.h"
@@ -605,49 +610,361 @@ static void network_menu(void)
 	}
 }
 
+/* ---- Video mode ---------------------------------------------------------------- */
+
+#define VIDEO_CONFIG "video.txt"
+
+/* The Mode list: PAL and NTSC at 720p and 1080p, and on composite where
+   the board has it (the Pi 0 to 3 and Pi 4 B); only PAL and NTSC where the
+   display's size can't be chosen (the Pi 5 without video_driver=kms).
+   Entries: even PAL, odd NTSC; 2 and 3 1080p; 4 and 5 composite. */
+#define MODE_COMPOSITE 4
+static const char *const modes_sized[] = {
+	"PAL   720p 50Hz", "NTSC  720p 60Hz", "PAL  1080p 50Hz", "NTSC 1080p 60Hz", NULL
+};
+static const char *const modes_composite[] = {
+	"PAL   720p 50Hz", "NTSC  720p 60Hz", "PAL  1080p 50Hz", "NTSC 1080p 60Hz",
+	"PAL  Composite 50Hz", "NTSC Composite 60Hz", NULL
+};
+static const char *const modes_unsized[] = {"PAL  50Hz", "NTSC 60Hz", NULL};
+
+static int mode_sizes(void)
+{
+	return (host_display_caps() & (HOST_DISPLAY_SIZE | HOST_DISPLAY_CONFIG)) != 0;
+}
+
+static const char *const *mode_list(void)
+{
+	if (host_display_caps() & HOST_DISPLAY_COMPOSITE)
+		return modes_composite;
+	return mode_sizes() ? modes_sized : modes_unsized;
+}
+
+/* Is the display the composite output? The firmware's composite modes are
+   720x576 (PAL) and 720x480 (NTSC). */
+static int mode_on_composite(void)
+{
+	int w, h;
+	host_display_size(&w, &h);
+	return (host_display_caps() & HOST_DISPLAY_COMPOSITE)
+	    && w == 720 && (h == 576 || h == 480);
+}
+
+/* The entry for the Atari's TV system and the display now. */
+static int mode_current(void)
+{
+	int w, h;
+	int ntsc = Atari800_tv_mode == Atari800_TV_NTSC;
+	host_display_size(&w, &h);
+	if (mode_on_composite())
+		return MODE_COMPOSITE + ntsc;
+	return mode_sizes() && h == 1080 ? 2 + ntsc : ntsc;
+}
+
+/* An entry chosen that the display takes on at the next boot, or -1. */
+static int mode_pending = -1;
+
+static int mode_shown(void)
+{
+	return mode_pending >= 0 ? mode_pending : mode_current();
+}
+
+static int mode_legacy(void);
+
+/* The entry for the Video menu, without the list's alignment, and marked
+   when it waits for a reboot; "Legacy" while config.txt sets the mode. */
+static void mode_text(char *text, size_t size)
+{
+	const char *p = mode_list()[mode_shown()];
+	char *start = text, *end = text + size - 1;
+	if (mode_legacy()) {
+		Util_strlcpy(text, "Legacy", size);
+		return;
+	}
+	for (; *p != '\0' && text < end; p++)
+		if (*p != ' ' || p[1] != ' ')
+			*text++ = *p;
+	*text = '\0';
+	if (mode_pending >= 0)
+		Util_strlcpy(text, " (reboot)", size - (text - start));
+}
+
+/* Writes video.txt: hdmi_mode for both HDMI ports (720p unless LINES is
+   1080), sdtv_mode for the composite output, and with COMPOSITE the Pi 4's
+   enable_tvout. It is the same as the card's video.txt for PAL 720p. */
+static int write_video_config(int ntsc, int lines, int composite)
+{
+	char path[FILENAME_MAX];
+	FILE *f;
+	int mode = lines == 1080 ? (ntsc ? 16 : 31) : (ntsc ? 4 : 19);
+	Util_catpath(path, BMA_SdRoot(), VIDEO_CONFIG);
+	f = fopen(path, "w");
+	if (f == NULL)
+		return FALSE;
+	fprintf(f,
+	        "# The video mode, written by the BMA800XL menu (Video, Mode) and\n"
+	        "# included by config.txt. hdmi_mode: 19 is 720p 50 Hz, 4 is 720p\n"
+	        "# 60 Hz, 31 is 1080p 50 Hz, 16 is 1080p 60 Hz (the Pi 5 ignores it).\n"
+	        "# sdtv_mode (composite): 2 is PAL, 0 is NTSC; the Pi 4 B also needs\n"
+	        "# enable_tvout=1 for composite.\n"
+	        "hdmi_group=1\n"
+	        "hdmi_mode=%d\n"
+	        "[pi4]\n"
+	        "hdmi_group:1=1\n"
+	        "hdmi_mode:1=%d\n"
+	        "%s"
+	        "[all]\n"
+	        "sdtv_mode=%d\n",
+	        mode, mode, composite ? "enable_tvout=1\n" : "", ntsc ? 0 : 2);
+	return fclose(f) == 0;
+}
+
+/* Does config.txt have "include video.txt"? */
+static int config_includes_video(void)
+{
+	char path[FILENAME_MAX], line[160];
+	FILE *f;
+	int found = FALSE;
+	Util_catpath(path, BMA_SdRoot(), "config.txt");
+	f = fopen(path, "r");
+	if (f == NULL)
+		return FALSE;
+	while (!found && fgets(line, sizeof(line), f) != NULL) {
+		char *p = line + strspn(line, " \t");
+		if (strncmp(p, "include", 7) != 0 || (p[7] != ' ' && p[7] != '\t'))
+			continue;
+		p += 7 + strspn(p + 7, " \t");
+		found = strncmp(p, VIDEO_CONFIG, strlen(VIDEO_CONFIG)) == 0
+		     && strspn(p + strlen(VIDEO_CONFIG), " \t\r\n") == strlen(p + strlen(VIDEO_CONFIG));
+	}
+	fclose(f);
+	return found;
+}
+
+/* config.txt from before video.txt: it sets the display mode itself. */
+static int mode_legacy(void)
+{
+	return (host_display_caps() & HOST_DISPLAY_CONFIG) && !config_includes_video();
+}
+
+/* A line of config.txt (after any spaces) that video.txt now sets:
+   hdmi_group, hdmi_mode (also :1), sdtv_mode or enable_tvout. */
+static int is_video_setting(const char *line)
+{
+	static const char *const keys[] = {"hdmi_group", "hdmi_mode", "sdtv_mode", "enable_tvout", NULL};
+	size_t n = strcspn(line, ":= \t\r\n");
+	int i;
+	for (i = 0; keys[i] != NULL; i++)
+		if (strlen(keys[i]) == n && strncmp(line, keys[i], n) == 0 && line[n] != '\0')
+			return TRUE;
+	return FALSE;
+}
+
+/* Moves the video mode out of a legacy config.txt: its video settings are
+   commented out and "include video.txt" takes the first one's place, or
+   goes at the end under [all] if that one is in a section such as [pi4].
+   The old file is kept as config.txt.bak. */
+static int move_video_config(void)
+{
+	enum { MAX = 16384 };
+	static char old[MAX], out[2 * MAX + 256];
+	static const char include[] = "include " VIDEO_CONFIG;
+	char path[FILENAME_MAX], bak[FILENAME_MAX];
+	const char *nl, *p;
+	char *o = out;
+	size_t n;
+	int in_all = TRUE, inserted = FALSE, ok;
+	FILE *f;
+
+	Util_catpath(path, BMA_SdRoot(), "config.txt");
+	Util_catpath(bak, BMA_SdRoot(), "config.txt.bak");
+	f = fopen(path, "rb");
+	if (f == NULL)
+		return FALSE;
+	n = fread(old, 1, MAX, f);
+	fclose(f);
+	if (n == 0 || n >= MAX)
+		return FALSE;
+	old[n] = '\0';
+	nl = strstr(old, "\r\n") != NULL ? "\r\n" : "\n";
+
+	for (p = old; *p != '\0';) {
+		const char *end = strchr(p, '\n');
+		size_t len = end != NULL ? (size_t) (end - p) + 1 : strlen(p);
+		const char *q = p + strspn(p, " \t");
+		if (*q == '[')
+			in_all = strncmp(q, "[all]", 5) == 0;
+		if (is_video_setting(q)) {
+			if (!inserted && in_all) {
+				o += sprintf(o, "%s%s", include, nl);
+				inserted = TRUE;
+			}
+			*o++ = '#';
+		}
+		memcpy(o, p, len);
+		o += len;
+		p += len;
+	}
+	if (!inserted) {
+		if (o > out && o[-1] != '\n')
+			o += sprintf(o, "%s", nl);
+		o += sprintf(o, "%s[all]%s%s%s", nl, nl, include, nl);
+	}
+
+	f = fopen(bak, "wb");
+	if (f == NULL)
+		return FALSE;
+	ok = fwrite(old, 1, n, f) == n;
+	if (fclose(f) != 0 || !ok)
+		return FALSE;
+	f = fopen(path, "wb");
+	if (f == NULL)
+		return FALSE;
+	ok = fwrite(out, 1, o - out, f) == (size_t) (o - out);
+	return fclose(f) == 0 && ok;
+}
+
+/* Before the first change on a legacy config.txt: Continue or Cancel. */
+static int confirm_legacy(void)
+{
+	enum { L_CONTINUE, L_CANCEL };
+	static UI_tMenuItem items[] = {
+		UI_MENU_LABEL("Your config.txt sets the display"),
+		UI_MENU_LABEL("mode directly (legacy behaviour)."),
+		UI_MENU_LABEL(""),
+		UI_MENU_LABEL("Changing it moves the mode to"),
+		UI_MENU_LABEL("video.txt, the new behaviour."),
+		UI_MENU_LABEL(""),
+		UI_MENU_ACTION(L_CONTINUE, "Continue"),
+		UI_MENU_ACTION(L_CANCEL, "Cancel"),
+		UI_MENU_END
+	};
+	return UI_driver->fSelect("Legacy config.txt", 0, L_CONTINUE, items, NULL) == L_CONTINUE;
+}
+
+/* The display changes at the next boot: Reboot Now (returns TRUE) or
+   Later. */
+static int offer_mode_reboot(void)
+{
+	enum { R_NOW, R_LATER };
+	static UI_tMenuItem items[] = {
+		UI_MENU_LABEL("The display changes to this mode"),
+		UI_MENU_LABEL("after a reboot."),
+		UI_MENU_LABEL(""),
+		UI_MENU_ACTION(R_NOW, "Reboot Now"),
+		UI_MENU_ACTION(R_LATER, "Later"),
+		UI_MENU_END
+	};
+	if (UI_driver->fSelect("Reboot?", 0, R_NOW, items, NULL) != R_NOW)
+		return FALSE;
+	power(0);
+	return TRUE;
+}
+
+/* PAL or NTSC, and the display's size. The Atari is switched at once (a
+   cold start, as atari800's System Settings), and the display with it
+   where the host can. Otherwise video.txt sets the display at the next
+   boot, and a reboot is offered there and then. Returns TRUE if it is
+   rebooting. */
+static int mode_menu(void)
+{
+	int caps = host_display_caps();
+	int sizes = mode_sizes();
+	int shown = mode_shown();
+	int ntsc = Atari800_tv_mode == Atari800_TV_NTSC;
+	int on_composite = mode_on_composite();
+	int legacy = mode_legacy();
+	int w, h, i, new_ntsc, new_lines, new_composite, resized;
+
+	if (legacy && !confirm_legacy())
+		return FALSE;
+	host_display_size(&w, &h);
+	i = BMA_MenuChoose("Video Mode", mode_list(), shown);
+	/* A display that is neither 720p, 1080p nor composite matches no entry.
+	   A legacy config.txt is moved even for the entry shown. */
+	if (i < 0 || (i == shown && !legacy && (mode_pending >= 0 || !sizes || on_composite
+	                                        || h == 720 || h == 1080)))
+		return FALSE;
+	new_ntsc = i % 2;
+	new_composite = i >= MODE_COMPOSITE;
+	new_lines = !sizes ? h : i == 2 || i == 3 ? 1080 : 720;
+
+	if (!write_video_config(new_ntsc, new_lines, new_composite)) {
+		UI_driver->fMessage("Cannot write " VIDEO_CONFIG, 1);
+		return FALSE;
+	}
+	if (legacy && !move_video_config()) {
+		UI_driver->fMessage("Cannot update config.txt", 1);
+		return FALSE;
+	}
+	BMA_MenuSaveSetting("tv", new_ntsc ? "ntsc" : "pal");
+	if (caps & HOST_DISPLAY_SIZE)
+		BMA_MenuSaveSetting("resolution", new_lines == 1080 ? "1920x1080" : "1280x720");
+	if (new_ntsc != ntsc) {
+		Atari800_SetTVMode(new_ntsc ? Atari800_TV_NTSC : Atari800_TV_PAL);
+		Atari800_InitialiseMachine();
+	}
+	/* Only when something changes now: the TV system, or the Pi 5's size. */
+	if (new_ntsc != ntsc || (caps & HOST_DISPLAY_SIZE))
+		BMA_DisplayModeChanged();
+
+	/* Between HDMI and composite, between 720p and 1080p, or a refresh rate
+	   that doesn't match the Atari's yet: the firmware sets it at boot. */
+	resized = !on_composite && !new_composite && (h == 720 || h == 1080) && h != new_lines;
+	mode_pending = -1;
+	if ((caps & HOST_DISPLAY_CONFIG)
+	    && (new_composite != on_composite || resized || !BMA_DisplayMatchesAtari())) {
+		if (config_includes_video()) {
+			mode_pending = i;
+			return offer_mode_reboot();
+		}
+		UI_driver->fMessage("config.txt needs: include " VIDEO_CONFIG, 1);
+	}
+	return FALSE;
+}
+
 /* ---- Video and sound ---------------------------------------------------------- */
 
 static void video_menu(void)
 {
-	enum { V_LOCK, V_BORDER, V_RESOLUTION, V_SHADER, V_CURVATURE, V_SMOOTH };
+	enum { V_MODE, V_LOCK, V_BORDER, V_SHADER, V_CURVATURE, V_SMOOTH };
 	static const char *const locks[] = {"auto", "on", "off", NULL};
 	static const char *const lock_names[] = {"Automatic", "On", "Off", NULL};
 	static const char *const borders[] = {"normal", "none", "full", NULL};
 	static const char *const border_names[] = {"Normal", "None", "Full", NULL};
-	/* The Pi 5 only: its firmware ignores hdmi_mode. */
-	static const char *const resolutions[] = {"auto", "1920x1080", "1280x720", NULL};
-	static const char *const resolution_names[] = {"Auto", "1920x1080", "1280x720", NULL};
-	static char display[40], lock[16], border[16], resolution[16];
+	static char display[40], mode[32], lock[16], border[16];
 	static UI_tMenuItem items[] = {
 		UI_MENU_LABEL(display),
+		UI_MENU_ACTION_PREFIX(V_MODE, "Mode: ", mode),
 		UI_MENU_LABEL(""),
 		UI_MENU_ACTION_PREFIX(V_LOCK, "Frames Locked to Display: ", lock),
 		UI_MENU_ACTION_PREFIX(V_BORDER, "Border: ", border),
-		UI_MENU_ACTION_PREFIX(V_RESOLUTION, "Resolution: ", resolution),
 		UI_MENU_CHECK(V_SHADER, "CRT Shader (reboot)"),
 		UI_MENU_CHECK(V_CURVATURE, "CRT Curvature (reboot)"),
 		UI_MENU_CHECK(V_SMOOTH, "Smooth Scaling (reboot)"),
 		UI_MENU_END
 	};
-	int option = V_LOCK;
+	int option = V_MODE;
 
 	for (;;) {
 		int w, h;
 		int lock_index = BMA_MenuValueIndex(locks, host_option("vsync", "auto"));
 		int border_index = BMA_MenuValueIndex(borders, host_option("border", "normal"));
-		int resolution_index = BMA_MenuValueIndex(resolutions, host_option("resolution", "auto"));
 		host_display_size(&w, &h);
 		snprintf(display, sizeof(display), "Display: %dx%d, %.2f Hz", w, h, BMA_RefreshRate());
 		Util_strlcpy(lock, lock_names[lock_index], sizeof(lock));
 		Util_strlcpy(border, border_names[border_index], sizeof(border));
-		Util_strlcpy(resolution, resolution_names[resolution_index], sizeof(resolution));
-		items[4].flags = host_display_resolution_choice() ? UI_ITEM_ACTION : UI_ITEM_HIDDEN;
+		mode_text(mode, sizeof(mode));
 		items[5].flags = BMA_MenuCheckFlags(BMA_MenuSettingOn("crt_shader", FALSE));
 		items[6].flags = BMA_MenuCheckFlags(BMA_MenuSettingOn("crt_curvature", FALSE));
 		items[7].flags = BMA_MenuCheckFlags(BMA_MenuSettingOn("smooth", FALSE));
 
 		option = UI_driver->fSelect("Video", 0, option, items, NULL);
 		switch (option) {
+		case V_MODE:
+			if (mode_menu())
+				return;
+			break;
 		case V_LOCK: {
 			int i = BMA_MenuChoose("Frames Locked to Display", lock_names, lock_index);
 			if (i >= 0) {
@@ -661,14 +978,6 @@ static void video_menu(void)
 			if (i >= 0) {
 				BMA_MenuSaveSetting("border", borders[i]);
 				BMA_VideoSettingsChanged();
-			}
-			break;
-		}
-		case V_RESOLUTION: {
-			int i = BMA_MenuChoose("Resolution", resolution_names, resolution_index);
-			if (i >= 0 && i != resolution_index) {
-				BMA_MenuSaveSetting("resolution", resolutions[i]);
-				BMA_DisplayModeChanged();
 			}
 			break;
 		}

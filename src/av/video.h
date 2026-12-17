@@ -99,8 +99,9 @@ public:
   // 1080 or 720 for that size, 0 for the firmware's. True if the mode
   // changed.
   bool MatchRate(double fps, unsigned audio_fs, unsigned lines = 0);
-  // True if MatchRate()'s LINES is used: the Pi 5 with the Kms driver.
-  bool ResolutionChoice(void) const;
+  // True if MatchRate() sets the mode: the Kms driver is running. On the
+  // Pi 5 it also uses LINES.
+  bool SetsMode(void) const;
   // Shows a black screen (before halting).
   void Blank(void);
 

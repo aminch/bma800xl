@@ -245,19 +245,24 @@ static int refine_refresh_rate(void)
 	return TRUE;
 }
 
+/* A 50 Hz display for PAL or 60 Hz for NTSC; anything else would run the
+   machine noticeably too fast or slow if frames were locked to it. */
+int BMA_DisplayMatchesAtari(void)
+{
+	double ratio = refresh_rate / atari_fps();
+	return ratio > 0.98 && ratio < 1.02;
+}
+
 static void update_sync_mode(void)
 {
 	const char *mode = host_option("vsync", "auto");
-	double ratio = refresh_rate / atari_fps();
 
 	if (strcmp(mode, "off") == 0 || strcmp(mode, "0") == 0)
 		vsync_lock = FALSE;
 	else if (strcmp(mode, "on") == 0 || strcmp(mode, "1") == 0)
 		vsync_lock = TRUE;
 	else
-		/* A 50 Hz display for PAL or 60 Hz for NTSC; anything else would
-		   run the machine noticeably too fast or slow. */
-		vsync_lock = ratio > 0.98 && ratio < 1.02;
+		vsync_lock = BMA_DisplayMatchesAtari();
 	vsync_tv_mode = Atari800_tv_mode;
 
 #if defined(RASPPI) && RASPPI == 1
@@ -1112,8 +1117,9 @@ void BMA_VideoSettingsChanged(void)
 	apply_view();
 }
 
-/* The display's resolution setting changed (the Pi 5): the mode is set
-   again, as after a PAL/NTSC switch. */
+/* The video mode was chosen in the menu (PAL or NTSC, and on the Pi 5 the
+   resolution setting): the display's mode is set again where the host can,
+   and the frame lock and sound follow. */
 void BMA_DisplayModeChanged(void)
 {
 	if (host_display_match_rate(atari_fps())) {

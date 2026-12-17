@@ -1,3 +1,11 @@
+## 1.8.1
+
+- Add **Mode** to the **Video** menu to switch between PAL and NTSC at 720p or 1080p, and PAL or NTSC composite (Pi Zero, 2, 3 and 4 B only).
+- The video mode is now kept in `video.txt`, which `config.txt` includes. (see the [User Guide](docs/USER_GUIDE.md#pal-and-ntsc)).
+- Remove **Video system** from the emulator's **System Settings**: use **Video**, **Mode** instead.
+- Fix the CRT shader not working at 1080p on the Raspberry Pi Zero, 2 and 3 (more GPU memory in `config.txt`).
+- Show **Legacy** in video **Mode** if using an old `config.txt`, and add ability to move setting to the `video.txt` file.
+
 ## 1.8.0
 
 - Add hard disk support for SpartaDOS X through an emulated ICD MIO or CSS Black Box. #4

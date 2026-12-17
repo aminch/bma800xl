@@ -787,9 +787,11 @@ int host_display_match_rate(double fps)
 	return 0;
 }
 
-int host_display_resolution_choice(void)
+/* As the Pi 0 to 3 unless BMA_DISPLAY_CAPS gives HOST_DISPLAY_* bits. */
+int host_display_caps(void)
 {
-	return 0;
+	const char *caps = getenv("BMA_DISPLAY_CAPS");
+	return caps != NULL ? atoi(caps) : HOST_DISPLAY_CONFIG | HOST_DISPLAY_COMPOSITE;
 }
 
 void host_log(const char *message)

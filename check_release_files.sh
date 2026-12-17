@@ -71,6 +71,7 @@ REQUIRED_FILES=(
     "start.elf"
     "fixup.dat"
     "config.txt"
+    "video.txt"
     "cmdline.txt"
 
     # Documents and settings examples

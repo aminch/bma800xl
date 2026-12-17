@@ -57,8 +57,8 @@ Management*.
 
 USB keyboards and gamepads can be plugged in and out while it runs.
 
-The display is set to 720p at 50 Hz for a PAL Atari. If you get no picture,
-or you want an NTSC Atari, see
+The display is set to 720p at 50 Hz for a PAL Atari; *Video*, *Mode* in the
+menu switches to NTSC or 1080p. If you get no picture, see
 [PAL and NTSC](USER_GUIDE.md#pal-and-ntsc) and
 [Troubleshooting](USER_GUIDE.md#troubleshooting) in the User Guide.
 
@@ -77,7 +77,10 @@ replaces only what has changed, keeps files you changed unless you choose
 otherwise, and backs up the originals. See [UPDATER.md](UPDATER.md).
 
 Otherwise, copy the new release's files over the old ones, except for files
-you have changed: `config.txt` and `cmdline.txt` if you edited them. Your settings
+you have changed: `config.txt` and `cmdline.txt` if you edited them, and
+`video.txt` if you chose another mode in *Video*, *Mode*. A `config.txt` you keep
+from a release before `video.txt` shows as *Legacy* in *Video*, *Mode*;
+choosing a mode there moves it to `video.txt`. Your settings
 (`bma800xl.cfg`, `atari800.cfg`, `wpa_supplicant.conf`), ROMs and Atari
 files are not in the release zip and stay as they are. To move the card to
 a Pi 2, the `config.txt` must have the `[pi2]` section that picks

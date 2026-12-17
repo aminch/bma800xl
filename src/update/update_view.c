@@ -327,6 +327,7 @@ static const char *row_help(const list *l, const row *r) {
   if (r->type == ROW_FILE) {
     const up_item *it = &p->items[r->index];
     if (strcasecmp(it->rec->path, "config.txt") == 0 ||
+        strcasecmp(it->rec->path, "video.txt") == 0 ||
         strcasecmp(it->rec->path, "cmdline.txt") == 0) {
       return "Replacing it loses your changes to it";
     }

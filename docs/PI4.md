@@ -28,7 +28,7 @@ run the display at exactly the Atari's frame rate. It is chosen with
 | `video_driver` | What it does |
 |---|---|
 | `kms` (default) | As `hvs`, and also sets the video mode so the display runs at the Atari's rate: 49.86 Hz for PAL, 59.92 Hz for NTSC, switching when the machine does. This works for 720p and 1080p when the display lists the 50 Hz or 60 Hz mode; otherwise the firmware's mode is kept. |
-| `hvs` | Keeps the mode set in `config.txt`. Use it for a TV that goes blank for a while when the refresh rate changes. |
+| `hvs` | Keeps the mode set in `video.txt`. Use it for a TV that goes blank for a while when the refresh rate changes. |
 | `firmware` | The firmware's framebuffer, with the picture scaled by the ARM. Use it if the others give trouble. |
 
 If something isn't as expected (an unknown mode, a step that doesn't
@@ -56,8 +56,8 @@ ARM cores 1 to 3 draw it instead (`src/av/scaler.cpp`; up to 1080 lines,
 The log's `v3d:` lines and *Drawn by* line say which. `crt_gpu_test=1`
 also compares the GPU's pictures with the ARM's at start up.
 
-The CRT shader looks best at 1080p: `hdmi_mode=31` in `config.txt`
-(`hdmi_mode=16` for NTSC). At 720p an Atari line is three pixels high,
+The CRT shader looks best at 1080p: choose a 1080p entry in the menu's
+*Video*, *Mode* (`hdmi_mode=31` in `video.txt`, `16` for NTSC). At 720p an Atari line is three pixels high,
 which curvature turns into faint rings. Sharp pixels are shown at whole
 multiples of the Atari's size, so at 1080p they have black bars above and
 below.

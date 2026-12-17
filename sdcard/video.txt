@@ -1,0 +1,12 @@
+# The video mode, written by the BMA800XL menu (Video, Mode) and
+# included by config.txt. hdmi_mode: 19 is 720p 50 Hz, 4 is 720p
+# 60 Hz, 31 is 1080p 50 Hz, 16 is 1080p 60 Hz (the Pi 5 ignores it).
+# sdtv_mode (composite): 2 is PAL, 0 is NTSC; the Pi 4 B also needs
+# enable_tvout=1 for composite.
+hdmi_group=1
+hdmi_mode=19
+[pi4]
+hdmi_group:1=1
+hdmi_mode:1=19
+[all]
+sdtv_mode=2

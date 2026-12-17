@@ -61,7 +61,8 @@ with everything on their one core.
    Management* to load something.
 
 The display is set to 720p at 50 Hz to suit a PAL Atari, which is the default.
-For an NTSC Atari, see the [User Guide](docs/USER_GUIDE.md#pal-and-ntsc).
+For an NTSC Atari, choose it in the menu's *Video*, *Mode* (see the
+[User Guide](docs/USER_GUIDE.md#pal-and-ntsc)).
 [docs/INSTALLATION.md](docs/INSTALLATION.md) has more on preparing the card,
 ROMs and upgrading. All the documents are listed in
 [docs/README.md](docs/README.md).

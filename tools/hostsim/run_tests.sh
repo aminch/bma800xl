@@ -238,6 +238,10 @@ echo "Alt+D goes straight to atari800's disk menu"
 run altd 50 "" '150 key 0xe2 1\n152 key 0x07 1\n154 key 0x07 0\n156 key 0xe2 0\n190 shot disks.ppm\n200 quit\n'
 check_image altd disks
 
+echo "Alt+Y: atari800's System Settings, without its Video system item"
+run altsystem 50 "" '150 key 0xe2 1\n152 key 0x1c 1\n154 key 0x1c 0\n156 key 0xe2 0\n190 shot system.ppm\n200 quit\n'
+check_image altsystem system
+
 echo "Joystick test"
 # Controllers is one down from Emulator Menu; Joystick Test is eight down
 # from the top of Controllers.
@@ -823,6 +827,98 @@ if grep -qx 'pbi=mio' "$OUT/pbimenu/bma800xl.cfg" 2>/dev/null; then
     pass "pbimenu: ICD MIO saved as pbi=mio"
 else
     fail "pbimenu" "pbi=mio not saved to bma800xl.cfg"
+fi
+
+echo "Video, Mode: PAL/NTSC and the display's mode"
+# Video is two down from Emulator Menu, and opens on Mode; NTSC 720p is one
+# down in its list.
+# The simulator is a Pi 3 with a 720p 50 Hz display, so NTSC needs a
+# reboot, which is offered at once (Reboot Now).
+mode_open="$(tap 150 0x3a)$(tap 170 0x51)$(tap 180 0x51)$(tap 190 0x28)$(tap 210 0x28)"
+mode_script="$mode_open$(tap 230 0x51)$(tap 240 0x28)"
+mkdir -p "$OUT/modemenu"
+printf 'disable_overscan=1\ninclude video.txt\n' > "$OUT/modemenu/config.txt"
+run modemenu 50 "" "$mode_script$(tap 270 0x28)600 quit\n"
+if grep -qx 'hdmi_mode=4' "$OUT/modemenu/video.txt" 2>/dev/null &&
+   grep -qx 'hdmi_mode:1=4' "$OUT/modemenu/video.txt" &&
+   grep -qx 'sdtv_mode=0' "$OUT/modemenu/video.txt"; then
+    pass "modemenu: video.txt has 720p 60 Hz and NTSC composite"
+else
+    fail "modemenu" "video.txt doesn't have NTSC 720p (see out/modemenu)"
+fi
+if grep -qx 'tv=ntsc' "$OUT/modemenu/bma800xl.cfg" 2>/dev/null; then
+    pass "modemenu: NTSC saved as tv=ntsc"
+else
+    fail "modemenu" "tv=ntsc not saved to bma800xl.cfg"
+fi
+check_log modemenu "Atari 59.92 Hz, timer paced" "the Atari switched to NTSC at once"
+check_log modemenu "reboot requested at frame 2[0-9]{2}$" "a reboot is offered for the display"
+# PAL 1080p (two down), then Later: the Video menu shows it waiting for a
+# reboot, and none is offered when leaving it.
+mkdir -p "$OUT/modelater"
+printf 'disable_overscan=1\ninclude video.txt\n' > "$OUT/modelater/config.txt"
+run modelater 50 "" "$mode_open$(tap 230 0x51)$(tap 236 0x51)$(tap 250 0x28)265 shot reboot.ppm\n$(tap 270 0x51)$(tap 280 0x28)300 shot menu.ppm\n$(tap 310 0x29)$(tap 330 0x29)400 shot atari.ppm\n500 quit\n"
+check_image modelater reboot
+check_image modelater menu
+if grep -qx 'hdmi_mode=31' "$OUT/modelater/video.txt" 2>/dev/null &&
+   ! grep -Eq "reboot requested at frame [0-4]?[0-9]{1,2}$" "$OUT/modelater/log.txt"; then
+    pass "modelater: 1080p written, no reboot after Later"
+else
+    fail "modelater" "video.txt doesn't have 1080p, or a reboot after Later"
+fi
+# The list has PAL and NTSC Composite too (the simulator is a Pi 3 on
+# HDMI). NTSC Composite (five down), then Later: from HDMI to composite
+# takes a reboot.
+mkdir -p "$OUT/modecomposite"
+printf 'disable_overscan=1\ninclude video.txt\n' > "$OUT/modecomposite/config.txt"
+run modecomposite 50 "" "${mode_open}225 shot list.ppm\n$(for f in 230 236 242 248 254; do tap "$f" 0x51; done)$(tap 262 0x28)$(tap 290 0x51)$(tap 300 0x28)320 shot menu.ppm\n400 quit\n"
+check_image modecomposite list
+check_image modecomposite menu
+if grep -qx 'sdtv_mode=0' "$OUT/modecomposite/video.txt" 2>/dev/null &&
+   grep -qx 'hdmi_mode=4' "$OUT/modecomposite/video.txt" &&
+   grep -qx 'enable_tvout=1' "$OUT/modecomposite/video.txt"; then
+    pass "modecomposite: NTSC composite written, with enable_tvout and HDMI 720p 60 Hz"
+else
+    fail "modecomposite" "video.txt doesn't have sdtv_mode=0, enable_tvout=1 and hdmi_mode=4"
+fi
+if ! grep -qx 'enable_tvout=1' "$OUT/modelater/video.txt" 2>/dev/null; then
+    pass "modelater: no enable_tvout for HDMI"
+else
+    fail "modelater" "enable_tvout written for an HDMI mode"
+fi
+# A config.txt from before video.txt: Mode shows Legacy, and choosing it
+# warns first (Continue). NTSC 720p (one down) then moves the mode: the
+# video lines are commented out, include video.txt takes the first one's
+# place, the old file is kept as config.txt.bak, and a reboot follows.
+legacy_config='disable_overscan=1\nhdmi_group=1\nhdmi_mode=19\n[pi4]\nhdmi_group:1=1\nhdmi_mode:1=19\n[all]\nsdtv_mode=2\ngpu_mem=64\n'
+mkdir -p "$OUT/modelegacy"
+printf "$legacy_config" > "$OUT/modelegacy/config.txt"
+run modelegacy 50 "" "$(tap 150 0x3a)$(tap 170 0x51)$(tap 180 0x51)$(tap 190 0x28)205 shot video.ppm\n$(tap 210 0x28)225 shot warning.ppm\n$(tap 230 0x28)$(tap 250 0x51)$(tap 260 0x28)$(tap 290 0x28)600 quit\n"
+check_image modelegacy video
+check_image modelegacy warning
+if [ "$(cat "$OUT/modelegacy/config.txt" 2>/dev/null)" = "$(printf 'disable_overscan=1\ninclude video.txt\n#hdmi_group=1\n#hdmi_mode=19\n[pi4]\n#hdmi_group:1=1\n#hdmi_mode:1=19\n[all]\n#sdtv_mode=2\ngpu_mem=64')" ] &&
+   [ "$(cat "$OUT/modelegacy/config.txt.bak" 2>/dev/null)" = "$(printf "$legacy_config")" ]; then
+    pass "modelegacy: config.txt includes video.txt, old lines commented, backup kept"
+else
+    fail "modelegacy" "config.txt or config.txt.bak not as expected (see out/modelegacy)"
+fi
+if grep -qx 'hdmi_mode=4' "$OUT/modelegacy/video.txt" 2>/dev/null; then
+    pass "modelegacy: NTSC 720p written to video.txt"
+else
+    fail "modelegacy" "video.txt doesn't have hdmi_mode=4"
+fi
+check_log modelegacy "reboot requested at frame 2[0-9]{2}$" "a reboot is offered after the move"
+# The first video line in [pi4]: include video.txt goes at the end, under
+# [all]. Choosing the entry shown (PAL 720p) still moves it, and no reboot
+# is needed.
+mkdir -p "$OUT/modelegacypi4"
+printf 'disable_overscan=1\n[pi4]\nhdmi_mode:1=19\n[all]\ngpu_mem=64\n' > "$OUT/modelegacypi4/config.txt"
+run modelegacypi4 50 "" "$(tap 150 0x3a)$(tap 170 0x51)$(tap 180 0x51)$(tap 190 0x28)$(tap 210 0x28)$(tap 230 0x28)$(tap 250 0x28)600 quit\n"
+if [ "$(cat "$OUT/modelegacypi4/config.txt" 2>/dev/null)" = "$(printf 'disable_overscan=1\n[pi4]\n#hdmi_mode:1=19\n[all]\ngpu_mem=64\n\n[all]\ninclude video.txt')" ] &&
+   ! grep -Eq "reboot requested at frame [0-5]?[0-9]{1,2}$" "$OUT/modelegacypi4/log.txt"; then
+    pass "modelegacypi4: include video.txt at the end under [all], no reboot"
+else
+    fail "modelegacypi4" "config.txt not as expected, or a reboot (see out/modelegacypi4)"
 fi
 
 echo "Configuration saved"

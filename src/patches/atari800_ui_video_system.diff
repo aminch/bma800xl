@@ -1,0 +1,15 @@
+--- a/src/ui.c
++++ b/src/ui.c
+@@ -329,7 +329,12 @@
+ 		UI_MENU_SUBMENU_SUFFIX(3, "BASIC version:", NULL),
+ 		UI_MENU_SUBMENU_SUFFIX(4, "XEGS game:", NULL),
+ 		UI_MENU_SUBMENU_SUFFIX(5, "RAM size:", NULL),
++#ifdef BMA800XL
++		/* BMA800XL: hidden; its own menu (Video, Mode) sets PAL/NTSC. */
++		{ UI_ITEM_HIDDEN, 6, NULL, "Video system:", NULL },
++#else
+ 		UI_MENU_ACTION(6, "Video system:"),
++#endif
+ 		UI_MENU_SUBMENU_SUFFIX(7, "Mosaic RAM:", NULL),
+ 		UI_MENU_SUBMENU_SUFFIX(8, "Axlon RAMDisk:", NULL),
+ 		UI_MENU_ACTION(9, "Axlon RAMDisk page $0F shadow:"),

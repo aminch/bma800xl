@@ -566,12 +566,8 @@ bool Pi4Video::MatchRate(double fps, unsigned audio_fs, unsigned lines) {
 #endif
 }
 
-bool Pi4Video::ResolutionChoice(void) const {
-#if RASPPI >= 5
+bool Pi4Video::SetsMode(void) const {
   return m_pKms != 0 && m_Driver == Driver::Kms;
-#else
-  return false;
-#endif
 }
 
 void Pi4Video::Blank(void) {

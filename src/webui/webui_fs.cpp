@@ -306,7 +306,7 @@ boolean IsAutostartable(const char *clean) {
 // The boot configuration files. Upload and delete refuse them (in any
 // folder); the editor's save endpoint is the only way the web UI changes them.
 const char *const kConfigFiles[] = {
-    "wpa_supplicant.conf", "cmdline.txt", "config.txt",
+    "wpa_supplicant.conf", "cmdline.txt", "config.txt", "video.txt",
 };
 
 boolean IsConfigFile(const char *name) {

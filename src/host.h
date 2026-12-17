@@ -250,9 +250,17 @@ int host_display_match_rate(double fps);
    Pass zero to cancel a measurement in progress. */
 double host_display_vblank_rate(double estimate);
 #endif
-/* TRUE if the "resolution" setting applies (the Pi 5 with
-   video_driver=kms). */
-int host_display_resolution_choice(void);
+/* How the display's mode is chosen, as HOST_DISPLAY_* bits. */
+#define HOST_DISPLAY_RATE   0x01  /* host_display_match_rate sets the refresh
+                                     rate (the Pi 4 and 5, video_driver=kms) */
+#define HOST_DISPLAY_SIZE   0x02  /* the "resolution" setting sets the size
+                                     (the Pi 5, video_driver=kms) */
+#define HOST_DISPLAY_CONFIG 0x04  /* the firmware sets the mode at boot from
+                                     hdmi_mode in config.txt (the Pi 0 to 4) */
+#define HOST_DISPLAY_COMPOSITE 0x08  /* the board has composite video,
+                                        sdtv_mode in config.txt (the Pi 0
+                                        to 3 and Pi 4 B, not the Pi 400) */
+int host_display_caps(void);
 /* Writes a line of text to the log. */
 void host_log(const char *message);
 

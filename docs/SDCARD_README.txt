@@ -19,8 +19,8 @@ Gamepads: D-pad and A to fire, Home (or Select+Start) for the menu.
 Put your files in the disks, programs, carts and tapes folders (or
 anywhere). Real Atari ROMs can go in the ROM folder; they are optional.
 
-Video is 720p at 50 Hz for a PAL Atari. For NTSC, set hdmi_mode=4 in
-config.txt and choose NTSC in the menu's System Settings.
+Video is 720p at 50 Hz for a PAL Atari. For NTSC, or 1080p, choose
+Video, Mode in the menu (F1). The video mode is kept in video.txt.
 
 Networking: choose Ethernet or Wi-Fi under Network in the menu (or add
 network=ethernet or network=wifi to cmdline.txt), then open the address

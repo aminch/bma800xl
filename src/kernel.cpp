@@ -1003,7 +1003,20 @@ bool CKernel::DisplayMatchRate(double fps) {
   return changed;
 }
 
-bool CKernel::DisplayResolutionChoice(void) { return mVideo.ResolutionChoice(); }
+int CKernel::DisplayCaps(void) {
+#if RASPPI >= 5
+  // The Pi 5's firmware ignores hdmi_mode.
+  return mVideo.SetsMode() ? HOST_DISPLAY_RATE | HOST_DISPLAY_SIZE : 0;
+#else
+  // The Pi 4: the size is hdmi_mode's, and so is the rate without Kms. The
+  // Pi 4 B has composite video; the Pi 400 doesn't.
+  int caps = HOST_DISPLAY_CONFIG | (mVideo.SetsMode() ? HOST_DISPLAY_RATE : 0);
+  if (CMachineInfo::Get()->GetMachineModel() == MachineModel4B) {
+    caps |= HOST_DISPLAY_COMPOSITE;
+  }
+  return caps;
+#endif
+}
 
 void CKernel::VideoPresent(int wait_vsync) {
   // Let Circle's tasks (the network, the web UI) run once per frame.
@@ -1108,7 +1121,9 @@ bool CKernel::DisplayMatchRate(double fps) {
   return false;
 }
 
-bool CKernel::DisplayResolutionChoice(void) { return false; }
+int CKernel::DisplayCaps(void) {
+  return HOST_DISPLAY_CONFIG | HOST_DISPLAY_COMPOSITE;
+}
 
 void CKernel::VideoPresent(int wait_vsync) {
   // Let Circle's tasks (VCHIQ in particular) run once per frame.
@@ -1291,8 +1306,8 @@ double host_display_vblank_rate(double estimate) {
 }
 #endif
 
-int host_display_resolution_choice(void) {
-  return CKernel::Get()->DisplayResolutionChoice() ? 1 : 0;
+int host_display_caps(void) {
+  return CKernel::Get()->DisplayCaps();
 }
 
 void host_network_status(char *text, unsigned size) {

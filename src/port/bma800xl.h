@@ -49,6 +49,7 @@ const char *BMA_FileDriveDir(const char *name);
 int BMA_FileParent(const char *dir, char *parent, char *name);
 const char *BMA_FileTitle(const char *dir);
 double BMA_RefreshRate(void);
+int BMA_DisplayMatchesAtari(void);
 void BMA_VideoSettingsChanged(void);
 void BMA_DisplayModeChanged(void);
 void bma_request_power(int power_off);
