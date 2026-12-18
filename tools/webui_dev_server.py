@@ -293,6 +293,7 @@ class Handler(BaseHTTPRequestHandler):
         except OSError:
             version = "dev"
         self._json(200, {
+            "api_version": 1,
             "hostname": "bma800xl-dev",
             "version": version,
             "git": "dev",

@@ -34,7 +34,8 @@
 // POST /api/shutdown, POST /api/reset, GET /api/volumes, GET /api/fs/list, GET /api/fs/download,
 // POST /api/fs/upload, POST /api/fs/save, POST /api/fs/delete,
 // POST /api/fs/mkdir, POST /api/fs/rename, POST /api/fs/autostart,
-// POST /api/webui/disable.
+// POST /api/screen-capture, POST /api/webui/disable. docs/API.md describes
+// them.
 //
 // When a PIN is configured, every request must carry HTTP Basic Auth
 // (Authorization: Basic base64(<user>:<pin>)); the username is ignored.
@@ -96,6 +97,9 @@ extern "C" void bma_request_coldstart(void);
 
 // CNetSubSystem is created with this name in src/kernel.cpp.
 #define WEBUI_HOSTNAME         "bma800xl"
+// GET /api/status reports this as "api_version". Raise it only for a change
+// that breaks existing clients (see docs/API.md).
+#define WEBUI_API_VERSION      1
 
 namespace {
 
@@ -270,11 +274,11 @@ void HandleStatus(CSocket *socket) {
   char body[1024];
   int length = snprintf(
       body, sizeof(body),
-      "{\"hostname\":\"%s\",\"version\":\"%s\",\"git\":\"%s\",\"machine\":\"%s\","
+      "{\"api_version\":%d,\"hostname\":\"%s\",\"version\":\"%s\",\"git\":\"%s\",\"machine\":\"%s\","
       "\"model\":\"%s\",\"ip\":\"%s\",\"net_status\":%d,\"net_text\":\"%s\","
       "\"uptime_secs\":%u,\"soc_temp_c\":%s,\"throttled\":%s,"
       "\"caps\":%s}",
-      WEBUI_HOSTNAME, BMA800XL_VERSION, BMA800XL_GIT, WebUiMachineGet()->name,
+      WEBUI_API_VERSION, WEBUI_HOSTNAME, BMA800XL_VERSION, BMA800XL_GIT, WebUiMachineGet()->name,
       model != 0 ? model : "",
       have_ip ? ip : "", net_status, NetStatusText(net_status), uptime,
       soc_temp, throttled, caps);
