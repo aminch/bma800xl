@@ -12,6 +12,7 @@
     - [FujiNet networking (N1:)](#fujinet-networking-n1)
   - [Options](#options)
   - [ROMs](#roms)
+  - [Hard disk](#hard-disk)
   - [Logging](#logging)
   - [Troubleshooting](#troubleshooting)
 
@@ -364,6 +365,8 @@ uploaded and started with **Reboot**. A mistake in `cmdline.txt` or
 The web UI is open to anyone on your network. To protect it with a PIN, set
 `webui_pin=1234` in `cmdline.txt`; the browser then asks for a user name
 (anything) and the PIN. To network without the web UI, set `webui=0`.
+
+Other programs can use the web UI's HTTP API too: see [API.md](API.md).
 
 The network also sets the Pi's clock, so files saved on the card get the
 right date and time. Set `timezone` to your offset from UTC in minutes, for

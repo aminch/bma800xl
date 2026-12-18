@@ -7,6 +7,8 @@
 - Show **Legacy** in video **Mode** if using an old `config.txt`, and add ability to move setting to the `video.txt` file.
 - New BMA800XL logo and badge in the web UI.
 - Web UI upload progress is now shown in a card in the sidebar.
+- Document the web UI's HTTP API in [API.md](docs/API.md).
+- Web API `/api/status` now includes `api_version`.
 
 ## 1.8.0
 
