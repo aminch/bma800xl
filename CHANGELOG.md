@@ -5,6 +5,8 @@
 - Remove **Video system** from the emulator's **System Settings**: use **Video**, **Mode** instead.
 - Fix the CRT shader not working at 1080p on the Raspberry Pi Zero, 2 and 3 (more GPU memory in `config.txt`).
 - Show **Legacy** in video **Mode** if using an old `config.txt`, and add ability to move setting to the `video.txt` file.
+- New BMA800XL logo and badge in the web UI.
+- Web UI upload progress is now shown in a card in the sidebar.
 
 ## 1.8.0
 
