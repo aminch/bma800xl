@@ -19,11 +19,13 @@
 //
 // Modified for BMA800XL from BMC64's src/webui/assets/js/files.js: without
 // BASIC programs and profiles; the USB sticks, listed under Files in the
-// sidebar; the upload progress in a card in the sidebar.
+// sidebar; the upload progress in a card in the sidebar; inserting disks
+// and tapes without starting them, as atari800's Disk and Tape menus do.
 //
 // Files view: browse the SD card, upload, download, rename, delete, create
-// folders, autostart, and open the config-file and BASIC editors. Each row has one
-// "Actions" button that opens a menu of what applies to that entry;
+// folders, autostart, insert disks and tapes, and open the config-file and
+// BASIC editors. Each row has one "Actions" button that opens a menu of
+// what applies to that entry;
 // clicking the name does the most common one (open a folder, run, edit).
 //
 
@@ -53,10 +55,20 @@ function isRunnable(name) {
   return canRun(extOf(name));
 }
 
-// Disks, tapes and programs are autostarted, like the menu's Autostart item;
-// a cartridge image is attached (which resets the machine).
-const runVerb = (name) =>
-  extOf(name) === "crt" ? "Attach cartridge" : "Autostart";
+// Disk and tape images that can also be inserted without starting them.
+const DISK_TYPES = new Set(["atr", "atx", "xfd", "dcm", "pro"]);
+const TAPE_TYPES = new Set(["cas"]);
+const CART_TYPES = new Set(["car", "rom", "bin", "a52"]);
+
+// What running a file does, as atari800's Autostart does: a disk boots, a
+// cartridge is inserted and the Atari restarted, a program or tape is
+// loaded and run.
+function runVerb(name) {
+  const ext = extOf(name);
+  if (DISK_TYPES.has(ext)) return "Boot";
+  if (CART_TYPES.has(ext)) return "Insert and restart";
+  return "Load and run";
+}
 
 function fileIcon(name, isDir) {
   if (isDir) return "▸";
@@ -140,6 +152,13 @@ function rowActions(e, path) {
   if (!e.dir && isRunnable(e.name)) {
     items.push({ label: runVerb(e.name), run: () => runFile(path, e.name) });
   }
+  if (!e.dir && DISK_TYPES.has(extOf(e.name))) {
+    items.push({ label: "Insert in D1:", run: () => insertDisk(1, path, e.name) });
+    items.push({ label: "Insert in drive…", run: () => pickDrive(path, e.name) });
+  }
+  if (!e.dir && TAPE_TYPES.has(extOf(e.name))) {
+    items.push({ label: "Insert in C:", run: () => insertTape(path, e.name) });
+  }
   if (!e.dir && e.edit) {
     items.push({ label: "Edit…", run: () => editFile(path, e.name) });
   }
@@ -154,6 +173,9 @@ function rowActions(e, path) {
   return items;
 }
 
+// The row's Actions button, for "Insert in drive…" to open the drives under.
+let actionsOwner = null;
+
 function actionsButton(e, path) {
   const items = rowActions(e, path);
   if (!items.length) return null;
@@ -163,7 +185,10 @@ function actionsButton(e, path) {
   b.title = "Actions for " + e.name;
   b.setAttribute("aria-haspopup", "menu");
   b.setAttribute("aria-expanded", "false");
-  b.addEventListener("click", () => toggleMenu(b, items));
+  b.addEventListener("click", () => {
+    actionsOwner = b;
+    toggleMenu(b, items);
+  });
   return b;
 }
 
@@ -352,6 +377,44 @@ async function runFile(path, name) {
     return;
   }
   $("fb-status").textContent = "Started " + name + ".";
+}
+
+// ---- insert (without starting) ----
+
+// D1: to D8: in a second menu under the same Actions button, opened after
+// the click that chose "Insert in drive…" has finished.
+function pickDrive(path, name) {
+  const button = actionsOwner;
+  const drives = [];
+  for (let unit = 1; unit <= 8; unit++) {
+    drives.push({ label: "D" + unit + ":", run: () => insertDisk(unit, path, name) });
+  }
+  setTimeout(() => toggleMenu(button, drives), 0);
+}
+
+async function insertDisk(unit, path, name) {
+  const drive = "D" + unit + ":";
+  $("fb-status").className = "msg";
+  $("fb-status").textContent = "Inserting " + name + " in " + drive + "…";
+  try {
+    await api.attachDisk(unit, fbVol, path);
+  } catch (e) {
+    showError("Could not insert " + name + " in " + drive + " — " + e.message);
+    return;
+  }
+  $("fb-status").textContent = "Inserted " + name + " in " + drive;
+}
+
+async function insertTape(path, name) {
+  $("fb-status").className = "msg";
+  $("fb-status").textContent = "Inserting " + name + " in C:…";
+  try {
+    await api.attachTape(fbVol, path);
+  } catch (e) {
+    showError("Could not insert " + name + " in C: — " + e.message);
+    return;
+  }
+  $("fb-status").textContent = "Inserted " + name + " in C:";
 }
 
 // ---- edit ----
