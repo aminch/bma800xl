@@ -1155,11 +1155,51 @@ static void logging_menu(void)
 
 /* ---- Main menu ------------------------------------------------------------------ */
 
+/* Disk Set at Boot: a disk set saved by Save Disk Set in atari800's Disk
+   Management, mounted at power-on by platform.c. */
+static void disk_set_menu(void)
+{
+	enum { D_SET, D_CLEAR };
+	static char set[FILENAME_MAX];
+	static UI_tMenuItem items[] = {
+		UI_MENU_FILESEL_PREFIX(D_SET, "Disk Set: ", set),
+		UI_MENU_ACTION(D_CLEAR, "Don't Use a Disk Set"),
+		UI_MENU_LABEL(""),
+		UI_MENU_LABEL("Save a set with Save Disk Set in"),
+		UI_MENU_LABEL("Emulator Menu, Disk Management."),
+		UI_MENU_LABEL("The disk set is loaded at power-on."),
+		UI_MENU_END
+	};
+	int option = D_SET;
+
+	for (;;) {
+		const char *current = host_option("disk_set", "");
+		char path[FILENAME_MAX];
+
+		Util_strlcpy(set, current[0] != '\0' ? current : "None", sizeof(set));
+		items[1].flags = current[0] != '\0' ? UI_ITEM_ACTION : UI_ITEM_HIDDEN;
+		option = UI_driver->fSelect("Disk Set at Boot", 0, option, items, NULL);
+		switch (option) {
+		case D_SET:
+			Util_strlcpy(path, current, sizeof(path));
+			if (UI_driver->fGetLoadFilename(path, UI_saved_files_dir, UI_n_saved_files_dir))
+				BMA_MenuSaveSetting("disk_set", path);
+			break;
+		case D_CLEAR:
+			BMA_MenuSaveSetting("disk_set", "");
+			option = D_SET;
+			break;
+		default:
+			return;
+		}
+	}
+}
+
 /* Returns TRUE to go on to atari800's menu. */
 static int main_menu(void)
 {
 	enum { M_EMULATOR, M_ABOUT, M_LICENCE, M_NETWORK, M_CONTROLLERS, M_VIDEO, M_SOUND,
-	       M_HARD_DISK, M_LOGGING, M_REBOOT, M_POWER_OFF, M_BACK };
+	       M_HARD_DISK, M_DISK_SET, M_LOGGING, M_REBOOT, M_POWER_OFF, M_BACK };
 	static const char *const logging_names[] = {"Off", "UART", "File", NULL};
 	static char machine[64], network[64], logging[8];
 	static UI_tMenuItem items[] = {
@@ -1175,6 +1215,7 @@ static int main_menu(void)
 		UI_MENU_SUBMENU(M_VIDEO, "Video"),
 		UI_MENU_SUBMENU(M_SOUND, "Sound"),
 		UI_MENU_SUBMENU(M_HARD_DISK, "Hard Disk"),
+		UI_MENU_SUBMENU(M_DISK_SET, "Disk Set at Boot"),
 		UI_MENU_ACTION_PREFIX(M_LOGGING, "Logging: ", logging),
 		UI_MENU_LABEL(""),
 		UI_MENU_ACTION(M_REBOOT, "Reboot"),
@@ -1216,6 +1257,9 @@ static int main_menu(void)
 				option = M_EMULATOR;
 				return FALSE;
 			}
+			break;
+		case M_DISK_SET:
+			disk_set_menu();
 			break;
 		case M_LOGGING:
 			logging_menu();

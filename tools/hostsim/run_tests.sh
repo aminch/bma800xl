@@ -474,8 +474,8 @@ else
 fi
 
 echo "Logging switched to a file in the menu"
-# Logging (five down from Emulator Menu), then File (two down from Off).
-run logging 50 "" '150 key 0x3a 1\n152 key 0x3a 0\n170 key 0x51 1\n172 key 0x51 0\n180 key 0x51 1\n182 key 0x51 0\n190 key 0x51 1\n192 key 0x51 0\n200 key 0x51 1\n202 key 0x51 0\n206 key 0x51 1\n208 key 0x51 0\n214 key 0x28 1\n216 key 0x28 0\n230 key 0x51 1\n232 key 0x51 0\n236 key 0x51 1\n238 key 0x51 0\n246 key 0x28 1\n248 key 0x28 0\n270 shot menu.ppm\n280 quit\n'
+# Logging (six down from Emulator Menu), then File (two down from Off).
+run logging 50 "" '150 key 0x3a 1\n152 key 0x3a 0\n170 key 0x51 1\n172 key 0x51 0\n180 key 0x51 1\n182 key 0x51 0\n190 key 0x51 1\n192 key 0x51 0\n200 key 0x51 1\n202 key 0x51 0\n206 key 0x51 1\n208 key 0x51 0\n210 key 0x51 1\n212 key 0x51 0\n214 key 0x28 1\n216 key 0x28 0\n230 key 0x51 1\n232 key 0x51 0\n236 key 0x51 1\n238 key 0x51 0\n246 key 0x28 1\n248 key 0x28 0\n270 shot menu.ppm\n280 quit\n'
 check_log logging "logging: file" "the log goes to the file at once"
 if grep -q "^enable_logging=file" "$OUT/logging/bma800xl.cfg" 2>/dev/null; then
     pass "logging: bma800xl.cfg has enable_logging=file"
@@ -827,6 +827,40 @@ if grep -qx 'pbi=mio' "$OUT/pbimenu/bma800xl.cfg" 2>/dev/null; then
     pass "pbimenu: ICD MIO saved as pbi=mio"
 else
     fail "pbimenu" "pbi=mio not saved to bma800xl.cfg"
+fi
+
+echo "Disk Set at Boot"
+# A set as atari800's Save Disk Set writes it: D1: a disk, D2: empty, D3: a
+# missing image, D4: another disk.
+for name in diskset disksetauto disksetmenu; do
+    mkdir -p "$OUT/$name"
+    cp "$OUT/usbeject/usb/blank.atr" "$OUT/$name/a.atr"
+    cp "$OUT/usbeject/usb/blank.atr" "$OUT/$name/b.atr"
+    printf 'a.atr\nEmpty\nmissing.atr\nb.atr\nEmpty\nEmpty\nEmpty\nEmpty\n' > "$OUT/$name/disks.set"
+done
+run diskset 50 "disk_set=disks.set" '150 quit\n'
+check_log diskset "D1: a.atr$" "the set's D1: is mounted"
+check_log diskset "D4: b.atr$" "the set's D4: is mounted"
+check_log diskset "D3: cannot mount missing.atr" "a missing image is skipped"
+if grep -q "D2:" "$OUT/diskset/log.txt"; then
+    fail diskset "an empty drive in the set was mounted"
+else
+    pass "diskset: an empty drive in the set is left empty"
+fi
+# autostart keeps D1:; the set fills the other drives.
+cp "$OUT/disksetauto/a.atr" "$OUT/disksetauto/c.atr"
+run disksetauto 50 "disk_set=disks.set autostart=c.atr" '150 quit\n'
+check_log disksetauto "D1: kept c.atr" "a disk started by autostart keeps D1:"
+check_log disksetauto "D4: b.atr$" "the set fills the other drives with autostart"
+run disksetmissing 50 "disk_set=nothere.set" '150 quit\n'
+check_log disksetmissing "Disk set nothere.set not found" "a missing set is reported"
+# Disk Set at Boot is five down from Emulator Menu; Don't Use a Disk Set is
+# one down in it.
+run disksetmenu 50 "disk_set=disks.set" "$(tap 150 0x3a)$(for f in 170 180 190 200 210; do tap "$f" 0x51; done)$(tap 220 0x28)$(tap 240 0x51)$(tap 250 0x28)280 quit\n"
+if grep -qx 'disk_set=' "$OUT/disksetmenu/bma800xl.cfg" 2>/dev/null; then
+    pass "disksetmenu: Don't Use a Disk Set clears disk_set"
+else
+    fail "disksetmenu" "disk_set not cleared in bma800xl.cfg"
 fi
 
 echo "Video, Mode: PAL/NTSC and the display's mode"

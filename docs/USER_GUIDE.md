@@ -61,6 +61,7 @@ status, and BMA800XL's own settings:
 | Video | The mode: PAL or NTSC, at 720p or 1080p (see PAL and NTSC); locking frames to the display, the border, the CRT shader and its curvature, smooth scaling |
 | Sound | HDMI or headphones, the sound buffer |
 | Hard Disk | An ICD MIO or CSS Black Box hard disk interface *(reboot)*, its ROM and disk image (see Hard disk) |
+| Disk Set at Boot | A disk set whose disks go in the drives at power-on. Save the set first with *Save Disk Set* in *Emulator Menu → Disk Management* (Alt+D) |
 | Logging | Where the log goes: Off, UART (serial port) or File (`bma800xl.log` and serial port); changes at once (see Logging) |
 | Reboot, Shut Down | Shut Down also from a keyboard's power key: Fn+F10 on a Pi 400, which switches off; Fn+F10 starts it again |
 
@@ -421,6 +422,7 @@ edited from the web UI.
 | `resolution`        | `auto`, `1920x1080`, `1280x720` | `auto` | Pi 5 only, with `video_driver=kms`: the display's resolution, which the Video menu's *Mode* saves; `auto` keeps the one the firmware chose (the Pi 5's firmware ignores `hdmi_mode`) |
 | `video_driver`      | `kms`, `hvs`, `firmware`     | `kms`      | Pi 4 only: `kms` runs the display at the Atari's exact frame rate; `hvs` leaves the mode set in `video.txt`; `firmware` uses the firmware's framebuffer, if the others give trouble (see [PI4.md](PI4.md)) |
 | `pbi`               | `mio`, `bb`                  | none     | Hard disk interface: ICD MIO or CSS Black Box (see Hard disk) |
+| `disk_set`          | path, e.g. `/sets/game.set`  | none     | Disk set to mount at boot. The menu *Disk Set at Boot* saves it |
 | `audio_out`         | `auto`, `hdmi`, `headphones` | `auto`   | Where the sound goes (`auto`: HDMI, or the headphone jack if the display takes no sound) |
 | `volume`            | 0 to 100                     | `100`    | Sound volume |
 | `audio_buffer_ms`   | 10 or more                   | `40`     | Sound buffer; raise it if the sound breaks up. At least 32 on the Pi 4 and 40 on the Pi 5: shorter ones play at that |

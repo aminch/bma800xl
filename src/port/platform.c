@@ -1194,6 +1194,39 @@ static int build_args(char **argv, int max)
 	return argc;
 }
 
+/* Disk Set at Boot (menu.c): mounts the disks of a set saved by atari800's
+   Save Disk Set, read as its Load Disk Set does (ui.c): one image per line
+   for D1: to D8:, "Empty" or "Off" for none. A drive already holding a
+   disk, from autostart, keeps it. */
+static void load_disk_set(void)
+{
+	const char *set = host_option("disk_set", "");
+	char filename[FILENAME_MAX];
+	FILE *fp;
+	int i;
+
+	if (set[0] == '\0')
+		return;
+	fp = fopen(set, "r");
+	if (fp == NULL) {
+		Log_print("Disk set %s not found", set);
+		return;
+	}
+	Log_print("Disk set: %s", set);
+	for (i = 0; i < SIO_MAX_DRIVES && fgets(filename, sizeof(filename), fp) != NULL; i++) {
+		Util_chomp(filename);
+		if (filename[0] == '\0' || strcmp(filename, "Empty") == 0 || strcmp(filename, "Off") == 0)
+			continue;
+		if (SIO_drive_status[i] == SIO_READ_ONLY || SIO_drive_status[i] == SIO_READ_WRITE)
+			Log_print("  D%d: kept %s", i + 1, SIO_filename[i]);
+		else if (SIO_Mount(i + 1, filename, FALSE))
+			Log_print("  D%d: %s", i + 1, filename);
+		else
+			Log_print("  D%d: cannot mount %s", i + 1, filename);
+	}
+	fclose(fp);
+}
+
 void bma800xl_main(void)
 {
 	static char *argv[16];
@@ -1213,6 +1246,7 @@ void bma800xl_main(void)
 	if ((strcmp(host_option("pbi", ""), "mio") == 0 && !PBI_MIO_enabled)
 	    || (strcmp(host_option("pbi", ""), "bb") == 0 && !PBI_BB_enabled))
 		Log_print("Hard disk: not started");
+	load_disk_set();
 	/* The file browser starts in the SD card's root unless the
 	   configuration says otherwise. */
 	if (UI_n_atari_files_dir == 0) {
