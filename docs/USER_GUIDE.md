@@ -332,13 +332,23 @@ The web UI has:
   Pi halts; switch it off, then on again to restart; a Pi 400 switches
   itself off, and its power key starts it again), and **Disable Web UI**
   until the next reboot. **Take Screen Capture** saves the Atari picture
-  to the SD card and shows the filename when it is saved.
+  to the SD card and shows the filename when it is saved. **Media** shows
+  what is in drives D1: to D8:, the cartridge slot, the cassette recorder
+  and the hard disk: **Eject** takes a disk, cartridge or tape out (taking
+  the cartridge out restarts the Atari), **Off** switches an empty drive
+  off, and **Remove** turns the hard disk off after a reboot.
 - **Files**: browse the SD card and USB sticks (a button for each drive,
   while a stick is plugged in; reload the page after plugging one in);
   upload (or drag and drop) files into a folder, download, rename, delete,
   and create folders. Clicking a disk
   image, program, cartridge or tape **starts it** on the Atari, the same as
-  *Run Atari Program*. `cmdline.txt`, `config.txt`, `video.txt`,
+  *Run Atari Program*. A cartridge asks first: **Restart**, or **Save and
+  restart** to keep it in after a reboot (this saves `atari800.cfg`).
+  **Actions** on a disk image also has **Insert in D1:** and **Insert in
+  drive…**, and on a tape **Insert in C:**: these put it in without
+  starting it. On a `.img` file, **Use as MIO hard disk** and **Use as
+  Black Box hard disk** set it as the hard disk after a reboot (see Hard
+  disk). `cmdline.txt`, `config.txt`, `video.txt`,
   `bma800xl.cfg`, `atari800.cfg` and `wpa_supplicant.conf` can be **edited** in the browser; changes take
   effect after a reboot, and the previous version is kept as `.bak`.
 - **Screen Captures**: use the list and grid icons to switch views. Your
@@ -465,7 +475,8 @@ a SpartaDOS X cartridge image; neither is included.
    of the size you want (e.g. 16 MB), in `disks/`.
 2. In *BMA800XL Menu → Hard Disk*, choose the *Interface*, then the ROM and
    the *Disk Image*, and choose *Reboot Now*. They are saved in
-   `atari800.cfg`.
+   `atari800.cfg`. The web UI can also do this: *Use as MIO hard disk* or
+   *Use as Black Box hard disk* on the image in **Files**.
 3. Insert the SpartaDOS X cartridge in atari800's menu and set up the
    drive in the interface's own menu:
    - **MIO**: hold **F3** (Select) and press **F5** (Reset). Set a drive

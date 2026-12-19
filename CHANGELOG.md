@@ -10,6 +10,10 @@
 - Document the web UI's HTTP API in [API.md](docs/API.md).
 - Web API `/api/status` now includes `api_version`.
 - Add **Disk Set at Boot** to the main OSD menu, to put a saved disk set in the drives at power-on. #5
+- Add a **Media** card to the Web UI's dashboard, showing drives, the cartridge slot, the cassette recorder and the hard disk.
+- Update action menu in Web UI to allow attaching of disks, carts, hard drives, cassettes without restarting.
+- Add optional **Save and restart** after attaching a cart, to retain it after a reboot.
+- Web API: media and hard disk endpoints, and `drives`, `cart`, `cassette` and `hard_disk` in `/api/status` (see [API.md](docs/API.md)).
 
 ## 1.8.0
 

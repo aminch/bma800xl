@@ -153,7 +153,7 @@ open.
 | `caps.settings` | The emulator's settings file on the card |
 | `caps.run` | File extensions `POST /api/fs/autostart` accepts |
 | `caps.basic` | Always `""` on BMA800XL |
-| `drives` | Drives D1: to D8:, in order. `state` is `off` (switched off in the menu), `empty` or `inserted`. `vol` and `path` name the disk image as you'd pass them to the file calls, or are both `""` when the drive has none. An image opened from somewhere other than the SD card or a USB stick is shown as atari800 has it. *Since 1.9.0.* |
+| `drives` | Drives D1: to D8:, in order. `state` is `off` (switched off in the menu or with `POST /api/drive/off`), `empty` or `inserted`. `vol` and `path` name the disk image as you'd pass them to the file calls, or are both `""` when the drive has none. An image opened from somewhere other than the SD card or a USB stick is shown as atari800 has it. *Since 1.9.0.* |
 | `cart` | The cartridge: atari800's cartridge `type` number and its `name`, with `vol` and `path` as for a drive. `type` is `0` and the rest `""` when there is none. *Since 1.9.0.* |
 | `cassette` | The tape in the cassette recorder, with `vol` and `path` as for a drive. *Since 1.9.0.* |
 | `hard_disk` | The hard disk. `interface` is the one set: `off`, `mio` (ICD MIO) or `bb` (CSS Black Box); `running` the one running since boot, `off` if it couldn't start (the log says why). `vol` and `path` are the set interface's disk image and `rom` its ROM, as for a drive, `""` when off or not set. `reboot_needed` is `true` after a change in the web UI or the menu, until a reboot. *Since 1.9.0.* |

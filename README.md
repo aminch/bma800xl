@@ -25,7 +25,8 @@ See [third-party](docs/THIRD_PARTY.md) acknowledgements for details.
 - A BMA800XL menu (F1) for network, controllers, video and sound settings,
   with atari800's own menus one item away for everything else
 - Optional Ethernet or Wi-Fi with Web UI: manage the SD card from a
-  browser (upload, download, edit config files, start programs, reboot)
+  browser (upload, download, edit config files, start programs, reboot),
+  and see and change the disks, cartridge, tape and hard disk
 - The BMA800XL Updater: install a new release from its zip, with
   the web UI or by copying it to the card, keeping the files you changed and
   backing up the rest (see [docs/UPDATER.md](docs/UPDATER.md))
