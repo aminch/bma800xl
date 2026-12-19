@@ -24,7 +24,8 @@ include $(ROOT)/src/port/screen_capture.mk
 OBJS := $(addprefix $(OUT)/a8/,$(A8_SRCS:.c=.o)) \
         $(OUT)/port/platform.o $(OUT)/port/keyboard.o $(OUT)/port/gamepad.o \
         $(OUT)/port/menu.o $(OUT)/port/menu_controllers.o $(OUT)/port/modem.o \
-        $(OUT)/port/screen_capture_name.o \
+        $(OUT)/port/file_selector.o $(OUT)/port/screen_capture.o $(OUT)/port/screen_capture_name.o \
+        $(OUT)/port/webui_requests.o \
         $(OUT)/port/fujinet.o $(OUT)/gamepad_profiles.o $(OUT)/host_sim.o $(OUT)/update_stub.o \
         $(PNG_OBJS) $(ZLIB_COMMON) $(ZLIB_DEFLATE)
 
@@ -73,11 +74,11 @@ $(OUT)/port/%.o: $(ROOT)/src/port/%.c $(ROOT)/src/port/config.h $(ROOT)/src/port
 	$(CC) $(CFLAGS) -Wall -c -o $@ $<
 
 $(OUT)/port/menu.o $(OUT)/port/menu_controllers.o: $(ROOT)/src/port/menu.h
-$(OUT)/port/platform.o: CFLAGS += $(PNG_CFLAGS)
-$(OUT)/port/platform.o: $(PNG_CONF)
+$(OUT)/port/screen_capture.o: CFLAGS += $(PNG_CFLAGS)
+$(OUT)/port/screen_capture.o: $(PNG_CONF)
 WEBUI_REQUESTS := $(ROOT)/src/port/screen_capture_request.h $(ROOT)/src/port/media_request.h
-$(OUT)/port/platform.o $(OUT)/host_sim.o: $(WEBUI_REQUESTS)
-$(OUT)/port/platform.o $(OUT)/port/screen_capture_name.o $(OUT)/host_sim.o: $(CAPTURE_NAME).h
+$(OUT)/port/platform.o $(OUT)/port/screen_capture.o $(OUT)/port/webui_requests.o $(OUT)/host_sim.o: $(WEBUI_REQUESTS)
+$(OUT)/port/platform.o $(OUT)/port/screen_capture.o $(OUT)/port/screen_capture_name.o $(OUT)/host_sim.o: $(CAPTURE_NAME).h
 
 $(ZLIB_BUILD)/%.o: $(ZLIB_DIR)/%.c $(wildcard $(ZLIB_DIR)/*.h)
 	@mkdir -p $(ZLIB_BUILD)

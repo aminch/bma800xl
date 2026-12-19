@@ -39,24 +39,44 @@ int BMA_CapturePadKey(void);
 /* platform.c */
 void bma800xl_main(void);
 const char *BMA_SdRoot(void);
-/* atari800's file selector (src/patches/atari800_ui_basic_drives.diff):
-   the drive page ("[SD:]", "[USB:]", "[USB2:]", "[USB3:]"), the folder
-   above a folder, and the title. */
+/* Pushes what atari800 wrote out to the SD card. */
+void BMA_SyncFiles(void);
+double BMA_RefreshRate(void);
+int BMA_DisplayMatchesAtari(void);
+void BMA_VideoSettingsChanged(void);
+void BMA_DisplayModeChanged(void);
+
+/* file_selector.c: atari800's file selector
+   (src/patches/atari800_ui_basic_drives.diff): the drive page ("[SD:]",
+   "[USB:]", "[USB2:]", "[USB3:]"), the folder above a folder, and the
+   title. */
 const char *BMA_FileDrivesPage(void);
 int BMA_FileIsDrives(const char *dir);
 const char *BMA_FileDrive(int i);
 const char *BMA_FileDriveDir(const char *name);
 int BMA_FileParent(const char *dir, char *parent, char *name);
 const char *BMA_FileTitle(const char *dir);
-double BMA_RefreshRate(void);
-int BMA_DisplayMatchesAtari(void);
-void BMA_VideoSettingsChanged(void);
-void BMA_DisplayModeChanged(void);
+/* The USB sticks: read at start-up, then checked after each frame, which
+   ejects disks and tapes on a stick that was pulled out. */
+void BMA_ReadUsbSticks(void);
+void BMA_CheckUsbSticks(void);
+
+/* screen_capture.c: saves the screen in the SD card's screencaptures
+   folder and puts the file's name in NAME (BMA_CAPTURE_FILENAME_MAX). */
+int BMA_SaveScreenCapture(char *name);
+
+/* webui_requests.c (the web UI's side is in media_request.h and
+   screen_capture_request.h) */
 void bma_request_power(int power_off);
+/* Does what was asked for, after each frame. */
+void BMA_HandleRequests(void);
+/* While a menu is open: TRUE when the menus must close for a request. */
+int BMA_MenuRequests(void);
+int BMA_WebCaptureStart(void);
+void BMA_WebCaptureDone(int saved, const char *name);
 
 /* menu.c: returns TRUE to go on to atari800's menu. */
 int BMA_Menu(void);
-int BMA_MenuRequests(void);
 int BMA_ClockMenuChanged(void);
 
 #endif /* BMA800XL_PORT_H_ */

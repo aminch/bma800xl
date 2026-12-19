@@ -1,6 +1,6 @@
 /*
  * screen_capture_request.h - WebUI requests for the emulator's frame loop.
- * Source: BMA800XL's emulator request handling in platform.c.
+ * Source: BMA800XL's emulator request handling in webui_requests.c.
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 

@@ -18,9 +18,8 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  *
- * Sources: the web UI request handling in platform.c; the queue of media
- * requests and the copy of each drive's image follow BMC64's
- * (third_party/common/ui.c, emu_media_interrupt() and refresh_disk_names()).
+ * Done in webui_requests.c. The queue of media requests follows BMC64's
+ * emu_media_interrupt() (third_party/common/ui.c).
  */
 
 #ifndef BMA800XL_MEDIA_REQUEST_H

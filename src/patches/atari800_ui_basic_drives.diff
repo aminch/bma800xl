@@ -6,7 +6,7 @@ diff --git a/src/ui_basic.c b/src/ui_basic.c
  }
  
 +#ifdef BMA800XL
-+/* BMA800XL (src/port/platform.c): folders have a "[..]" entry, and, when
++/* BMA800XL (src/port/file_selector.c): folders have a "[..]" entry, and, when
 +   there is more than one drive, a "[Drives]" entry for a page listing them
 +   ("[SD:]", "[USB:]"...). */
 +extern const char *BMA_FileDrivesPage(void);

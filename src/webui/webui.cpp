@@ -72,7 +72,7 @@
 extern "C" int circle_get_network_status(void);
 extern "C" int circle_get_network_ip_address(char *address,
                                              unsigned int address_size);
-// Requests for the emulator's main loop (src/port/platform.c), which acts
+// Requests for the emulator's main loop (src/port/webui_requests.c), which acts
 // on them between frames: a reboot or power off (after closing the disk
 // images so their last writes reach the card), and a cold start.
 extern "C" void bma_request_power(int power_off);

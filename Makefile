@@ -37,7 +37,8 @@ include src/port/screen_capture.mk
 
 OBJS = src/main.o src/kernel.o src/logging.o src/options.o src/gamepad_profiles.o \
        src/port/platform.o src/port/keyboard.o src/port/gamepad.o src/port/menu.o \
-       src/port/menu_controllers.o src/port/fswrap.o src/port/screen_capture_name.o \
+       src/port/menu_controllers.o src/port/fswrap.o src/port/file_selector.o \
+       src/port/screen_capture.o src/port/screen_capture_name.o src/port/webui_requests.o \
        src/port/modem.o src/port/fujinet.o src/network.o src/network_time_sync.o src/modem.o \
        src/fujinet/network.o src/fujinet/protocol.o src/fujinet/tls.o \
        src/webui/webui.o src/webui/webui_http.o src/webui/webui_fs.o \
@@ -108,8 +109,8 @@ CPPFLAGS += $(VERSION_DEFINES)
 # The port's C files include atari800 headers, and src/port/config.h must be
 # found before anything else called config.h.
 src/port/%.o src/port/%.d: CFLAGS += -I src/port -I $(A8_DIR)
-src/port/platform.o src/port/platform.d: CFLAGS += $(PNG_CFLAGS)
-src/port/platform.o src/port/platform.d: $(PNG_CONF)
+src/port/screen_capture.o src/port/screen_capture.d: CFLAGS += $(PNG_CFLAGS)
+src/port/screen_capture.o src/port/screen_capture.d: $(PNG_CONF)
 # The updater draws its view on atari800's screen.
 src/update/update_host.o src/update/update_host.d: CFLAGS += -I src/port -I $(A8_DIR)
 

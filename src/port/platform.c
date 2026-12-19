@@ -19,7 +19,9 @@
  *
  * Implements the PLATFORM_* interface (see atari800's platform.h) on top of
  * the Circle kernel services in src/host.h, and runs the emulator's main
- * loop. Keyboard and joystick input are in keyboard.c.
+ * loop. Keyboard and joystick input are in keyboard.c, USB sticks and the
+ * file selector's drives in file_selector.c, saving screen captures in
+ * screen_capture.c, and requests from the web UI in webui_requests.c.
  *
  * Timing: when the display refreshes at (close to) the emulated machine's
  * frame rate, every emulated frame is shown on its own display refresh and
@@ -31,22 +33,14 @@
 
 #include "config.h"
 
-#include <dirent.h>
-#include <errno.h>
 #include <math.h>
-#include <png.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <strings.h>
-#include <sys/stat.h>
 #include <unistd.h>
 
-#include "afile.h"
 #include "akey.h"
 #include "atari.h"
-#include "cartridge.h"
-#include "cassette.h"
 #include "colours.h"
 #include "cpu.h"
 #include "input.h"
@@ -67,7 +61,6 @@
 #include "../update/update.h"
 #include "bma800xl.h"
 #include "fujinet.h"
-#include "media_request.h"
 #include "screen_capture_request.h"
 
 /* On-screen message (see below). */
@@ -488,184 +481,12 @@ void PLATFORM_DisplayScreen(void)
    file system caches what it can. Since the Pi can be switched off at any
    time, push everything out to the card once a second. Files that have not
    been written to cost almost nothing. */
-static void sync_files(void)
+void BMA_SyncFiles(void)
 {
 	int fd;
 	fflush(NULL);
 	for (fd = 3; fd < 20; fd++)
 		fsync(fd);
-}
-
-/* ---- USB sticks ------------------------------------------------------------- */
-
-static const char *sd_root(void);
-
-/* The sticks the media were loaded from, as host_usb_stick() numbers them. */
-static unsigned usb_stick[HOST_USB_STICKS];
-
-/* The file selector's names for the drives. */
-static const char *const usb_drive_name[HOST_USB_STICKS] = {"[USB:]", "[USB2:]", "[USB3:]"};
-
-static int on_usb_stick(int n, const char *path)
-{
-	const char *root = host_usb_root(n);
-	return strncasecmp(path, root, strlen(root)) == 0;
-}
-
-static void read_usb_sticks(void)
-{
-	int n;
-	for (n = 0; n < HOST_USB_STICKS; n++)
-		usb_stick[n] = host_usb_stick(n);
-}
-
-/* Disk and cassette images are read from their files while they are in;
-   when the stick they are on is pulled out or swapped, they are ejected.
-   Cartridges are loaded into memory and stay. */
-static void check_usb_sticks(void)
-{
-	int n, i;
-
-	for (n = 0; n < HOST_USB_STICKS; n++) {
-		unsigned stick = host_usb_stick(n);
-		if (stick == usb_stick[n])
-			continue;
-		if (usb_stick[n] != 0) {
-			for (i = 0; i < SIO_MAX_DRIVES; i++) {
-				if ((SIO_drive_status[i] == SIO_READ_ONLY || SIO_drive_status[i] == SIO_READ_WRITE)
-				    && on_usb_stick(n, SIO_filename[i])) {
-					Log_print("USB stick %s removed: D%d: ejected", host_usb_root(n), i + 1);
-					SIO_Dismount(i + 1);
-				}
-			}
-			if (CASSETTE_status != CASSETTE_STATUS_NONE && on_usb_stick(n, CASSETTE_filename)) {
-				Log_print("USB stick %s removed: cassette ejected", host_usb_root(n));
-				CASSETTE_Remove();
-			}
-		}
-		usb_stick[n] = stick;
-	}
-}
-
-/* ---- File selector ---------------------------------------------------------- */
-
-/* atari800's file selector (src/patches/atari800_ui_basic_drives.diff):
-   folders have a "[..]" entry and, while a stick is plugged in, a
-   "[Drives]" entry for a page listing the drives, which is also the page
-   above a drive's root. */
-
-/* The drive page's directory name, which no file system path can be. */
-#define DRIVES_PAGE "<drives>"
-
-/* The same directory, ignoring case and trailing slashes. */
-static int same_dir(const char *a, const char *b)
-{
-	size_t la = strlen(a), lb = strlen(b);
-	while (la > 1 && a[la - 1] == '/')
-		la--;
-	while (lb > 1 && b[lb - 1] == '/')
-		lb--;
-	return la == lb && strncasecmp(a, b, la) == 0;
-}
-
-/* The drive page's entry for DIR when it is a drive's root, or NULL. */
-static const char *root_drive(const char *dir)
-{
-	char cwd[FILENAME_MAX];
-	int n;
-
-	if (same_dir(dir, sd_root()) || same_dir(dir, "/") || same_dir(dir, "SD:/")
-	    || (getcwd(cwd, sizeof(cwd)) != NULL && same_dir(dir, cwd)))
-		return "[SD:]";
-	for (n = 0; n < HOST_USB_STICKS; n++)
-		if (same_dir(dir, host_usb_root(n)))
-			return usb_drive_name[n];
-	return NULL;
-}
-
-static int any_usb_stick(void)
-{
-	int n;
-	for (n = 0; n < HOST_USB_STICKS; n++)
-		if (host_usb_stick(n) != 0)
-			return TRUE;
-	return FALSE;
-}
-
-const char *BMA_FileDrivesPage(void)
-{
-	return DRIVES_PAGE;
-}
-
-int BMA_FileIsDrives(const char *dir)
-{
-	return strcmp(dir, DRIVES_PAGE) == 0;
-}
-
-/* [SD:], then the sticks plugged in. */
-const char *BMA_FileDrive(int i)
-{
-	int n;
-
-	if (i == 0)
-		return "[SD:]";
-	for (n = 0; n < HOST_USB_STICKS; n++)
-		if (host_usb_stick(n) != 0 && --i == 0)
-			return usb_drive_name[n];
-	return NULL;
-}
-
-const char *BMA_FileDriveDir(const char *name)
-{
-	int n;
-
-	if (strcmp(name, "[SD:]") == 0)
-		return sd_root();
-	for (n = 0; n < HOST_USB_STICKS; n++)
-		if (strcmp(name, usb_drive_name[n]) == 0)
-			return host_usb_root(n);
-	return NULL;
-}
-
-/* The folder above DIR in PARENT, and DIR's name in it in NAME (both
-   FILENAME_MAX). A drive's root has the drive page above it while a stick
-   is plugged in. Returns FALSE if there is nothing above. */
-int BMA_FileParent(const char *dir, char *parent, char *name)
-{
-	const char *drive;
-	size_t len;
-
-	if (BMA_FileIsDrives(dir))
-		return FALSE;
-	drive = root_drive(dir);
-	if (drive != NULL) {
-		if (!any_usb_stick())
-			return FALSE;
-		/* "[USB:]" without its brackets */
-		len = strlen(drive) - 2;
-		memcpy(name, drive + 1, len);
-		name[len] = '\0';
-		strcpy(parent, DRIVES_PAGE);
-		return TRUE;
-	}
-	Util_splitpath(dir, parent, name);
-	return parent[0] != '\0';
-}
-
-/* The title: the folder with its drive ("SD:/games"), or "Drives". */
-const char *BMA_FileTitle(const char *dir)
-{
-	static char title[FILENAME_MAX];
-
-	if (BMA_FileIsDrives(dir))
-		return "Drives";
-	if (root_drive(dir) != NULL && strcmp(root_drive(dir), "[SD:]") == 0)
-		return "SD:/";
-	if (dir[0] == '/' && strcmp(sd_root(), "/") == 0) {
-		snprintf(title, sizeof(title), "SD:%s", dir);
-		return title;
-	}
-	return dir;
 }
 
 /* ---- Configuration ---------------------------------------------------------- */
@@ -695,322 +516,6 @@ int PLATFORM_Configure(char *option, char *parameters)
 void PLATFORM_ConfigSave(FILE *fp)
 {
 	fprintf(fp, "FUJINET_N1=%d\n", FujiNet_enabled);
-}
-
-/* ---- Requests from the web UI ----------------------------------------------- */
-
-/* The web UI's server runs as a Circle task, which only runs when the
-   emulator yields, so these are only ever set between emulation steps. They
-   are acted on after the current frame, or, while a menu is open, by
-   BMA_MenuRequests(). */
-static volatile int request_power = -1;   /* 0 reboot, 1 power off */
-static volatile int request_coldstart = FALSE;
-static volatile int request_autostart = FALSE;
-static char autostart_path[FILENAME_MAX];
-
-enum {
-	CAPTURE_IDLE, CAPTURE_QUEUED, CAPTURE_SAVING, CAPTURE_SAVED,
-	CAPTURE_FAILED, CAPTURE_ABANDONED
-};
-static int web_capture_state;
-static char web_capture_name[BMA_CAPTURE_FILENAME_MAX];
-
-static int change_capture_state(int from, int to)
-{
-	return __atomic_compare_exchange_n(&web_capture_state, &from, to, FALSE,
-	                                   __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE);
-}
-
-int bma_request_screen_capture(void)
-{
-	return change_capture_state(CAPTURE_IDLE, CAPTURE_QUEUED);
-}
-
-enum bma_capture_result bma_screen_capture_result(char name[BMA_CAPTURE_FILENAME_MAX], int timeout)
-{
-	for (;;) {
-		int state = __atomic_load_n(&web_capture_state, __ATOMIC_ACQUIRE);
-		if (state == CAPTURE_SAVED || state == CAPTURE_FAILED) {
-			if (state == CAPTURE_SAVED)
-				strcpy(name, web_capture_name);
-			__atomic_store_n(&web_capture_state, CAPTURE_IDLE, __ATOMIC_RELEASE);
-			return state == CAPTURE_SAVED ? BMA_CAPTURE_SAVED : BMA_CAPTURE_FAILED;
-		}
-		if (!timeout)
-			return BMA_CAPTURE_PENDING;
-		if (state == CAPTURE_IDLE || state == CAPTURE_ABANDONED ||
-		    (state == CAPTURE_QUEUED && change_capture_state(state, CAPTURE_IDLE)) ||
-		    (state == CAPTURE_SAVING && change_capture_state(state, CAPTURE_ABANDONED)))
-			return BMA_CAPTURE_TIMED_OUT;
-	}
-}
-
-void bma_request_power(int power_off)
-{
-	request_power = power_off ? 1 : 0;
-}
-
-void bma_request_coldstart(void)
-{
-	request_coldstart = TRUE;
-}
-
-/* Name kept from BMC64, whose web UI code calls it. */
-void emu_autostart_interrupt(const char *path)
-{
-	Util_strlcpy(autostart_path, path, sizeof(autostart_path));
-	request_autostart = TRUE;
-}
-
-/* ---- Media requests from the web UI (media_request.h) ---------------------- */
-
-#if SIO_MAX_DRIVES != BMA_MEDIA_DRIVES
-#error "BMA_MEDIA_DRIVES must match atari800's SIO_MAX_DRIVES"
-#endif
-
-enum { MEDIA_DISK_INSERT, MEDIA_DISK_EJECT, MEDIA_CART_EJECT, MEDIA_TAPE_INSERT, MEDIA_TAPE_EJECT };
-
-struct media_request {
-	int what;
-	int drive;
-	char path[BMA_MEDIA_PATH_MAX];
-};
-
-/* A ring with one writer, the web UI's server (its tasks run one at a time
-   on core 0), and one reader, the emulator. The counters only go up. */
-static struct media_request media_queue[BMA_MEDIA_QUEUE];
-static unsigned media_queued;
-static unsigned media_done;
-
-/* What bma_media_get() reports: brought up to date by the emulator when
-   the web UI asks, copied out under media_lock by the web UI. Tickets count
-   the refreshes asked for and done; they only go up. */
-static struct bma_media media_shown;
-static int media_lock;
-static unsigned media_wanted;
-static unsigned media_filled;
-
-static int queue_media(int what, int drive, const char *path)
-{
-	unsigned queued = __atomic_load_n(&media_queued, __ATOMIC_RELAXED);
-	struct media_request *request;
-
-	if (queued - __atomic_load_n(&media_done, __ATOMIC_ACQUIRE) >= BMA_MEDIA_QUEUE)
-		return FALSE;
-	request = &media_queue[queued % BMA_MEDIA_QUEUE];
-	request->what = what;
-	request->drive = drive;
-	Util_strlcpy(request->path, path != NULL ? path : "", sizeof(request->path));
-	__atomic_store_n(&media_queued, queued + 1, __ATOMIC_RELEASE);
-	return TRUE;
-}
-
-int bma_request_disk_insert(int drive, const char *path)
-{
-	return drive >= 1 && drive <= BMA_MEDIA_DRIVES && queue_media(MEDIA_DISK_INSERT, drive, path);
-}
-
-int bma_request_disk_eject(int drive)
-{
-	return drive >= 1 && drive <= BMA_MEDIA_DRIVES && queue_media(MEDIA_DISK_EJECT, drive, NULL);
-}
-
-int bma_request_cart_eject(void)
-{
-	return queue_media(MEDIA_CART_EJECT, 0, NULL);
-}
-
-int bma_request_tape_insert(const char *path)
-{
-	return queue_media(MEDIA_TAPE_INSERT, 0, path);
-}
-
-int bma_request_tape_eject(void)
-{
-	return queue_media(MEDIA_TAPE_EJECT, 0, NULL);
-}
-
-static void lock_media(void)
-{
-	while (__atomic_exchange_n(&media_lock, 1, __ATOMIC_ACQUIRE))
-		;
-}
-
-static void unlock_media(void)
-{
-	__atomic_store_n(&media_lock, 0, __ATOMIC_RELEASE);
-}
-
-unsigned bma_request_media(void)
-{
-	return __atomic_add_fetch(&media_wanted, 1, __ATOMIC_ACQ_REL);
-}
-
-/* Copies each path only as far as it goes. */
-int bma_media_get(unsigned ticket, struct bma_media *media)
-{
-	int filled = (int) (__atomic_load_n(&media_filled, __ATOMIC_ACQUIRE) - ticket) >= 0;
-	int i;
-
-	lock_media();
-	for (i = 0; i < BMA_MEDIA_DRIVES; i++) {
-		media->drive_state[i] = media_shown.drive_state[i];
-		Util_strlcpy(media->drive[i], media_shown.drive[i], sizeof(media->drive[i]));
-	}
-	media->cart_type = media_shown.cart_type;
-	Util_strlcpy(media->cart_description, media_shown.cart_description, sizeof(media->cart_description));
-	Util_strlcpy(media->cart, media_shown.cart, sizeof(media->cart));
-	Util_strlcpy(media->cassette, media_shown.cassette, sizeof(media->cassette));
-	unlock_media();
-	return filled;
-}
-
-static int disk_in(int i)
-{
-	return SIO_drive_status[i] == SIO_READ_ONLY || SIO_drive_status[i] == SIO_READ_WRITE;
-}
-
-/* Brings media_shown up to date. Only the emulator writes it, so it is
-   compared without the lock, and the lock is only taken to change a field
-   that differs. */
-static void update_media(void)
-{
-	int type = CARTRIDGE_main.type;
-	const char *path;
-	int i;
-
-	for (i = 0; i < BMA_MEDIA_DRIVES; i++) {
-		int state = SIO_drive_status[i] == SIO_OFF ? BMA_DRIVE_OFF
-		          : disk_in(i) ? BMA_DRIVE_INSERTED : BMA_DRIVE_EMPTY;
-		path = disk_in(i) ? SIO_filename[i] : "";
-		if (state != media_shown.drive_state[i] || strcmp(path, media_shown.drive[i]) != 0) {
-			lock_media();
-			media_shown.drive_state[i] = state;
-			Util_strlcpy(media_shown.drive[i], path, sizeof(media_shown.drive[i]));
-			unlock_media();
-		}
-	}
-
-	if (type <= CARTRIDGE_NONE || type >= CARTRIDGE_TYPE_COUNT)
-		type = CARTRIDGE_NONE;
-	path = type != CARTRIDGE_NONE ? CARTRIDGE_main.filename : "";
-	if (type != media_shown.cart_type || strcmp(path, media_shown.cart) != 0) {
-		lock_media();
-		media_shown.cart_type = type;
-		Util_strlcpy(media_shown.cart_description,
-		             type != CARTRIDGE_NONE && CARTRIDGES[type].description != NULL
-		             ? CARTRIDGES[type].description : "",
-		             sizeof(media_shown.cart_description));
-		Util_strlcpy(media_shown.cart, path, sizeof(media_shown.cart));
-		unlock_media();
-	}
-
-	path = CASSETTE_status != CASSETTE_STATUS_NONE ? CASSETTE_filename : "";
-	if (strcmp(path, media_shown.cassette) != 0) {
-		lock_media();
-		Util_strlcpy(media_shown.cassette, path, sizeof(media_shown.cassette));
-		unlock_media();
-	}
-}
-
-static void do_media_request(const struct media_request *request)
-{
-	int drive = request->drive;
-
-	switch (request->what) {
-	case MEDIA_DISK_INSERT:
-		if (SIO_Mount(drive, request->path, FALSE))
-			Log_print("Web UI: D%d: %s", drive, request->path);
-		else
-			Log_print("Web UI: D%d: cannot insert %s", drive, request->path);
-		break;
-	case MEDIA_DISK_EJECT:
-		if (disk_in(drive - 1)) {
-			Log_print("Web UI: D%d: ejected %s", drive, SIO_filename[drive - 1]);
-			SIO_Dismount(drive);
-		}
-		break;
-	case MEDIA_CART_EJECT:
-		if (CARTRIDGE_main.type != CARTRIDGE_NONE) {
-			Log_print("Web UI: cartridge %s removed", CARTRIDGE_main.filename);
-			CARTRIDGE_RemoveAutoReboot();
-		}
-		break;
-	case MEDIA_TAPE_INSERT:
-		if (CASSETTE_Insert(request->path))
-			Log_print("Web UI: cassette %s", request->path);
-		else
-			Log_print("Web UI: cannot insert cassette %s", request->path);
-		break;
-	case MEDIA_TAPE_EJECT:
-		if (CASSETTE_status != CASSETTE_STATUS_NONE) {
-			Log_print("Web UI: cassette %s ejected", CASSETTE_filename);
-			CASSETTE_Remove();
-		}
-		break;
-	}
-}
-
-/* Does the waiting requests, in order, then brings the record up to date
-   if the web UI has asked since the last time. */
-static void handle_media(void)
-{
-	unsigned done = media_done;
-	unsigned wanted;
-
-	while (done != __atomic_load_n(&media_queued, __ATOMIC_ACQUIRE)) {
-		do_media_request(&media_queue[done % BMA_MEDIA_QUEUE]);
-		__atomic_store_n(&media_done, ++done, __ATOMIC_RELEASE);
-	}
-	wanted = __atomic_load_n(&media_wanted, __ATOMIC_ACQUIRE);
-	if (wanted != media_filled) {
-		update_media();
-		__atomic_store_n(&media_filled, wanted, __ATOMIC_RELEASE);
-	}
-}
-
-static void handle_power_request(void)
-{
-	if (request_power >= 0) {
-		int power_off = request_power;
-		request_power = -1;
-		Log_print(power_off ? "Shutting down" : "Rebooting");
-		/* Shuts atari800 down, which closes the disk images. */
-		Atari800_Exit(FALSE);
-		sync_files();
-		if (power_off)
-			host_power_off();
-		else
-			host_reboot();
-	}
-}
-
-static void handle_requests(void)
-{
-	handle_media();
-	if (request_autostart) {
-		request_autostart = FALSE;
-		Log_print("Web UI: starting %s", autostart_path);
-		if (AFILE_OpenFile(autostart_path, TRUE, 1, FALSE) == AFILE_ERROR)
-			Log_print("Cannot start %s", autostart_path);
-	}
-	if (request_coldstart) {
-		request_coldstart = FALSE;
-		Log_print("Web UI: cold start");
-		Atari800_Coldstart();
-	}
-	handle_power_request();
-}
-
-/* The main loop doesn't run while a menu is open. Reboot, power off and
-   media requests happen at once; for anything else this returns TRUE, and
-   the menus are closed (see PLATFORM_Keyboard) so the main loop can do it. */
-int BMA_MenuRequests(void)
-{
-	handle_media();
-	handle_power_request();
-	return request_coldstart || request_autostart ||
-	       __atomic_load_n(&web_capture_state, __ATOMIC_ACQUIRE) == CAPTURE_QUEUED;
 }
 
 /* ---- On-screen message ------------------------------------------------------ */
@@ -1187,125 +692,6 @@ static const char *sd_root(void)
 	return host_option("root", "/");
 }
 
-static const char *screen_capture_source(void)
-{
-	if (CARTRIDGE_main.type > CARTRIDGE_NONE)
-		return CARTRIDGE_main.filename;
-	if (SIO_drive_status[0] == SIO_READ_ONLY || SIO_drive_status[0] == SIO_READ_WRITE)
-		return SIO_filename[0];
-	return NULL;
-}
-
-static unsigned next_screen_capture_number(const char *path)
-{
-	DIR *dir = opendir(path);
-	struct dirent *entry;
-	unsigned highest = 0;
-	int read_error, close_error;
-
-	if (dir == NULL) {
-		Log_print("Cannot open screen capture folder %s: %s", path, strerror(errno));
-		return 0;
-	}
-	for (;;) {
-		errno = 0;
-		entry = readdir(dir);
-		if (entry == NULL)
-			break;
-		unsigned number = BMA_ScreenCaptureNumber(entry->d_name);
-		if (number > highest)
-			highest = number;
-	}
-	read_error = errno;
-	close_error = closedir(dir);
-	if (read_error != 0)
-		Log_print("Cannot read screen capture folder %s: %s", path, strerror(read_error));
-	else if (close_error != 0)
-		Log_print("Cannot close screen capture folder %s: %s", path, strerror(errno));
-	return read_error == 0 && close_error == 0 ? highest + 1 : 0;
-}
-
-/* Screen indices and palette: atari800's screen.h and colours.h.
-   Indexed PNG output: libpng's simplified write API (png.h). */
-static int save_screen_capture(char name[BMA_CAPTURE_FILENAME_MAX])
-{
-	static unsigned next_number;
-	const char *root = sd_root();
-	char label[BMA_CAPTURE_LABEL_MAX];
-	char dir[FILENAME_MAX], path[FILENAME_MAX];
-	png_image image = {0};
-	png_byte palette[256 * 3];
-	const UBYTE *pixels;
-	FILE *file;
-	int i, n, written, closed;
-
-	BMA_ScreenCaptureLabel(screen_capture_source(), label);
-	n = snprintf(dir, sizeof(dir), "%s%sscreencaptures", root,
-	             *root && root[strlen(root) - 1] == '/' ? "" : "/");
-	if (n < 0 || n >= (int) sizeof(dir)) {
-		Log_print("Screen capture folder path is too long");
-		return FALSE;
-	}
-	if (mkdir(dir, 0777) != 0 && errno != EEXIST) {
-		Log_print("Cannot create screen capture folder %s: %s", dir, strerror(errno));
-		return FALSE;
-	}
-	if (next_number == 0) {
-		next_number = next_screen_capture_number(dir);
-		if (next_number == 0)
-			return FALSE;
-	}
-	for (;;) {
-		if (next_number > BMA_CAPTURE_NUMBER_MAX) {
-			Log_print("Screen capture numbering exhausted in %s", dir);
-			return FALSE;
-		}
-		snprintf(name, BMA_CAPTURE_FILENAME_MAX, "%0*u-%s.png",
-		         BMA_CAPTURE_NUMBER_WIDTH, next_number, label);
-		n = snprintf(path, sizeof(path), "%s/%s", dir, name);
-		if (n < 0 || n >= (int) sizeof(path)) {
-			Log_print("No usable screen capture filename in %s", dir);
-			return FALSE;
-		}
-		/* Circle's SD file adapter does not implement fdopen's F_GETFL. */
-		file = fopen(path, "wbx");
-		if (file != NULL)
-			break;
-		if (errno != EEXIST) {
-			Log_print("Cannot create screen capture %s: %s", path, strerror(errno));
-			return FALSE;
-		}
-		++next_number;
-	}
-	pixels = (const UBYTE *) Screen_atari +
-	         Screen_visible_y1 * Screen_WIDTH + Screen_visible_x1;
-	for (i = 0; i < 256; ++i) {
-		palette[3 * i] = Colours_GetR(i);
-		palette[3 * i + 1] = Colours_GetG(i);
-		palette[3 * i + 2] = Colours_GetB(i);
-	}
-	image.version = PNG_IMAGE_VERSION;
-	image.width = Screen_visible_x2 - Screen_visible_x1;
-	image.height = Screen_visible_y2 - Screen_visible_y1;
-	image.format = PNG_FORMAT_RGB_COLORMAP;
-	image.colormap_entries = 256;
-	image.flags = PNG_IMAGE_FLAG_FAST;
-	written = png_image_write_to_stdio(&image, file, 0, pixels, Screen_WIDTH, palette);
-	if (!written)
-		Log_print("Cannot write screen capture %s: %s", path, image.message);
-	closed = fclose(file);
-	if (closed != 0)
-		Log_print("Cannot close screen capture %s: %s", path, strerror(errno));
-	if (written && closed == 0) {
-		++next_number;
-		Log_print("Screen capture saved: %s", path);
-		return TRUE;
-	}
-	if (unlink(path) != 0)
-		Log_print("Cannot remove incomplete screen capture %s: %s", path, strerror(errno));
-	return FALSE;
-}
-
 /* ---- For the BMA800XL menu ---------------------------------------------------- */
 
 const char *BMA_SdRoot(void)
@@ -1446,7 +832,7 @@ void bma800xl_main(void)
 
 	atexit(bma_on_exit);
 
-	read_usb_sticks();
+	BMA_ReadUsbSticks();
 	if (!Atari800_Initialise(&argc, argv)) {
 		host_log("atari800 failed to start; see the serial log");
 		for (;;)
@@ -1515,22 +901,18 @@ void bma800xl_main(void)
 		BMA_ReadMouse();
 		Atari800_Frame();
 		if (Atari800_display_screen) {
-			int web_capture = change_capture_state(CAPTURE_QUEUED, CAPTURE_SAVING);
+			int web_capture = BMA_WebCaptureStart();
 			if (capture_pending || web_capture) {
 				char name[BMA_CAPTURE_FILENAME_MAX];
-				int saved = save_screen_capture(name);
+				int saved = BMA_SaveScreenCapture(name);
 				if (saved)
 					snprintf(capture_message, sizeof(capture_message), "Saved: %s", name);
 				else
 					strcpy(capture_message, "Screen capture failed");
 				capture_message_until = host_time() + 2.0;
 				capture_pending = FALSE;
-				if (web_capture) {
-					if (saved)
-						strcpy(web_capture_name, name);
-					if (!change_capture_state(CAPTURE_SAVING, saved ? CAPTURE_SAVED : CAPTURE_FAILED))
-						__atomic_store_n(&web_capture_state, CAPTURE_IDLE, __ATOMIC_RELEASE);
-				}
+				if (web_capture)
+					BMA_WebCaptureDone(saved, name);
 			}
 			PLATFORM_DisplayScreen();
 		} else
@@ -1538,10 +920,10 @@ void bma800xl_main(void)
 
 		if (++frames_since_sync >= 50) {
 			frames_since_sync = 0;
-			sync_files();
+			BMA_SyncFiles();
 			show_network_address();
 		}
-		handle_requests();
-		check_usb_sticks();
+		BMA_HandleRequests();
+		BMA_CheckUsbSticks();
 	}
 }

@@ -52,7 +52,7 @@
 #include "../../src/host.h"
 #include "../../src/gamepad_profiles.h"
 
-/* From src/port/platform.c, called by the web UI on the Pi. */
+/* From src/port/webui_requests.c, called by the web UI on the Pi. */
 #include "../../src/port/media_request.h"
 #include "../../src/port/screen_capture_request.h"
 void bma_request_power(int power_off);

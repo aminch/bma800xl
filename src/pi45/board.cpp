@@ -42,7 +42,7 @@
 #include <circle/memio.h>
 #include <circle/timer.h>
 
-// From src/port/platform.c: the emulator's Reboot / Shut Down request.
+// From src/port/webui_requests.c: the emulator's Reboot / Shut Down request.
 extern "C" void bma_request_power(int power_off);
 
 static const char FromBoard[] = "board";
