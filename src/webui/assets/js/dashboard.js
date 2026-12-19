@@ -19,11 +19,12 @@
 //
 // Modified for BMA800XL from BMC64's src/webui/assets/js/dashboard.js:
 // BMA800XL's name and version, without profiles; a storage bar for each
-// USB stick.
+// USB stick; the Media card (from BMC64's Drives card): the Atari's drives
+// D1: to D8:, cartridge and cassette.
 //
 // Dashboard view and the Pi/system controls: status polling, hardware and
-// storage meters, and the reboot / shut down / hard reset / disable-web-UI
-// actions.
+// storage meters, what is in the Atari, and the reboot / shut down / hard
+// reset / disable-web-UI actions.
 //
 
 import { $, fmtUptime, fmtKB } from "./util.js";
@@ -132,6 +133,7 @@ async function pollStatus() {
     $("i-ver").textContent = s.version
       ? "BMA800XL " + s.version + (s.git ? " (" + s.git + ")" : "") : "—";
     $("i-uptime").textContent = fmtUptime(s.uptime_secs);
+    renderMedia(s);
 
     if (rebooting) {
       rebooting = false;
@@ -158,6 +160,130 @@ async function pollStatus() {
 
 export function startStatusPolling() {
   pollStatus();
+}
+
+// Poll again shortly, to show the result of a queued request.
+export function pollStatusSoon() {
+  scheduleStatus(800);
+}
+
+// ---- media ----
+
+// D5: to D8: are listed when one is switched on, or after "Show".
+let showAllDrives = false;
+
+// The image's name, and where it is ("SD:/games/archon.atr") for its title.
+function imageName(image) {
+  return image && image.path ? image.path.split("/").pop() : "";
+}
+function imageWhere(image) {
+  return (image.vol ? image.vol + ":" : "") + image.path;
+}
+
+// One row: label, image name (or `none`) and a button, or an empty cell.
+// `button` is {text, title, ask, run, done}; "ask" is a question to
+// confirm first.
+function mediaRow(box, label, image, none, button, off) {
+  const unit = document.createElement("span");
+  unit.className = "unit" + (off ? " off" : "");
+  unit.textContent = label;
+  const img = document.createElement("span");
+  const name = imageName(image);
+  img.className = "img" + (name ? "" : off ? " off" : " empty");
+  img.textContent = name || none;
+  if (name) img.title = imageWhere(image);
+  box.append(unit, img);
+  if (button) {
+    const b = document.createElement("button");
+    b.className = "btn";
+    b.textContent = button.text;
+    b.title = button.title;
+    b.addEventListener("click", () => {
+      if (button.ask && !confirm(button.ask)) return;
+      mediaRequest(b, button.run, button.done);
+    });
+    box.appendChild(b);
+  } else {
+    box.appendChild(document.createElement("span"));
+  }
+}
+
+function mediaMsg(text, err) {
+  $("media-msg").className = "msg" + (err ? " err" : "");
+  $("media-msg").textContent = text;
+}
+
+// Sends one request; the next status shows its result.
+async function mediaRequest(button, run, done) {
+  button.disabled = true;
+  try {
+    await run();
+    mediaMsg(done);
+  } catch (e) {
+    mediaMsg(e.message, true);
+    button.disabled = false;
+    return;
+  }
+  pollStatusSoon();
+}
+
+// A drive: Eject with a disk in, Off when empty, nothing when off.
+function driveRow(box, d) {
+  const label = "D" + d.unit + ":";
+  const name = imageName(d);
+  if (d.state === "inserted") {
+    mediaRow(box, label, d, "", {
+      text: "Eject", title: "Eject " + name + " from " + label,
+      run: () => api.detachDisk(d.unit), done: "Ejected " + name + " from " + label,
+    });
+  } else if (d.state === "empty") {
+    mediaRow(box, label, null, "empty", {
+      text: "Off", title: "Switch " + label + " off, as if unplugged",
+      run: () => api.driveOff(d.unit), done: "Switched " + label + " off.",
+    });
+  } else {
+    mediaRow(box, label, null, "off", null, true);
+  }
+}
+
+// Drives D1: to D8:, the cartridge and the cassette, from "drives", "cart"
+// and "cassette" in /api/status (left out by devices too old to have
+// them, which hides the card). D5: to D8: are one "Show" row while all
+// are off.
+function renderMedia(s) {
+  const card = $("media-card");
+  card.hidden = !Array.isArray(s.drives);
+  if (card.hidden) return;
+  const box = $("media-list");
+  box.textContent = "";
+
+  const upper = s.drives.slice(4);
+  for (const d of s.drives.slice(0, 4)) driveRow(box, d);
+  if (showAllDrives || upper.some((d) => d.state !== "off")) {
+    for (const d of upper) driveRow(box, d);
+  } else {
+    mediaRow(box, "D5–8:", null, "off", null, true);
+    const show = document.createElement("button");
+    show.className = "more";
+    show.textContent = "Show ▾";
+    show.addEventListener("click", () => { showAllDrives = true; renderMedia(s); });
+    box.lastChild.replaceWith(show);
+  }
+
+  const cart = s.cart || {};
+  const cartName = imageName(cart);
+  mediaRow(box, "Cart", cart.type ? cart : null, "none", cart.type && {
+    text: "Eject", title: "Remove " + cartName + " (" + cart.name + ")",
+    ask: "Remove " + cartName + "?\n\nThe Atari restarts.",
+    run: () => api.detachCart(), done: "Removed " + cartName + ".",
+  });
+
+  const tape = s.cassette || {};
+  const tapeName = imageName(tape);
+  mediaRow(box, "C:", tape, "none", tapeName && {
+    text: "Eject", title: "Eject " + tapeName,
+    run: () => api.detachTape(), done: "Ejected " + tapeName + ".",
+  });
 }
 
 // A storage bar for the SD card and each USB stick plugged in.

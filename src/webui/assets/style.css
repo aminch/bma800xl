@@ -269,7 +269,9 @@ a:hover { text-decoration: underline; }
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  /* At most two columns (2x2 on a wide window), one when narrower than
+     two 280px cards. */
+  grid-template-columns: repeat(auto-fit, minmax(max(280px, calc((100% - 18px) / 2)), 1fr));
   gap: 18px;
 }
 
@@ -390,6 +392,20 @@ a:hover { text-decoration: underline; }
 
 .msg { color: var(--muted); min-height: 1.3em; margin: 12px 0 0; font-size: 13px; }
 .msg.err { color: var(--red); }
+
+/* ---------- media ---------- */
+
+/* One row each: unit, image name (or empty / off) and a button. */
+.drives { display: grid; grid-template-columns: auto 1fr auto; gap: 7px 14px; align-items: center; }
+.drives .unit { color: var(--muted); font-family: var(--mono); }
+.drives .img { min-width: 0; word-break: break-word; }
+.drives .img.empty { color: var(--dim); }
+.drives .unit.off, .drives .img.off { color: var(--dim); opacity: 0.6; }
+.drives .btn { padding: 3px 10px; font-size: 12.5px; }
+.drives .more { padding: 0; background: none; border: none; color: var(--gold); font: inherit; cursor: pointer; text-align: left; }
+.drives .more:hover { text-decoration: underline; }
+#media-card .fb-note { margin: 12px 0 0; }
+#media-msg:empty { display: none; }
 
 /* ---------- files ---------- */
 
