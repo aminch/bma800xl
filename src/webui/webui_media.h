@@ -39,8 +39,8 @@ void WebUiMediaDriveAttach(CSocket *socket, const char *query);
 void WebUiMediaDriveDetach(CSocket *socket, const char *query);
 // POST /api/drive/off?unit=1..8
 void WebUiMediaDriveOff(CSocket *socket, const char *query);
-// POST /api/cart/detach
-void WebUiMediaCartDetach(CSocket *socket);
+// POST /api/cart/detach[?save=1]
+void WebUiMediaCartDetach(CSocket *socket, const char *query);
 // POST /api/tape/attach?vol=SD&path=/dir/file.cas
 void WebUiMediaTapeAttach(CSocket *socket, const char *query);
 // POST /api/tape/detach

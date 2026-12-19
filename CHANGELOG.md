@@ -13,7 +13,9 @@
 - Add a **Media** card to the Web UI's dashboard, showing drives, the cartridge slot, the cassette recorder and the hard disk.
 - Update action menu in Web UI to allow attaching of disks, carts, hard drives, cassettes without restarting.
 - Add optional **Save and restart** after attaching a cart, to retain it after a reboot.
+- Add optional **Remove and save** when removing a cart, to keep it out after a reboot.
 - Web API: media and hard disk endpoints, and `drives`, `cart`, `cassette` and `hard_disk` in `/api/status` (see [API.md](docs/API.md)).
+- All Web UI pop-ups now share one look.
 
 ## 1.8.0
 

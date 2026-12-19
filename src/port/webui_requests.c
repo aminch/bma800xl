@@ -190,9 +190,10 @@ int bma_request_disk_off(int drive)
 	return drive >= 1 && drive <= BMA_MEDIA_DRIVES && queue_media(MEDIA_DISK_OFF, drive, NULL);
 }
 
-int bma_request_cart_eject(void)
+/* SAVE is passed in the request's drive field. */
+int bma_request_cart_eject(int save)
 {
-	return queue_media(MEDIA_CART_EJECT, 0, NULL);
+	return queue_media(MEDIA_CART_EJECT, save != 0, NULL);
 }
 
 int bma_request_tape_insert(const char *path)
@@ -416,6 +417,8 @@ static void do_media_request(const struct media_request *request)
 		if (CARTRIDGE_main.type != CARTRIDGE_NONE) {
 			Log_print("Web UI: cartridge %s removed", CARTRIDGE_main.filename);
 			CARTRIDGE_RemoveAutoReboot();
+			if (drive && !CFG_WriteConfig())
+				Log_print("Web UI: cannot save atari800.cfg");
 		}
 		break;
 	case MEDIA_TAPE_INSERT:

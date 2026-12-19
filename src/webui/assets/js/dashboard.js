@@ -30,6 +30,7 @@
 import { $, fmtUptime, fmtKB } from "./util.js";
 import * as api from "./api.js";
 import { machineDisplayName, setMachine } from "./machine.js";
+import { popup, popupConfirm } from "./popup-dialog.js";
 
 // ---- status polling (polite: back off on failure, pause when hidden) ----
 
@@ -182,8 +183,9 @@ function imageWhere(image) {
 
 // One row: label, image name (or `none`) with any `tags` ({text, cls})
 // after it, and a button, or an empty cell. `button` is {text, title, ask,
-// run, done, after}; "ask" is a question to confirm first, "after" runs
-// once the request is sent.
+// run, done, after}: "ask" asks first and resolves with the choice, passed
+// to "run" and "done" (null cancels); "after" runs once the request is
+// sent.
 function mediaRow(box, label, image, none, button, off, tags = []) {
   const unit = document.createElement("span");
   unit.className = "unit";
@@ -205,9 +207,11 @@ function mediaRow(box, label, image, none, button, off, tags = []) {
     b.className = "btn";
     b.textContent = button.text;
     b.title = button.title;
-    b.addEventListener("click", () => {
-      if (button.ask && !confirm(button.ask)) return;
-      mediaRequest(b, button.run, button.done, button.after);
+    b.addEventListener("click", async () => {
+      const choice = button.ask ? await button.ask() : undefined;
+      if (choice === null) return;
+      const done = typeof button.done === "function" ? button.done(choice) : button.done;
+      mediaRequest(b, () => button.run(choice), done, button.after);
     });
     box.appendChild(b);
   } else {
@@ -238,10 +242,15 @@ async function mediaRequest(button, run, done, after) {
 // The hard disk interface's name, as in BMA800XL's menu.
 export const HARD_DISK_NAMES = { mio: "ICD MIO", bb: "CSS Black Box" };
 
-// A hard disk change is used after a reboot: offers to reboot now. TRUE if
-// rebooting.
+// A hard disk change is used after a reboot: offers to reboot now or
+// later. TRUE if rebooting.
 export async function askReboot(what) {
-  if (!confirm(what + "\n\nThe change takes effect after a reboot. Reboot BMA800XL now?")) return false;
+  const { value } = await popup({
+    title: "Reboot BMA800XL now?",
+    text: what + " The change takes effect after a reboot.",
+    buttons: [{ label: "Later" }, { label: "Reboot now", value: "reboot", primary: true }],
+  });
+  if (value !== "reboot") return false;
   await rebootNow();
   return true;
 }
@@ -311,8 +320,18 @@ function renderMedia(s) {
   const cartName = imageName(cart);
   mediaRow(box, "Cart", cart.type ? cart : null, "none", cart.type && {
     text: "Eject", title: "Remove " + cartName + " (" + cart.name + ")",
-    ask: "Remove " + cartName + "?\n\nThe Atari restarts.",
-    run: () => api.detachCart(), done: "Removed " + cartName + ".",
+    // As starting one: remove, or remove and save (kept out after a reboot).
+    ask: async () => (await popup({
+      title: "Remove " + cartName + "?",
+      text: "The Atari restarts without it. Remove and save also keeps it out after a reboot.",
+      buttons: [
+        { label: "Cancel" },
+        { label: "Remove", value: "remove" },
+        { label: "Remove and save", value: "save", primary: true },
+      ],
+    })).value,
+    run: (choice) => api.detachCart(choice === "save"),
+    done: (choice) => "Removed " + cartName + (choice === "save" ? ", kept out after a reboot." : "."),
   });
 
   const tape = s.cassette || {};
@@ -377,15 +396,22 @@ export async function rebootNow() {
 }
 
 async function doReboot() {
-  if (!confirm("Reboot BMA800XL now? Any unsaved emulator state will be lost.")) return;
+  if (!(await popupConfirm({
+    title: "Reboot BMA800XL now?",
+    text: "Any unsaved emulator state will be lost.",
+    ok: "Reboot",
+  }))) return;
   await rebootNow();
 }
 
 async function doShutdown() {
-  if (!confirm(
-    "Shut down BMA800XL now?\n\n" +
-    "Disk images are saved first. Any other unsaved emulator state is lost, " +
-    "and BMA800XL stays off until its power is switched off and on again.")) return;
+  if (!(await popupConfirm({
+    title: "Shut down BMA800XL now?",
+    text: "Disk images are saved first. Any other unsaved emulator state is lost, " +
+          "and BMA800XL stays off until its power is switched off and on again.",
+    ok: "Shut down",
+    danger: true,
+  }))) return;
   for (const id of ["qa-shutdown", "nav-shutdown", "qa-reboot", "nav-reboot"]) {
     $(id).disabled = true;
   }
@@ -414,8 +440,7 @@ async function doShutdown() {
 }
 
 async function doHardReset() {
-  if (!confirm(
-    "Hard reset the emulated machine now?\n\n")) return;
+  if (!(await popupConfirm({ title: "Hard reset the emulated machine now?", ok: "Hard reset" }))) return;
   $("qa-reset").disabled = true;
   $("action-msg").className = "msg";
   $("action-msg").textContent = "Sending hard reset…";
@@ -430,10 +455,13 @@ async function doHardReset() {
 }
 
 async function disableWebUi() {
-  if (!confirm(
-    "Disable the Web UI now?\n\n" +
-    "The server stops immediately. It starts again after the next reboot " +
-    "unless you also turn it off in the Network menu.")) return;
+  if (!(await popupConfirm({
+    title: "Disable the Web UI now?",
+    text: "The server stops immediately. It starts again after the next reboot " +
+          "unless you also turn it off in the Network menu.",
+    ok: "Disable",
+    danger: true,
+  }))) return;
   $("qa-disable").disabled = true;
   $("action-msg").className = "msg";
   $("action-msg").textContent = "Stopping the Web UI…";

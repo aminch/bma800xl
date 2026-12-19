@@ -205,7 +205,8 @@ def cmd_drive_off():
 
 def cmd_cart_remove():
     if ask("Remove the cartridge? The Atari restarts (y/n)", "n").lower() == "y":
-        call("POST", "/api/cart/detach")
+        save = ask("Keep it out after a reboot (saves atari800.cfg)? (y/n)", "n").lower() == "y"
+        call("POST", "/api/cart/detach", {"save": "1"} if save else None)
         print("  Queued.")
         show_after()
 

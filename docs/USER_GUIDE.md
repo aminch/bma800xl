@@ -335,7 +335,8 @@ The web UI has:
   to the SD card and shows the filename when it is saved. **Media** shows
   what is in drives D1: to D8:, the cartridge slot, the cassette recorder
   and the hard disk: **Eject** takes a disk, cartridge or tape out (taking
-  the cartridge out restarts the Atari), **Off** switches an empty drive
+  the cartridge out restarts the Atari; **Remove and save** keeps it out
+  after a reboot), **Off** switches an empty drive
   off, and **Remove** turns the hard disk off after a reboot.
 - **Files**: browse the SD card and USB sticks (a button for each drive,
   while a stick is plugged in; reload the page after plugging one in);

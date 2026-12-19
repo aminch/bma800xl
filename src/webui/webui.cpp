@@ -640,7 +640,7 @@ boolean HandleConnection(CSocket *socket, const CIPAddress &client_ip,
     } else if (strcmp(target, "/api/drive/off") == 0) {
       WebUiMediaDriveOff(socket, query);
     } else if (strcmp(target, "/api/cart/detach") == 0) {
-      WebUiMediaCartDetach(socket);
+      WebUiMediaCartDetach(socket, query);
     } else if (strcmp(target, "/api/tape/attach") == 0) {
       WebUiMediaTapeAttach(socket, query);
     } else if (strcmp(target, "/api/tape/detach") == 0) {

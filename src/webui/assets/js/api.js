@@ -108,8 +108,10 @@ export const detachDisk = (unit) =>
 // Ejects any disk too; inserting one switches the drive on again.
 export const driveOff = (unit) =>
   post("/api/drive/off?unit=" + unit, { headers: WEB_HEADER });
-// Restarts the Atari.
-export const detachCart = () => post("/api/cart/detach", { headers: WEB_HEADER });
+// Restarts the Atari. With `save`, atari800.cfg is written afterwards: it
+// stays out after a reboot.
+export const detachCart = (save = false) =>
+  post("/api/cart/detach" + (save ? "?save=1" : ""), { headers: WEB_HEADER });
 export const attachTape = (vol, path) =>
   post("/api/tape/attach?" + fsQuery(vol, path), { headers: WEB_HEADER });
 export const detachTape = () => post("/api/tape/detach", { headers: WEB_HEADER });

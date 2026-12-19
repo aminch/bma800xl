@@ -500,7 +500,7 @@ a:hover { text-decoration: underline; }
 .capture-card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
 .capture-card-actions a { text-decoration: none; }
 .capture-delete { color: var(--red); }
-#capture-preview, #cart-start {
+#capture-preview {
   position: fixed;
   inset: auto;
   margin: 0;
@@ -510,11 +510,8 @@ a:hover { text-decoration: underline; }
   overflow: auto;
   overscroll-behavior: contain;
 }
-/* In the middle of the window. */
-#cart-start { inset: 0; margin: auto; height: fit-content; }
-#cart-start .fb-note { margin: 0; }
-#capture-preview::backdrop, #cart-start::backdrop { background: rgba(0, 0, 0, 0.65); }
-#capture-preview-name, #cart-start-name { display: block; overflow-wrap: anywhere; text-transform: none; }
+#capture-preview::backdrop { background: rgba(0, 0, 0, 0.65); }
+#capture-preview-name { display: block; overflow-wrap: anywhere; text-transform: none; }
 #capture-preview-status:empty { display: none; }
 #capture-image {
   display: block;
@@ -703,6 +700,42 @@ body.modal-open { overflow: hidden; }
 
 .btn-primary { background: var(--grad); color: #2b1c12; font-weight: 700; }
 .btn-primary:hover { border-color: rgba(0, 0, 0, 0.5); filter: brightness(1.08); }
+.btn-danger {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), transparent 50%), var(--red);
+  color: var(--cream);
+  font-weight: 700;
+}
+.btn-danger:hover { border-color: rgba(0, 0, 0, 0.5); filter: brightness(1.08); }
+
+/* ---------- pop-ups (popup-dialog.js) ---------- */
+
+/* Every question the web UI asks: in the middle of the window. */
+.popup {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(420px, calc(100% - 24px));
+  height: fit-content;
+  max-height: calc(100% - 24px);
+  color: var(--fg);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.popup::backdrop { background: rgba(0, 0, 0, 0.65); }
+.popup h2 { display: block; overflow-wrap: anywhere; text-transform: none; }
+.popup-text p { margin: 0 0 8px; color: var(--muted); font-size: 13px; white-space: pre-line; overflow-wrap: anywhere; }
+.popup-text[hidden], .popup-field[hidden] { display: none; }
+.popup-field { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 13px; }
+.popup-field input {
+  font: inherit;
+  color: var(--fg);
+  background: var(--panel-2);
+  border: 1px solid var(--border-soft);
+  border-radius: 7px;
+  padding: 7px 10px;
+}
+.popup-field input:focus { outline: none; border-color: var(--gold); }
+.popup-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .btn-reboot { background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent 50%), var(--stripe-3); color: #2b1209; font-weight: 700; }
 .btn-reboot:hover { border-color: rgba(0, 0, 0, 0.5); filter: brightness(1.08); }
 

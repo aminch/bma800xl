@@ -1040,7 +1040,7 @@ else
 fi
 
 # Starting a cartridge from the web UI, then with save: only the second is
-# kept in atari800.cfg.
+# kept in atari800.cfg. Removing it with save leaves no cartridge there.
 mkdir -p "$OUT/webcartsave"
 cp "$OUT/webmedia/cart.car" "$OUT/webcartsave/"
 run webcartsave 50 "" '120 webui start cart.car\n140 webui start cart.car save\n150 quit\n'
@@ -1051,6 +1051,21 @@ if [ "$(sed -n '/Web UI: starting/,$p' "$OUT/webcartsave/log.txt" | grep -c 'Wri
     pass "webcartsave: saved only when asked"
 else
     fail "webcartsave" "atari800.cfg was not written once, with the cartridge"
+fi
+# Booting with that cartridge saved, removing it: only with save is it
+# left out of atari800.cfg.
+for name in webcartkeep webcartout; do
+    mkdir -p "$OUT/$name"
+    cp "$OUT/webcartsave/cart.car" "$OUT/webcartsave/atari800.cfg" "$OUT/$name/"
+done
+run webcartkeep 50 "" '120 webui carteject\n140 quit\n'
+run webcartout 50 "" '120 webui carteject save\n140 quit\n'
+check_log webcartout "Web UI: cartridge .*cart\.car removed" "the saved cartridge is in at boot and removed"
+if grep -q "^CARTRIDGE_FILENAME=cart\.car" "$OUT/webcartkeep/atari800.cfg" &&
+   grep -q "^CARTRIDGE_TYPE=0" "$OUT/webcartout/atari800.cfg"; then
+    pass "webcartout: removing saves atari800.cfg only when asked"
+else
+    fail "webcartout" "atari800.cfg is wrong after removing the cartridge"
 fi
 
 echo "Configuration saved"

@@ -202,8 +202,11 @@ void WebUiMediaDriveOff(CSocket *socket, const char *query) {
   SendQueued(socket, bma_request_disk_off(unit));
 }
 
-void WebUiMediaCartDetach(CSocket *socket) {
-  SendQueued(socket, bma_request_cart_eject());
+void WebUiMediaCartDetach(CSocket *socket, const char *query) {
+  // save=1 keeps it out after a reboot.
+  char save[4] = "";
+  webhttp::QueryParam(query, "save", save, sizeof(save));
+  SendQueued(socket, bma_request_cart_eject(strcmp(save, "1") == 0));
 }
 
 void WebUiMediaTapeAttach(CSocket *socket, const char *query) {

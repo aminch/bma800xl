@@ -32,6 +32,7 @@
 
 import * as api from "../js/api.js";
 import { fmtBytes } from "../js/util.js";
+import { popupConfirm } from "../js/popup-dialog.js";
 import { sha256Hex } from "./sha256.js";
 import { readZipDirectory, readEntry } from "./zip.js";
 import {
@@ -318,7 +319,11 @@ async function uploadPending() {
 }
 
 async function rebootToUpdate() {
-  if (!confirm("Reboot BMA800XL now? After the reboot, BMA800XL shows its update view, where you choose which files to replace.")) {
+  if (!(await popupConfirm({
+    title: "Reboot BMA800XL now?",
+    text: "After the reboot, BMA800XL shows its update view, where you choose which files to replace.",
+    ok: "Reboot",
+  }))) {
     return;
   }
   try {
@@ -330,7 +335,9 @@ async function rebootToUpdate() {
 }
 
 async function removeWaiting() {
-  if (!confirm("Delete bma800xl-update.zip from the card?")) return;
+  if (!(await popupConfirm({
+    title: "Delete bma800xl-update.zip from the card?", ok: "Delete", danger: true,
+  }))) return;
   try {
     await api.deleteFile(vol, UPDATE_PATH);
   } catch (err) {

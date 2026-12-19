@@ -590,6 +590,8 @@ class Handler(BaseHTTPRequestHandler):
                 drive.update(state="empty", vol="", path="")
         elif path == "/api/cart/detach":
             MEDIA["cart"].update(type=0, name="", vol="", path="")
+            if (q.get("save") or [""])[0] == "1":
+                sys.stderr.write("  [mock] atari800.cfg saved\n")
         else:
             MEDIA["cassette"].update(vol="", path="")
         sys.stderr.write("  [mock] %s %s\n" % (path, query))

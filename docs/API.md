@@ -296,10 +296,12 @@ Errors: `400` for a bad `unit`, `503` as for attach.
 Media requests run in the order they were sent, so an eject followed by an
 insert is safe to send back to back.
 
-### POST /api/cart/detach *(header, since 1.9.0)*
+### POST /api/cart/detach?save= *(header, since 1.9.0)*
 
 Removes the cartridge, as atari800's Cartridge menu does. That restarts the
-Atari unless `CARTRIDGE_AUTOREBOOT` is off in `atari800.cfg`. To insert a
+Atari unless `CARTRIDGE_AUTOREBOOT` is off in `atari800.cfg`. With `save=1`
+atari800.cfg is saved afterwards, so the cartridge stays out after a
+reboot. To insert a
 cartridge, use `POST /api/fs/autostart`. Queued: `202`. Errors: `503` as for
 attach.
 

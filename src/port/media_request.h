@@ -79,8 +79,9 @@ int bma_request_disk_eject(int drive);
    Inserting a disk switches it on again. */
 int bma_request_disk_off(int drive);
 /* Removes the cartridge, as atari800's Cartridge menu does: that restarts
-   the Atari unless CARTRIDGE_AUTOREBOOT is off in atari800.cfg. */
-int bma_request_cart_eject(void);
+   the Atari unless CARTRIDGE_AUTOREBOOT is off in atari800.cfg. SAVE then
+   writes atari800.cfg, so it stays out after a reboot. */
+int bma_request_cart_eject(int save);
 int bma_request_tape_insert(const char *path);
 int bma_request_tape_eject(void);
 /* Sets the hard disk interface (BMA_HDD_*) and, unless PATH is NULL or "",
