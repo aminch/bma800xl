@@ -42,7 +42,7 @@ OBJS = src/main.o src/kernel.o src/logging.o src/options.o src/gamepad_profiles.
        src/port/modem.o src/port/fujinet.o src/network.o src/network_time_sync.o src/modem.o \
        src/fujinet/network.o src/fujinet/protocol.o src/fujinet/tls.o \
        src/webui/webui.o src/webui/webui_http.o src/webui/webui_fs.o \
-       src/webui/webui_machine.o src/webui/webui_assets.o \
+       src/webui/webui_machine.o src/webui/webui_media.o src/webui/webui_assets.o \
        src/sdcard/sd_fs_fatfs.o src/sdcard/sd_fs_file.o \
        $(PNG_OBJS) $(ZLIB_COMMON) $(ZLIB_DEFLATE)
 

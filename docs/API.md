@@ -69,9 +69,11 @@ USB stick that isn't plugged in with `404`.
 ### Requests that are queued
 
 Some calls ask the emulator to do something: autostart, reset, reboot, shut
-down. These answer `202 Accepted` as soon as the request is queued, before
-the emulator acts on it. Whether it worked isn't part of the reply. If the
-BMA800XL menu is open, it is closed so the request can run.
+down, insert or eject media. These answer `202 Accepted` as soon as the
+request is queued, before the emulator acts on it. Whether it worked isn't
+part of the reply. If the BMA800XL menu is open, it is closed so the request
+can run, except for inserting and ejecting media, which happen with the menu
+open.
 
 ## Endpoints
 
@@ -89,6 +91,12 @@ BMA800XL menu is open, it is closed so the request can run.
 | `POST /api/fs/autostart` | | Start a file on the Atari |
 | `POST /api/reset` | | Cold start the Atari |
 | `POST /api/screen-capture` | header | Save a PNG screen capture *(since 1.6.0)* |
+| `POST /api/drive/attach` | header | Insert a disk image in a drive *(since 1.9.0)* |
+| `POST /api/drive/detach` | header | Eject a drive's disk *(since 1.9.0)* |
+| `POST /api/drive/off` | header | Switch a drive off *(since 1.9.0)* |
+| `POST /api/cart/detach` | header | Remove the cartridge *(since 1.9.0)* |
+| `POST /api/tape/attach` | header | Insert a tape image in the cassette recorder *(since 1.9.0)* |
+| `POST /api/tape/detach` | header | Eject the tape *(since 1.9.0)* |
 | `POST /api/reboot` | header | Restart BMA800XL |
 | `POST /api/shutdown` | header | Power off |
 | `POST /api/webui/disable` | | Stop the web UI until the next boot |
@@ -114,9 +122,18 @@ BMA800XL menu is open, it is closed so the request can run.
     "run": ["atr", "atx", "xfd", "dcm", "pro", "xex", "com", "exe", "obx",
             "bas", "lst", "car", "rom", "bin", "a52", "cas"],
     "basic": ""
-  }
+  },
+  "drives": [
+    {"unit": 1, "state": "inserted", "vol": "SD", "path": "/games/star_raiders.atr"},
+    {"unit": 2, "state": "empty", "vol": "", "path": ""},
+    {"unit": 3, "state": "off", "vol": "", "path": ""}
+  ],
+  "cart": {"type": 1, "name": "Standard 8 KB cartridge", "vol": "SD", "path": "/carts/basic.car"},
+  "cassette": {"vol": "", "path": ""}
 }
 ```
+
+(`drives` lists D1: to D8:; the example is shortened.)
 
 | Field | Meaning |
 | --- | --- |
@@ -133,6 +150,13 @@ BMA800XL menu is open, it is closed so the request can run.
 | `caps.settings` | The emulator's settings file on the card |
 | `caps.run` | File extensions `POST /api/fs/autostart` accepts |
 | `caps.basic` | Always `""` on BMA800XL |
+| `drives` | Drives D1: to D8:, in order. `state` is `off` (switched off in the menu), `empty` or `inserted`. `vol` and `path` name the disk image as you'd pass them to the file calls, or are both `""` when the drive has none. An image opened from somewhere other than the SD card or a USB stick is shown as atari800 has it. *Since 1.9.0.* |
+| `cart` | The cartridge: atari800's cartridge `type` number and its `name`, with `vol` and `path` as for a drive. `type` is `0` and the rest `""` when there is none. *Since 1.9.0.* |
+| `cassette` | The tape in the cassette recorder, with `vol` and `path` as for a drive. *Since 1.9.0.* |
+
+`drives`, `cart` and `cassette` are read from the emulator when you ask, so
+status takes up to a frame longer to answer. If the emulator is busy for
+more than a quarter of a second, the last values read are sent instead.
 
 While BMA800XL is restarting, status fails or the connection is refused
 until it is back.
@@ -239,6 +263,51 @@ seconds) and answers `200` with its name as plain text, for example
 taken, `500` if it could not be saved (the log says why), `504` if the
 emulator didn't take it in time.
 
+### POST /api/drive/attach?unit=&vol=&path= *(header, since 1.9.0)*
+
+Inserts the disk image in drive `unit` (1 to 8), without a reset or
+autostart, as atari800's Disk menu does. Use it to change disks while a
+program is running. A disk already in that drive is ejected first, and a
+drive that is off is switched on. The emulator decides whether it can use
+the file: check `drives` in `GET /api/status` afterwards; on failure the
+drive has no disk and the log says why. Queued: `202`. Errors: `400` for a
+bad `unit`, `404` if the file doesn't exist, `503` if four media requests are
+already waiting (wait and try again).
+
+### POST /api/drive/detach?unit= *(header, since 1.9.0)*
+
+Ejects the disk in drive `unit` (1 to 8). The drive stays on, now
+`empty`. Does nothing if the drive is empty or off. Queued: `202`. Errors:
+`400` for a bad `unit`, `503` as for attach.
+
+### POST /api/drive/off?unit= *(header, since 1.9.0)*
+
+Switches drive `unit` (1 to 8) off, as atari800's Disk menu does: the Atari
+no longer gets an answer from it, as if it were unplugged. A disk in it is
+ejected. Inserting a disk switches the drive on again. Queued: `202`.
+Errors: `400` for a bad `unit`, `503` as for attach.
+
+Media requests run in the order they were sent, so an eject followed by an
+insert is safe to send back to back.
+
+### POST /api/cart/detach *(header, since 1.9.0)*
+
+Removes the cartridge, as atari800's Cartridge menu does. That restarts the
+Atari unless `CARTRIDGE_AUTOREBOOT` is off in `atari800.cfg`. To insert a
+cartridge, use `POST /api/fs/autostart`. Queued: `202`. Errors: `503` as for
+attach.
+
+### POST /api/tape/attach?vol=&path= *(header, since 1.9.0)*
+
+Inserts the tape image in the cassette recorder, without loading it, as
+atari800's Tape menu does. `POST /api/fs/autostart` loads and runs one
+instead. Check `cassette` in `GET /api/status` afterwards. Queued: `202`.
+Errors: `404` if the file doesn't exist, `503` as for attach.
+
+### POST /api/tape/detach *(header, since 1.9.0)*
+
+Ejects the tape. Queued: `202`. Errors: `503` as for attach.
+
 ### POST /api/reboot, POST /api/shutdown *(header)*
 
 Writes out any changed disk images, then restarts BMA800XL or powers off the
@@ -259,3 +328,5 @@ stops listening.
 - [src/webui/assets/js/api.js](../src/webui/assets/js/api.js) is the
   reference client and `tools/webui_dev_server.py` mocks every endpoint.
   Keep both in step with this page.
+- `tools/webui_api.py <address>` is a menu for trying the API from a PC:
+  status, media, autostart, reset and screen capture.

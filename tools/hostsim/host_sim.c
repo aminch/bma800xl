@@ -37,8 +37,9 @@
  *   <frame> shot <file.ppm>        save the visible screen
  *   <frame> audio                  print audio statistics
  *   <frame> webui <reboot|coldstart|capture>  a request from the web UI
- *   <frame> webui disk <1-8> <file>, webui diskeject <1-8>, webui carteject,
- *           webui tape <file>, webui tapeeject   a media request from it
+ *   <frame> webui disk <1-8> <file>, webui diskeject <1-8>, webui diskoff <1-8>,
+ *           webui carteject, webui tape <file>, webui tapeeject
+ *                                  a media request from it
  *   <frame> media                  ask for what the web UI sees in the Atari,
  *                                  printed once the emulator has answered
  *   <frame> quit                   end the test
@@ -601,6 +602,8 @@ static void run_script(void)
 				media_result(what, bma_request_disk_insert(drive, path));
 			else if (strcmp(what, "diskeject") == 0 && sscanf(line + n, "%*s %d", &drive) == 1)
 				media_result(what, bma_request_disk_eject(drive));
+			else if (strcmp(what, "diskoff") == 0 && sscanf(line + n, "%*s %d", &drive) == 1)
+				media_result(what, bma_request_disk_off(drive));
 			else if (strcmp(what, "carteject") == 0)
 				media_result(what, bma_request_cart_eject());
 			else if (strcmp(what, "tape") == 0 && sscanf(line + n, "%*s %255s", path) == 1)

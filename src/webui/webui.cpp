@@ -34,8 +34,9 @@
 // POST /api/shutdown, POST /api/reset, GET /api/volumes, GET /api/fs/list, GET /api/fs/download,
 // POST /api/fs/upload, POST /api/fs/save, POST /api/fs/delete,
 // POST /api/fs/mkdir, POST /api/fs/rename, POST /api/fs/autostart,
-// POST /api/screen-capture, POST /api/webui/disable. docs/API.md describes
-// them.
+// POST /api/screen-capture, POST /api/drive/attach, POST /api/drive/detach,
+// POST /api/drive/off, POST /api/cart/detach, POST /api/tape/attach, POST /api/tape/detach (in
+// webui_media.cpp), POST /api/webui/disable. docs/API.md describes them.
 //
 // When a PIN is configured, every request must carry HTTP Basic Auth
 // (Authorization: Basic base64(<user>:<pin>)); the username is ignored.
@@ -49,6 +50,7 @@
 #include "webui_fs.h"
 #include "webui_http.h"
 #include "webui_machine.h"
+#include "webui_media.h"
 #include "../port/screen_capture_request.h"
 
 #include <circle/bcmpropertytags.h>
@@ -252,6 +254,11 @@ void JsonText(const char *s, char *out, unsigned out_size) {
   out[n] = '\0';
 }
 
+// What is in the Atari (webui_media.cpp), and the whole status reply. Each
+// path can be up to FILENAME_MAX; kept off the task's stack.
+char s_media_json[16 * 1024];
+char s_status[17 * 1024];
+
 void HandleStatus(CSocket *socket) {
   char ip[32];
   boolean have_ip = circle_get_network_ip_address(ip, sizeof(ip)) != 0;
@@ -271,18 +278,23 @@ void HandleStatus(CSocket *socket) {
     return;
   }
 
-  char body[1024];
+  if (WebUiMediaJson(s_media_json, sizeof(s_media_json)) < 0) {
+    SendText(socket, 500, "Internal Server Error", "status encode error\n");
+    return;
+  }
+
+  char *body = s_status;
   int length = snprintf(
-      body, sizeof(body),
+      body, sizeof(s_status),
       "{\"api_version\":%d,\"hostname\":\"%s\",\"version\":\"%s\",\"git\":\"%s\",\"machine\":\"%s\","
       "\"model\":\"%s\",\"ip\":\"%s\",\"net_status\":%d,\"net_text\":\"%s\","
       "\"uptime_secs\":%u,\"soc_temp_c\":%s,\"throttled\":%s,"
-      "\"caps\":%s}",
+      "\"caps\":%s,%s}",
       WEBUI_API_VERSION, WEBUI_HOSTNAME, BMA800XL_VERSION, BMA800XL_GIT, WebUiMachineGet()->name,
       model != 0 ? model : "",
       have_ip ? ip : "", net_status, NetStatusText(net_status), uptime,
-      soc_temp, throttled, caps);
-  if (length < 0 || (unsigned) length >= sizeof(body)) {
+      soc_temp, throttled, caps, s_media_json);
+  if (length < 0 || (unsigned) length >= sizeof(s_status)) {
     SendText(socket, 500, "Internal Server Error", "status encode error\n");
     return;
   }
@@ -605,6 +617,33 @@ boolean HandleConnection(CSocket *socket, const CIPAddress &client_ip,
 
   if (is_post && strcmp(target, "/api/fs/autostart") == 0) {
     WebUiFsAutostart(socket, query);
+    return FALSE;
+  }
+
+  if (is_post && (strcmp(target, "/api/drive/attach") == 0 ||
+                  strcmp(target, "/api/drive/detach") == 0 ||
+                  strcmp(target, "/api/drive/off") == 0 ||
+                  strcmp(target, "/api/cart/detach") == 0 ||
+                  strcmp(target, "/api/tape/attach") == 0 ||
+                  strcmp(target, "/api/tape/detach") == 0)) {
+    // Same cross-site protection as /api/fs/save above.
+    if (!HasHeader(request, "x-bma800xl-web:")) {
+      SendText(socket, 403, "Forbidden", "missing X-BMA800XL-Web header\n");
+      return FALSE;
+    }
+    if (strcmp(target, "/api/drive/attach") == 0) {
+      WebUiMediaDriveAttach(socket, query);
+    } else if (strcmp(target, "/api/drive/detach") == 0) {
+      WebUiMediaDriveDetach(socket, query);
+    } else if (strcmp(target, "/api/drive/off") == 0) {
+      WebUiMediaDriveOff(socket, query);
+    } else if (strcmp(target, "/api/cart/detach") == 0) {
+      WebUiMediaCartDetach(socket);
+    } else if (strcmp(target, "/api/tape/attach") == 0) {
+      WebUiMediaTapeAttach(socket, query);
+    } else {
+      WebUiMediaTapeDetach(socket);
+    }
     return FALSE;
   }
 

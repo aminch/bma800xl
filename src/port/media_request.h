@@ -65,6 +65,9 @@ int bma_media_get(unsigned ticket, struct bma_media *media);
    seen in bma_media_get() afterwards, and in the log. */
 int bma_request_disk_insert(int drive, const char *path);
 int bma_request_disk_eject(int drive);
+/* Switches the drive off, ejecting any disk, as atari800's Disk menu does.
+   Inserting a disk switches it on again. */
+int bma_request_disk_off(int drive);
 /* Removes the cartridge, as atari800's Cartridge menu does: that restarts
    the Atari unless CARTRIDGE_AUTOREBOOT is off in atari800.cfg. */
 int bma_request_cart_eject(void);

@@ -971,7 +971,7 @@ cp "$OUT/webmedia/a.atr" "$OUT/webmedia/b.atr"
 printf 'FUJI\0\0\0\0' > "$OUT/webmedia/t.cas"
 # Five requests at once: four wait, the fifth is refused. Eject then insert
 # in the same drive is done in that order.
-run webmedia 50 "autostart=cart.car" '120 media\n130 webui disk 1 a.atr\n130 webui disk 2 b.atr\n130 webui disk 3 missing.atr\n130 webui tape t.cas\n130 webui disk 4 a.atr\n135 media\n140 webui diskeject 1\n140 webui disk 1 b.atr\n140 webui diskeject 2\n140 webui tapeeject\n145 media\n150 webui carteject\n155 media\n160 quit\n'
+run webmedia 50 "autostart=cart.car" '120 media\n130 webui disk 1 a.atr\n130 webui disk 2 b.atr\n130 webui disk 3 missing.atr\n130 webui tape t.cas\n130 webui disk 4 a.atr\n135 media\n140 webui diskeject 1\n140 webui disk 1 b.atr\n140 webui diskeject 2\n140 webui tapeeject\n145 media\n146 webui diskoff 2\n146 webui diskoff 1\n150 webui carteject\n155 media\n160 quit\n'
 check_log webmedia "media cart: 1 Standard 8 KB cartridge\|.*cart\.car" "a cartridge started at boot is seen"
 if grep "media answered" "$OUT/webmedia/log.txt" | grep -qv "answered 1 frame"; then
     fail "webmedia" "the record was not brought up to date by the next frame"
@@ -993,6 +993,14 @@ if [ "$(grep -c 'media D4: in' "$OUT/webmedia/log.txt")" = 0 ]; then
     pass "webmedia: the refused request is not done"
 else
     fail "webmedia" "the refused request was done"
+fi
+check_log webmedia "Web UI: D2: off$" "an empty drive is switched off"
+check_log webmedia "Web UI: D1: off, ejected b\.atr" "switching off a drive with a disk ejects it"
+if [ "$(grep 'media D1:' "$OUT/webmedia/log.txt" | tail -1)" = "[sim] media D1: off " ] &&
+   [ "$(grep 'media D2:' "$OUT/webmedia/log.txt" | tail -1)" = "[sim] media D2: off " ]; then
+    pass "webmedia: switched off drives are seen as off"
+else
+    fail "webmedia" "a switched off drive is not seen as off"
 fi
 if [ "$(grep 'media cart:' "$OUT/webmedia/log.txt" | tail -1)" = "[sim] media cart: 0 |" ]; then
     pass "webmedia: no cartridge after it is removed"

@@ -21,7 +21,7 @@
 # Modified for BMA800XL from BMC64's tools/webui_dev_server.py: mocks
 # BMA800XL's /api/* (its machine, header, protected and editable files and
 # run types), without BMC64's Profiles page and its tools/webui_test/ run;
-# USB sticks (--usb).
+# USB sticks (--usb); the Atari's drives, cartridge and tape.
 #
 
 """Local preview server for the BMA800XL web UI.
@@ -98,6 +98,15 @@ DEFAULT_USB = os.path.join(REPO_ROOT, "build", "webui_dev_usb")
 EDIT_MAX = 256 * 1024
 
 ARGS = None
+
+# What the mock Atari has in its drives, cartridge slot and cassette
+# recorder; it starts with D1: and D2: on and empty, the rest off.
+MEDIA = {
+    "drives": [{"unit": u, "state": "empty" if u <= 2 else "off", "vol": "", "path": ""}
+               for u in range(1, 9)],
+    "cart": {"type": 0, "name": "", "vol": "", "path": ""},
+    "cassette": {"vol": "", "path": ""},
+}
 
 
 def assets_version():
@@ -228,6 +237,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.api_fs_rename(parsed.query)
         if path == "/api/fs/autostart":
             return self.api_fs_autostart(parsed.query)
+        if path in ("/api/drive/attach", "/api/drive/detach", "/api/drive/off",
+                    "/api/cart/detach",
+                    "/api/tape/attach", "/api/tape/detach"):
+            return self.api_media(path, parsed.query)
         return self._send(404, "not found\n")
 
     def _drain_body(self):
@@ -306,6 +319,9 @@ class Handler(BaseHTTPRequestHandler):
             "soc_temp_c": 48.6,
             "throttled": int(ARGS.throttled, 0),
             "caps": {"settings": "/atari800.cfg", "run": self.RUN_TYPES, "basic": ""},
+            "drives": [dict(d) for d in MEDIA["drives"]],
+            "cart": dict(MEDIA["cart"]),
+            "cassette": dict(MEDIA["cassette"]),
         })
 
     def api_volumes(self):
@@ -506,6 +522,45 @@ class Handler(BaseHTTPRequestHandler):
         if not os.path.isfile(target):
             return self._send(404, "no such file\n")
         sys.stderr.write("  [mock] autostart %s (no-op)\n" % target)
+        self._json(202, {"ok": True})
+
+    def api_media(self, path, query):
+        """The media requests, done at once (the device queues them)."""
+        self._drain_body()
+        if not self.headers.get("X-BMA800XL-Web"):
+            return self._send(403, "missing X-BMA800XL-Web header\n")
+        q = urllib.parse.parse_qs(query)
+        unit = None
+        if path.startswith("/api/drive/"):
+            try:
+                unit = int((q.get("unit") or [""])[0])
+            except ValueError:
+                unit = 0
+            if not 1 <= unit <= 8:
+                return self._send(400, "unit must be 1 to 8\n")
+        if path.endswith("/attach"):
+            rel = (q.get("path") or [""])[0]
+            target = self.vol_join(q, rel)
+            if target is None or rel in ("", "/"):
+                return self._send(400, "bad path\n")
+            if not os.path.isfile(target):
+                return self._send(404, "no such file\n")
+            image = {"vol": (q.get("vol") or ["SD"])[0], "path": rel}
+            if unit is not None:
+                MEDIA["drives"][unit - 1].update(state="inserted", **image)
+            else:
+                MEDIA["cassette"].update(image)
+        elif path == "/api/drive/off":
+            MEDIA["drives"][unit - 1].update(state="off", vol="", path="")
+        elif unit is not None:
+            drive = MEDIA["drives"][unit - 1]
+            if drive["state"] == "inserted":
+                drive.update(state="empty", vol="", path="")
+        elif path == "/api/cart/detach":
+            MEDIA["cart"].update(type=0, name="", vol="", path="")
+        else:
+            MEDIA["cassette"].update(vol="", path="")
+        sys.stderr.write("  [mock] %s %s\n" % (path, query))
         self._json(202, {"ok": True})
 
     def api_fs_delete(self, query):

@@ -204,3 +204,4 @@ release), and boot.
 | `tools/pi4kms`               | PC test of Pi 4/5 display driver calculations |
 | `tools/update`               | The updater's release tools and PC tests     |
 | `tools/webui_dev_server.py`  | The web UI on the PC, with a mock API        |
+| `tools/webui_api.py`         | A menu for trying the web API on a device    |

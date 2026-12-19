@@ -18,7 +18,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // Modified for BMA800XL from BMC64's src/webui/assets/js/api.js:
-// BMA800XL's request header, without profiles; listDir takes the volume.
+// BMA800XL's request header, without profiles; listDir takes the volume;
+// drives 1 to 8 and the tape.
 //
 // Every call to the device's /api/* endpoints lives here, so the other
 // modules deal only in plain values and ApiError.
@@ -92,6 +93,24 @@ export const deleteFile = (vol, path, { recursive = false } = {}) =>
 
 export const autostart = (vol, path) =>
   post("/api/fs/autostart?" + fsQuery(vol, path));
+
+// ---- media ----
+
+// Insert without a reset or autostart; "drives" in the status shows
+// whether it went in. `unit` is 1 to 8.
+export const attachDisk = (unit, vol, path) =>
+  post("/api/drive/attach?unit=" + unit + "&" + fsQuery(vol, path),
+       { headers: WEB_HEADER });
+export const detachDisk = (unit) =>
+  post("/api/drive/detach?unit=" + unit, { headers: WEB_HEADER });
+// Ejects any disk too; inserting one switches the drive on again.
+export const driveOff = (unit) =>
+  post("/api/drive/off?unit=" + unit, { headers: WEB_HEADER });
+// Restarts the Atari.
+export const detachCart = () => post("/api/cart/detach", { headers: WEB_HEADER });
+export const attachTape = (vol, path) =>
+  post("/api/tape/attach?" + fsQuery(vol, path), { headers: WEB_HEADER });
+export const detachTape = () => post("/api/tape/detach", { headers: WEB_HEADER });
 
 // Replace an editable config file with `text`.
 export const saveFile = (vol, path, text) =>

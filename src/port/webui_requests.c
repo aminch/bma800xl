@@ -127,7 +127,10 @@ void emu_autostart_interrupt(const char *path)
 #error "BMA_MEDIA_DRIVES must match atari800's SIO_MAX_DRIVES"
 #endif
 
-enum { MEDIA_DISK_INSERT, MEDIA_DISK_EJECT, MEDIA_CART_EJECT, MEDIA_TAPE_INSERT, MEDIA_TAPE_EJECT };
+enum {
+	MEDIA_DISK_INSERT, MEDIA_DISK_EJECT, MEDIA_DISK_OFF, MEDIA_CART_EJECT,
+	MEDIA_TAPE_INSERT, MEDIA_TAPE_EJECT
+};
 
 struct media_request {
 	int what;
@@ -172,6 +175,11 @@ int bma_request_disk_insert(int drive, const char *path)
 int bma_request_disk_eject(int drive)
 {
 	return drive >= 1 && drive <= BMA_MEDIA_DRIVES && queue_media(MEDIA_DISK_EJECT, drive, NULL);
+}
+
+int bma_request_disk_off(int drive)
+{
+	return drive >= 1 && drive <= BMA_MEDIA_DRIVES && queue_media(MEDIA_DISK_OFF, drive, NULL);
 }
 
 int bma_request_cart_eject(void)
@@ -287,6 +295,15 @@ static void do_media_request(const struct media_request *request)
 		if (disk_in(drive - 1)) {
 			Log_print("Web UI: D%d: ejected %s", drive, SIO_filename[drive - 1]);
 			SIO_Dismount(drive);
+		}
+		break;
+	case MEDIA_DISK_OFF:
+		if (SIO_drive_status[drive - 1] != SIO_OFF) {
+			if (disk_in(drive - 1))
+				Log_print("Web UI: D%d: off, ejected %s", drive, SIO_filename[drive - 1]);
+			else
+				Log_print("Web UI: D%d: off", drive);
+			SIO_DisableDrive(drive);
 		}
 		break;
 	case MEDIA_CART_EJECT:
