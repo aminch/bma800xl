@@ -955,6 +955,62 @@ else
     fail "modelegacypi4" "config.txt not as expected, or a reboot (see out/modelegacypi4)"
 fi
 
+echo "Web UI media requests"
+# A standard 8 KB cartridge that loops at $A000, two disks and an empty tape.
+mkdir -p "$OUT/webmedia"
+python3 - "$OUT/webmedia/cart.car" <<'EOF'
+import struct, sys
+rom = bytearray(8192)
+rom[0:4] = bytes([0x4c, 0x00, 0xa0, 0x60])               # JMP $A000; RTS
+rom[0x1ffa:0x2000] = bytes([0x00, 0xa0, 0x00, 0x04, 0x03, 0xa0])
+open(sys.argv[1], "wb").write(b"CART" + struct.pack(">II", 1, sum(rom)) + bytes(4) + rom)
+EOF
+python3 -c "import sys; boot = bytes([0, 1, 0, 7, 6, 7, 0x4c, 6, 7]); sys.stdout.buffer.write(bytes([0x96, 2, 0x80, 0x16, 0x80, 0]) + bytes(10) + boot + bytes(720 * 128 - len(boot)))" \
+    > "$OUT/webmedia/a.atr"
+cp "$OUT/webmedia/a.atr" "$OUT/webmedia/b.atr"
+printf 'FUJI\0\0\0\0' > "$OUT/webmedia/t.cas"
+# Five requests at once: four wait, the fifth is refused. Eject then insert
+# in the same drive is done in that order.
+run webmedia 50 "autostart=cart.car" '120 media\n130 webui disk 1 a.atr\n130 webui disk 2 b.atr\n130 webui disk 3 missing.atr\n130 webui tape t.cas\n130 webui disk 4 a.atr\n135 media\n140 webui diskeject 1\n140 webui disk 1 b.atr\n140 webui diskeject 2\n140 webui tapeeject\n145 media\n150 webui carteject\n155 media\n160 quit\n'
+check_log webmedia "media cart: 1 Standard 8 KB cartridge\|.*cart\.car" "a cartridge started at boot is seen"
+if grep "media answered" "$OUT/webmedia/log.txt" | grep -qv "answered 1 frame"; then
+    fail "webmedia" "the record was not brought up to date by the next frame"
+else
+    pass "webmedia: the record is brought up to date by the next frame"
+fi
+check_log webmedia "media D1: off $" "an unused drive is off"
+check_log webmedia "media request disk: busy" "a fifth waiting request is refused"
+check_log webmedia "Web UI: D1: a\.atr" "a disk is inserted in D1:"
+check_log webmedia "media D2: in b\.atr" "the inserted disk is seen in D2:"
+check_log webmedia "Web UI: D3: cannot insert missing\.atr" "a missing image is reported"
+check_log webmedia "media cassette: t\.cas" "the tape is seen"
+check_log webmedia "Web UI: D1: ejected a\.atr" "D1: is ejected"
+check_log webmedia "media D1: in b\.atr" "an insert after an eject is done after it"
+check_log webmedia "media D2: empty $" "an ejected drive is empty"
+check_log webmedia "Web UI: cassette t\.cas ejected" "the tape is ejected"
+check_log webmedia "Web UI: cartridge .*cart\.car removed" "the cartridge is removed"
+if [ "$(grep -c 'media D4: in' "$OUT/webmedia/log.txt")" = 0 ]; then
+    pass "webmedia: the refused request is not done"
+else
+    fail "webmedia" "the refused request was done"
+fi
+if [ "$(grep 'media cart:' "$OUT/webmedia/log.txt" | tail -1)" = "[sim] media cart: 0 |" ]; then
+    pass "webmedia: no cartridge after it is removed"
+else
+    fail "webmedia" "a cartridge is still seen after it was removed"
+fi
+# With BMA800XL's menu open the request is done and the menu stays open.
+mkdir -p "$OUT/webmediamenu"
+cp "$OUT/webmedia/a.atr" "$OUT/webmediamenu/"
+run webmediamenu 50 "" '150 key 0x3a 1\n152 key 0x3a 0\n180 shot before.ppm\n181 webui disk 1 a.atr\n182 media\n200 shot after.ppm\n210 quit\n'
+check_log webmediamenu "media D1: in a\.atr" "a disk is inserted while the menu is open"
+check_log webmediamenu "media answered 1 frame" "the record is brought up to date in the menu"
+if cmp -s "$OUT/webmediamenu/before.ppm" "$OUT/webmediamenu/after.ppm"; then
+    pass "webmediamenu: the menu stays open"
+else
+    fail "webmediamenu" "the screen changed: the menu was closed"
+fi
+
 echo "Configuration saved"
 check_log basic "Writing config file" "atari800.cfg written"
 if grep -q "^DISABLE_BASIC=0" "$OUT/basic/atari800.cfg" 2>/dev/null; then

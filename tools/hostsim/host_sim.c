@@ -36,7 +36,11 @@
  *                                  usb2/, usb3/)
  *   <frame> shot <file.ppm>        save the visible screen
  *   <frame> audio                  print audio statistics
- *   <frame> webui <reboot|coldstart>  a request from the web UI
+ *   <frame> webui <reboot|coldstart|capture>  a request from the web UI
+ *   <frame> webui disk <1-8> <file>, webui diskeject <1-8>, webui carteject,
+ *           webui tape <file>, webui tapeeject   a media request from it
+ *   <frame> media                  ask for what the web UI sees in the Atari,
+ *                                  printed once the emulator has answered
  *   <frame> quit                   end the test
  */
 
@@ -49,6 +53,7 @@
 #include "../../src/gamepad_profiles.h"
 
 /* From src/port/platform.c, called by the web UI on the Pi. */
+#include "../../src/port/media_request.h"
 #include "../../src/port/screen_capture_request.h"
 void bma_request_power(int power_off);
 void bma_request_coldstart(void);
@@ -443,8 +448,35 @@ static char line[1100];
 static int have_line = 0;
 static long line_frame = -1;
 
+static void media_result(const char *what, int queued)
+{
+	fprintf(stderr, "[sim] media request %s: %s\n", what, queued ? "queued" : "busy");
+}
+
+/* The ticket of a "media" command waiting for its answer, and the frame
+   it was asked in. */
+static unsigned media_ticket;
+static long media_asked = -1;
+
+/* Prints the record once the emulator has brought it up to date. */
+static void print_media(void)
+{
+	static struct bma_media media;
+	static const char *const state[] = {"off", "empty", "in"};
+	int i;
+	if (media_asked < 0 || !bma_media_get(media_ticket, &media))
+		return;
+	fprintf(stderr, "[sim] media answered %ld frame(s) after it was asked\n", frame - media_asked);
+	media_asked = -1;
+	for (i = 0; i < BMA_MEDIA_DRIVES; i++)
+		fprintf(stderr, "[sim] media D%d: %s %s\n", i + 1, state[media.drive_state[i]], media.drive[i]);
+	fprintf(stderr, "[sim] media cart: %d %s|%s\n", media.cart_type, media.cart_description, media.cart);
+	fprintf(stderr, "[sim] media cassette: %s\n", media.cassette);
+}
+
 static void run_script(void)
 {
+	print_media();
 	for (;;) {
 		char cmd[32];
 		int n;
@@ -562,7 +594,20 @@ static void run_script(void)
 		} else if (strcmp(cmd, "shot") == 0) {
 			screenshot(line + n + 1);
 		} else if (strcmp(cmd, "webui") == 0) {
-			if (strstr(line + n, "reboot"))
+			char what[16] = "", path[256] = "";
+			int drive = 0;
+			sscanf(line + n, "%15s", what);
+			if (strcmp(what, "disk") == 0 && sscanf(line + n, "%*s %d %255s", &drive, path) == 2)
+				media_result(what, bma_request_disk_insert(drive, path));
+			else if (strcmp(what, "diskeject") == 0 && sscanf(line + n, "%*s %d", &drive) == 1)
+				media_result(what, bma_request_disk_eject(drive));
+			else if (strcmp(what, "carteject") == 0)
+				media_result(what, bma_request_cart_eject());
+			else if (strcmp(what, "tape") == 0 && sscanf(line + n, "%*s %255s", path) == 1)
+				media_result(what, bma_request_tape_insert(path));
+			else if (strcmp(what, "tapeeject") == 0)
+				media_result(what, bma_request_tape_eject());
+			else if (strstr(line + n, "reboot"))
 				bma_request_power(0);
 			else if (strstr(line + n, "coldstart"))
 				bma_request_coldstart();
@@ -570,6 +615,9 @@ static void run_script(void)
 				fprintf(stderr, "[sim] screen capture request: %s\n",
 				        bma_request_screen_capture() ? "queued" : "busy");
 			}
+		} else if (strcmp(cmd, "media") == 0) {
+			media_ticket = bma_request_media();
+			media_asked = frame;
 		} else if (strcmp(cmd, "capture-result") == 0) {
 			char name[BMA_CAPTURE_FILENAME_MAX];
 			enum bma_capture_result result = bma_screen_capture_result(name, strstr(line + n, "timeout") != NULL);

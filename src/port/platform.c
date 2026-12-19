@@ -67,6 +67,7 @@
 #include "../update/update.h"
 #include "bma800xl.h"
 #include "fujinet.h"
+#include "media_request.h"
 #include "screen_capture_request.h"
 
 /* On-screen message (see below). */
@@ -761,6 +762,213 @@ void emu_autostart_interrupt(const char *path)
 	request_autostart = TRUE;
 }
 
+/* ---- Media requests from the web UI (media_request.h) ---------------------- */
+
+#if SIO_MAX_DRIVES != BMA_MEDIA_DRIVES
+#error "BMA_MEDIA_DRIVES must match atari800's SIO_MAX_DRIVES"
+#endif
+
+enum { MEDIA_DISK_INSERT, MEDIA_DISK_EJECT, MEDIA_CART_EJECT, MEDIA_TAPE_INSERT, MEDIA_TAPE_EJECT };
+
+struct media_request {
+	int what;
+	int drive;
+	char path[BMA_MEDIA_PATH_MAX];
+};
+
+/* A ring with one writer, the web UI's server (its tasks run one at a time
+   on core 0), and one reader, the emulator. The counters only go up. */
+static struct media_request media_queue[BMA_MEDIA_QUEUE];
+static unsigned media_queued;
+static unsigned media_done;
+
+/* What bma_media_get() reports: brought up to date by the emulator when
+   the web UI asks, copied out under media_lock by the web UI. Tickets count
+   the refreshes asked for and done; they only go up. */
+static struct bma_media media_shown;
+static int media_lock;
+static unsigned media_wanted;
+static unsigned media_filled;
+
+static int queue_media(int what, int drive, const char *path)
+{
+	unsigned queued = __atomic_load_n(&media_queued, __ATOMIC_RELAXED);
+	struct media_request *request;
+
+	if (queued - __atomic_load_n(&media_done, __ATOMIC_ACQUIRE) >= BMA_MEDIA_QUEUE)
+		return FALSE;
+	request = &media_queue[queued % BMA_MEDIA_QUEUE];
+	request->what = what;
+	request->drive = drive;
+	Util_strlcpy(request->path, path != NULL ? path : "", sizeof(request->path));
+	__atomic_store_n(&media_queued, queued + 1, __ATOMIC_RELEASE);
+	return TRUE;
+}
+
+int bma_request_disk_insert(int drive, const char *path)
+{
+	return drive >= 1 && drive <= BMA_MEDIA_DRIVES && queue_media(MEDIA_DISK_INSERT, drive, path);
+}
+
+int bma_request_disk_eject(int drive)
+{
+	return drive >= 1 && drive <= BMA_MEDIA_DRIVES && queue_media(MEDIA_DISK_EJECT, drive, NULL);
+}
+
+int bma_request_cart_eject(void)
+{
+	return queue_media(MEDIA_CART_EJECT, 0, NULL);
+}
+
+int bma_request_tape_insert(const char *path)
+{
+	return queue_media(MEDIA_TAPE_INSERT, 0, path);
+}
+
+int bma_request_tape_eject(void)
+{
+	return queue_media(MEDIA_TAPE_EJECT, 0, NULL);
+}
+
+static void lock_media(void)
+{
+	while (__atomic_exchange_n(&media_lock, 1, __ATOMIC_ACQUIRE))
+		;
+}
+
+static void unlock_media(void)
+{
+	__atomic_store_n(&media_lock, 0, __ATOMIC_RELEASE);
+}
+
+unsigned bma_request_media(void)
+{
+	return __atomic_add_fetch(&media_wanted, 1, __ATOMIC_ACQ_REL);
+}
+
+/* Copies each path only as far as it goes. */
+int bma_media_get(unsigned ticket, struct bma_media *media)
+{
+	int filled = (int) (__atomic_load_n(&media_filled, __ATOMIC_ACQUIRE) - ticket) >= 0;
+	int i;
+
+	lock_media();
+	for (i = 0; i < BMA_MEDIA_DRIVES; i++) {
+		media->drive_state[i] = media_shown.drive_state[i];
+		Util_strlcpy(media->drive[i], media_shown.drive[i], sizeof(media->drive[i]));
+	}
+	media->cart_type = media_shown.cart_type;
+	Util_strlcpy(media->cart_description, media_shown.cart_description, sizeof(media->cart_description));
+	Util_strlcpy(media->cart, media_shown.cart, sizeof(media->cart));
+	Util_strlcpy(media->cassette, media_shown.cassette, sizeof(media->cassette));
+	unlock_media();
+	return filled;
+}
+
+static int disk_in(int i)
+{
+	return SIO_drive_status[i] == SIO_READ_ONLY || SIO_drive_status[i] == SIO_READ_WRITE;
+}
+
+/* Brings media_shown up to date. Only the emulator writes it, so it is
+   compared without the lock, and the lock is only taken to change a field
+   that differs. */
+static void update_media(void)
+{
+	int type = CARTRIDGE_main.type;
+	const char *path;
+	int i;
+
+	for (i = 0; i < BMA_MEDIA_DRIVES; i++) {
+		int state = SIO_drive_status[i] == SIO_OFF ? BMA_DRIVE_OFF
+		          : disk_in(i) ? BMA_DRIVE_INSERTED : BMA_DRIVE_EMPTY;
+		path = disk_in(i) ? SIO_filename[i] : "";
+		if (state != media_shown.drive_state[i] || strcmp(path, media_shown.drive[i]) != 0) {
+			lock_media();
+			media_shown.drive_state[i] = state;
+			Util_strlcpy(media_shown.drive[i], path, sizeof(media_shown.drive[i]));
+			unlock_media();
+		}
+	}
+
+	if (type <= CARTRIDGE_NONE || type >= CARTRIDGE_TYPE_COUNT)
+		type = CARTRIDGE_NONE;
+	path = type != CARTRIDGE_NONE ? CARTRIDGE_main.filename : "";
+	if (type != media_shown.cart_type || strcmp(path, media_shown.cart) != 0) {
+		lock_media();
+		media_shown.cart_type = type;
+		Util_strlcpy(media_shown.cart_description,
+		             type != CARTRIDGE_NONE && CARTRIDGES[type].description != NULL
+		             ? CARTRIDGES[type].description : "",
+		             sizeof(media_shown.cart_description));
+		Util_strlcpy(media_shown.cart, path, sizeof(media_shown.cart));
+		unlock_media();
+	}
+
+	path = CASSETTE_status != CASSETTE_STATUS_NONE ? CASSETTE_filename : "";
+	if (strcmp(path, media_shown.cassette) != 0) {
+		lock_media();
+		Util_strlcpy(media_shown.cassette, path, sizeof(media_shown.cassette));
+		unlock_media();
+	}
+}
+
+static void do_media_request(const struct media_request *request)
+{
+	int drive = request->drive;
+
+	switch (request->what) {
+	case MEDIA_DISK_INSERT:
+		if (SIO_Mount(drive, request->path, FALSE))
+			Log_print("Web UI: D%d: %s", drive, request->path);
+		else
+			Log_print("Web UI: D%d: cannot insert %s", drive, request->path);
+		break;
+	case MEDIA_DISK_EJECT:
+		if (disk_in(drive - 1)) {
+			Log_print("Web UI: D%d: ejected %s", drive, SIO_filename[drive - 1]);
+			SIO_Dismount(drive);
+		}
+		break;
+	case MEDIA_CART_EJECT:
+		if (CARTRIDGE_main.type != CARTRIDGE_NONE) {
+			Log_print("Web UI: cartridge %s removed", CARTRIDGE_main.filename);
+			CARTRIDGE_RemoveAutoReboot();
+		}
+		break;
+	case MEDIA_TAPE_INSERT:
+		if (CASSETTE_Insert(request->path))
+			Log_print("Web UI: cassette %s", request->path);
+		else
+			Log_print("Web UI: cannot insert cassette %s", request->path);
+		break;
+	case MEDIA_TAPE_EJECT:
+		if (CASSETTE_status != CASSETTE_STATUS_NONE) {
+			Log_print("Web UI: cassette %s ejected", CASSETTE_filename);
+			CASSETTE_Remove();
+		}
+		break;
+	}
+}
+
+/* Does the waiting requests, in order, then brings the record up to date
+   if the web UI has asked since the last time. */
+static void handle_media(void)
+{
+	unsigned done = media_done;
+	unsigned wanted;
+
+	while (done != __atomic_load_n(&media_queued, __ATOMIC_ACQUIRE)) {
+		do_media_request(&media_queue[done % BMA_MEDIA_QUEUE]);
+		__atomic_store_n(&media_done, ++done, __ATOMIC_RELEASE);
+	}
+	wanted = __atomic_load_n(&media_wanted, __ATOMIC_ACQUIRE);
+	if (wanted != media_filled) {
+		update_media();
+		__atomic_store_n(&media_filled, wanted, __ATOMIC_RELEASE);
+	}
+}
+
 static void handle_power_request(void)
 {
 	if (request_power >= 0) {
@@ -779,6 +987,7 @@ static void handle_power_request(void)
 
 static void handle_requests(void)
 {
+	handle_media();
 	if (request_autostart) {
 		request_autostart = FALSE;
 		Log_print("Web UI: starting %s", autostart_path);
@@ -793,11 +1002,12 @@ static void handle_requests(void)
 	handle_power_request();
 }
 
-/* The main loop doesn't run while a menu is open. Reboot and power off
-   happen at once; for anything else this returns TRUE, and the menus are
-   closed (see PLATFORM_Keyboard) so the main loop can do it. */
+/* The main loop doesn't run while a menu is open. Reboot, power off and
+   media requests happen at once; for anything else this returns TRUE, and
+   the menus are closed (see PLATFORM_Keyboard) so the main loop can do it. */
 int BMA_MenuRequests(void)
 {
+	handle_media();
 	handle_power_request();
 	return request_coldstart || request_autostart ||
 	       __atomic_load_n(&web_capture_state, __ATOMIC_ACQUIRE) == CAPTURE_QUEUED;
