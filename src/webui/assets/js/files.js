@@ -20,7 +20,8 @@
 // Modified for BMA800XL from BMC64's src/webui/assets/js/files.js: without
 // BASIC programs and profiles; the USB sticks, listed under Files in the
 // sidebar; the upload progress in a card in the sidebar; inserting disks
-// and tapes without starting them, as atari800's Disk and Tape menus do.
+// and tapes without starting them, as atari800's Disk and Tape menus do;
+// using a hard disk image with the ICD MIO or CSS Black Box.
 //
 // Files view: browse the SD card, upload, download, rename, delete, create
 // folders, autostart, insert disks and tapes, and open the config-file and
@@ -32,6 +33,7 @@
 import { $, fmtBytes, normPath, parentPath, tableSort } from "./util.js";
 import * as api from "./api.js";
 import { openEditor } from "./editor.js";
+import { askReboot, HARD_DISK_NAMES } from "./dashboard.js";
 import { toggleMenu } from "./menu.js";
 import { canRun } from "./machine.js";
 
@@ -59,6 +61,7 @@ function isRunnable(name) {
 const DISK_TYPES = new Set(["atr", "atx", "xfd", "dcm", "pro"]);
 const TAPE_TYPES = new Set(["cas"]);
 const CART_TYPES = new Set(["car", "rom", "bin", "a52"]);
+const HARD_DISK_TYPES = new Set(["img"]);
 
 // What running a file does, as atari800's Autostart does: a disk boots, a
 // cartridge is inserted and the Atari restarted, a program or tape is
@@ -158,6 +161,10 @@ function rowActions(e, path) {
   }
   if (!e.dir && TAPE_TYPES.has(extOf(e.name))) {
     items.push({ label: "Insert in C:", run: () => insertTape(path, e.name) });
+  }
+  if (!e.dir && HARD_DISK_TYPES.has(extOf(e.name))) {
+    items.push({ label: "Use as MIO hard disk", run: () => useHardDisk("mio", path, e.name) });
+    items.push({ label: "Use as Black Box hard disk", run: () => useHardDisk("bb", path, e.name) });
   }
   if (!e.dir && e.edit) {
     items.push({ label: "Edit…", run: () => editFile(path, e.name) });
@@ -366,17 +373,36 @@ function renderListing() {
 
 // ---- run (autostart) ----
 
+// A cartridge asks first: restart, save and restart (kept in after a
+// reboot), or cancel. "cancel" also when the dialog is closed with Esc.
+function askCartStart(name) {
+  const dialog = $("cart-start");
+  $("cart-start-name").textContent = "Start " + name + "?";
+  dialog.returnValue = "cancel";
+  return new Promise((resolve) => {
+    dialog.addEventListener("close", () => resolve(dialog.returnValue || "cancel"), { once: true });
+    dialog.showModal();
+  });
+}
+
 async function runFile(path, name) {
+  let save = false;
+  if (CART_TYPES.has(extOf(name))) {
+    const choice = await askCartStart(name);
+    if (choice === "cancel") return;
+    save = choice === "save";
+  }
   $("fb-status").className = "msg";
   $("fb-status").textContent = "Starting " + name + "…";
   try {
-    await api.autostart(fbVol, path);
+    await api.autostart(fbVol, path, save);
   } catch (e) {
     $("fb-status").className = "msg err";
     $("fb-status").textContent = "Could not start " + name + " — " + e.message;
     return;
   }
-  $("fb-status").textContent = "Started " + name + ".";
+  $("fb-status").textContent = save ? "Started " + name + ", kept in after a reboot."
+                                    : "Started " + name + ".";
 }
 
 // ---- insert (without starting) ----
@@ -415,6 +441,23 @@ async function insertTape(path, name) {
     return;
   }
   $("fb-status").textContent = "Inserted " + name + " in C:";
+}
+
+// The hard disk interface and its disk image, used after a reboot.
+async function useHardDisk(iface, path, name) {
+  const kind = HARD_DISK_NAMES[iface];
+  $("fb-status").className = "msg";
+  $("fb-status").textContent = "Setting the " + kind + " hard disk…";
+  try {
+    await api.setHardDisk(iface, fbVol, path);
+  } catch (e) {
+    showError("Could not use " + name + " as the hard disk — " + e.message);
+    return;
+  }
+  $("fb-status").textContent = name + " is the " + kind + " hard disk after a reboot.";
+  if (await askReboot(name + " is the " + kind + " hard disk.")) {
+    $("fb-status").textContent = "BMA800XL is rebooting.";
+  }
 }
 
 // ---- edit ----

@@ -68,12 +68,15 @@ int BMA_SaveScreenCapture(char *name);
 /* webui_requests.c (the web UI's side is in media_request.h and
    screen_capture_request.h) */
 void bma_request_power(int power_off);
+void bma_request_autostart(const char *path, int save);
 /* Does what was asked for, after each frame. */
 void BMA_HandleRequests(void);
 /* While a menu is open: TRUE when the menus must close for a request. */
 int BMA_MenuRequests(void);
 int BMA_WebCaptureStart(void);
 void BMA_WebCaptureDone(int saved, const char *name);
+/* The hard disk was changed in the menu: shown as waiting for a reboot. */
+void BMA_HardDiskChanged(void);
 
 /* menu.c: returns TRUE to go on to atari800's menu. */
 int BMA_Menu(void);

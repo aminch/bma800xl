@@ -1019,6 +1019,40 @@ else
     fail "webmediamenu" "the screen changed: the menu was closed"
 fi
 
+# The hard disk set from the web UI: saved, and waiting for a reboot.
+mkdir -p "$OUT/webhdd"
+run webhdd 50 "" '120 media\n130 webui hdd mio hd.img\n135 media\n140 webui hdd bb\n145 media\n150 webui hdd off\n155 media\n160 quit\n'
+check_log webhdd "media hdd: off running off reboot 0 disk $" "no hard disk at boot"
+check_log webhdd "Web UI: hard disk ICD MIO hd\.img, after a reboot" "the MIO hard disk is set"
+check_log webhdd "media hdd: mio running off reboot 1 disk hd\.img$" "the MIO and its image are seen, waiting for a reboot"
+check_log webhdd "media hdd: bb running off reboot 1 disk $" "the Black Box is set without an image"
+check_log webhdd "Web UI: hard disk off, after a reboot" "the hard disk is switched off"
+if [ "$(grep 'media hdd:' "$OUT/webhdd/log.txt" | tail -1)" = "[sim] media hdd: off running off reboot 1 disk " ]; then
+    pass "webhdd: switched off, still waiting for a reboot"
+else
+    fail "webhdd" "the hard disk is not seen as off"
+fi
+if grep -q "^pbi=off" "$OUT/webhdd/bma800xl.cfg" 2>/dev/null &&
+   grep -q "^MIO_SCSI_DISK=hd\.img" "$OUT/webhdd/atari800.cfg" 2>/dev/null; then
+    pass "webhdd: saved in bma800xl.cfg and atari800.cfg"
+else
+    fail "webhdd" "the hard disk settings were not saved"
+fi
+
+# Starting a cartridge from the web UI, then with save: only the second is
+# kept in atari800.cfg.
+mkdir -p "$OUT/webcartsave"
+cp "$OUT/webmedia/cart.car" "$OUT/webcartsave/"
+run webcartsave 50 "" '120 webui start cart.car\n140 webui start cart.car save\n150 quit\n'
+check_log webcartsave "Web UI: starting cart\.car" "a cartridge is started"
+# atari800 also writes atari800.cfg at the first boot: only count from the start.
+if [ "$(sed -n '/Web UI: starting/,$p' "$OUT/webcartsave/log.txt" | grep -c 'Writing config file')" = 1 ] &&
+   grep -q "^CARTRIDGE_FILENAME=cart\.car" "$OUT/webcartsave/atari800.cfg" 2>/dev/null; then
+    pass "webcartsave: saved only when asked"
+else
+    fail "webcartsave" "atari800.cfg was not written once, with the cartridge"
+fi
+
 echo "Configuration saved"
 check_log basic "Writing config file" "atari800.cfg written"
 if grep -q "^DISABLE_BASIC=0" "$OUT/basic/atari800.cfg" 2>/dev/null; then

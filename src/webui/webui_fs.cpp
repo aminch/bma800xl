@@ -48,9 +48,10 @@
 
 // Implemented in src/vice_network.cpp.
 extern "C" const char *circle_get_disk_volume(void);
-// Queues a file for the emulator main loop to autostart (interrupt safe;
-// see third_party/common/ui.c).
-extern "C" void emu_autostart_interrupt(const char *path);
+// Queues a file for the emulator main loop to autostart, as BMC64's
+// emu_autostart_interrupt() (third_party/common/ui.c); with SAVE it writes
+// atari800.cfg afterwards. In src/port/webui_requests.c.
+extern "C" void bma_request_autostart(const char *path, int save);
 
 using webhttp::CChunkedResponse;
 
@@ -1092,8 +1093,11 @@ void WebUiFsAutostart(CSocket *socket, const char *query) {
     webhttp::SendText(socket, 400, "Bad Request", "path too long\n");
     return;
   }
-  // Failures are only logged there.
-  emu_autostart_interrupt(volume_path);
+  // Failures are only logged there. save=1 keeps a cartridge in after a
+  // reboot.
+  char save[4] = "";
+  webhttp::QueryParam(query, "save", save, sizeof(save));
+  bma_request_autostart(volume_path, strcmp(save, "1") == 0);
 
   const char *ok = "{\"ok\":true}";
   webhttp::SendResponse(socket, 202, "Accepted", "application/json", ok,

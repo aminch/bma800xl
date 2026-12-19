@@ -37,6 +37,8 @@ extern "C" {
 #define BMA_MEDIA_QUEUE 4
 
 enum bma_drive_state { BMA_DRIVE_OFF, BMA_DRIVE_EMPTY, BMA_DRIVE_INSERTED };
+/* The hard disk interface: none, the ICD MIO or the CSS Black Box. */
+enum bma_hard_disk { BMA_HDD_OFF, BMA_HDD_MIO, BMA_HDD_BB };
 
 /* What is in the Atari. Paths are as atari800 has them; "" when nothing is
    in. Large: keep it out of a task's stack. */
@@ -47,6 +49,14 @@ struct bma_media {
 	char cart_description[64];
 	char cart[BMA_MEDIA_PATH_MAX];
 	char cassette[BMA_MEDIA_PATH_MAX];
+	/* The hard disk interface set ("pbi" in bma800xl.cfg) and the one
+	   running since boot, BMA_HDD_*; the set interface's disk image and
+	   ROM ("" when off); TRUE if a change waits for a reboot. */
+	int hdd_interface;
+	int hdd_running;
+	char hdd_disk[BMA_MEDIA_PATH_MAX];
+	char hdd_rom[BMA_MEDIA_PATH_MAX];
+	int hdd_reboot;
 };
 
 /* Asks the emulator to bring the record of what is in the Atari up to
@@ -73,6 +83,10 @@ int bma_request_disk_off(int drive);
 int bma_request_cart_eject(void);
 int bma_request_tape_insert(const char *path);
 int bma_request_tape_eject(void);
+/* Sets the hard disk interface (BMA_HDD_*) and, unless PATH is NULL or "",
+   its disk image, as the BMA800XL menu's Hard Disk page does: saved in
+   bma800xl.cfg and atari800.cfg, used after a reboot. */
+int bma_request_hard_disk(int interface, const char *path);
 
 #ifdef __cplusplus
 }

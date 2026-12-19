@@ -1099,6 +1099,7 @@ static int hard_disk_menu(void)
 			int i = BMA_MenuChoose("Hard Disk Interface", interface_names, index);
 			if (i >= 0 && i != index) {
 				BMA_MenuSaveSetting("pbi", interfaces[i]);
+				BMA_HardDiskChanged();
 				reboot_needed = TRUE;
 			}
 			break;
@@ -1115,6 +1116,7 @@ static int hard_disk_menu(void)
 				PBI_BB_ReadConfig(option == H_ROM ? "BLACK_BOX_ROM" : "BB_SCSI_DISK", path);
 			if (!CFG_WriteConfig())
 				UI_driver->fMessage("Cannot save atari800.cfg", 1);
+			BMA_HardDiskChanged();
 			reboot_needed = TRUE;
 			break;
 		}

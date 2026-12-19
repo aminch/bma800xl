@@ -99,13 +99,21 @@ EDIT_MAX = 256 * 1024
 
 ARGS = None
 
-# What the mock Atari has in its drives, cartridge slot and cassette
-# recorder; it starts with D1: and D2: on and empty, the rest off.
+# What the mock Atari has in its drives, cartridge slot, cassette recorder
+# and hard disk; it starts with D1: and D2: on and empty, the rest off,
+# and no hard disk.
 MEDIA = {
     "drives": [{"unit": u, "state": "empty" if u <= 2 else "off", "vol": "", "path": ""}
                for u in range(1, 9)],
     "cart": {"type": 0, "name": "", "vol": "", "path": ""},
     "cassette": {"vol": "", "path": ""},
+    "hard_disk": {"interface": "off", "running": "off", "vol": "", "path": "",
+                  "rom": {"vol": "", "path": ""}, "reboot_needed": False},
+}
+# Each hard disk interface's own disk image and ROM, as atari800.cfg keeps them.
+HARD_DISKS = {
+    "mio": {"vol": "", "path": "", "rom": {"vol": "SD", "path": "/roms/mio.rom"}},
+    "bb": {"vol": "", "path": "", "rom": {"vol": "SD", "path": "/roms/blackbox.rom"}},
 }
 
 
@@ -213,6 +221,9 @@ class Handler(BaseHTTPRequestHandler):
             if not self.headers.get("X-BMA800XL-Web"):
                 return self._send(403, "missing X-BMA800XL-Web header\n")
             sys.stderr.write("  [mock] %s (no-op)\n" % path)
+            # After a reboot the hard disk set is the one running.
+            hdd = MEDIA["hard_disk"]
+            hdd.update(running=hdd["interface"], reboot_needed=False)
             return self._json(202, {"ok": True})
         if path == "/api/reset":
             self._drain_body()
@@ -239,7 +250,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.api_fs_autostart(parsed.query)
         if path in ("/api/drive/attach", "/api/drive/detach", "/api/drive/off",
                     "/api/cart/detach",
-                    "/api/tape/attach", "/api/tape/detach"):
+                    "/api/tape/attach", "/api/tape/detach",
+                    "/api/hard-disk/set"):
             return self.api_media(path, parsed.query)
         return self._send(404, "not found\n")
 
@@ -322,6 +334,7 @@ class Handler(BaseHTTPRequestHandler):
             "drives": [dict(d) for d in MEDIA["drives"]],
             "cart": dict(MEDIA["cart"]),
             "cassette": dict(MEDIA["cassette"]),
+            "hard_disk": json.loads(json.dumps(MEDIA["hard_disk"])),
         })
 
     def api_volumes(self):
@@ -521,7 +534,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(400, "not an autostartable file type\n")
         if not os.path.isfile(target):
             return self._send(404, "no such file\n")
-        sys.stderr.write("  [mock] autostart %s (no-op)\n" % target)
+        save = (urllib.parse.parse_qs(query).get("save") or [""])[0] == "1"
+        sys.stderr.write("  [mock] autostart %s%s (no-op)\n" % (target, ", save" if save else ""))
         self._json(202, {"ok": True})
 
     def api_media(self, path, query):
@@ -538,7 +552,25 @@ class Handler(BaseHTTPRequestHandler):
                 unit = 0
             if not 1 <= unit <= 8:
                 return self._send(400, "unit must be 1 to 8\n")
-        if path.endswith("/attach"):
+        if path == "/api/hard-disk/set":
+            iface = (q.get("interface") or [""])[0]
+            if iface not in ("off", "mio", "bb"):
+                return self._send(400, "interface must be off, mio or bb\n")
+            rel = (q.get("path") or [""])[0]
+            hdd = MEDIA["hard_disk"]
+            if iface != "off" and rel:
+                target = self.vol_join(q, rel)
+                if target is None or rel == "/":
+                    return self._send(400, "bad path\n")
+                if not os.path.isfile(target):
+                    return self._send(404, "no such file\n")
+                HARD_DISKS[iface].update(vol=(q.get("vol") or ["SD"])[0], path=rel)
+            if iface != hdd["interface"] or rel:
+                hdd["reboot_needed"] = True
+            hdd["interface"] = iface
+            own = HARD_DISKS.get(iface, {"vol": "", "path": "", "rom": {"vol": "", "path": ""}})
+            hdd.update(vol=own["vol"], path=own["path"], rom=dict(own["rom"]))
+        elif path.endswith("/attach"):
             rel = (q.get("path") or [""])[0]
             target = self.vol_join(q, rel)
             if target is None or rel in ("", "/"):

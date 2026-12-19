@@ -19,8 +19,9 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  *
- * Moved from platform.c. emu_autostart_interrupt() keeps BMC64's name; the
- * media queue follows BMC64's emu_media_interrupt() (third_party/common/ui.c).
+ * Moved from platform.c. bma_request_autostart() follows BMC64's
+ * emu_autostart_interrupt(), the media queue its emu_media_interrupt()
+ * (third_party/common/ui.c).
  */
 
 #include "config.h"
@@ -32,7 +33,10 @@
 #include "atari.h"
 #include "cartridge.h"
 #include "cassette.h"
+#include "cfg.h"
 #include "log.h"
+#include "pbi_bb.h"
+#include "pbi_mio.h"
 #include "sio.h"
 #include "util.h"
 
@@ -50,6 +54,7 @@
 static volatile int request_power = -1;   /* 0 reboot, 1 power off */
 static volatile int request_coldstart = FALSE;
 static volatile int request_autostart = FALSE;
+static int autostart_save = FALSE;
 static char autostart_path[FILENAME_MAX];
 
 enum {
@@ -114,12 +119,15 @@ void bma_request_coldstart(void)
 	request_coldstart = TRUE;
 }
 
-/* Name kept from BMC64, whose web UI code calls it. */
-void emu_autostart_interrupt(const char *path)
+/* SAVE writes atari800.cfg once the file is started, so a cartridge is
+   still in after a reboot. */
+void bma_request_autostart(const char *path, int save)
 {
 	Util_strlcpy(autostart_path, path, sizeof(autostart_path));
+	autostart_save = save;
 	request_autostart = TRUE;
 }
+
 
 /* ---- Media requests from the web UI (media_request.h) ---------------------- */
 
@@ -129,7 +137,7 @@ void emu_autostart_interrupt(const char *path)
 
 enum {
 	MEDIA_DISK_INSERT, MEDIA_DISK_EJECT, MEDIA_DISK_OFF, MEDIA_CART_EJECT,
-	MEDIA_TAPE_INSERT, MEDIA_TAPE_EJECT
+	MEDIA_TAPE_INSERT, MEDIA_TAPE_EJECT, MEDIA_HARD_DISK
 };
 
 struct media_request {
@@ -197,6 +205,81 @@ int bma_request_tape_eject(void)
 	return queue_media(MEDIA_TAPE_EJECT, 0, NULL);
 }
 
+/* The interface is passed in the request's drive field. */
+int bma_request_hard_disk(int interface, const char *path)
+{
+	return interface >= BMA_HDD_OFF && interface <= BMA_HDD_BB
+	       && queue_media(MEDIA_HARD_DISK, interface, path);
+}
+
+/* ---- Hard disk ---- */
+
+/* "pbi" in bma800xl.cfg, as the menu's Hard Disk page saves it. */
+static const char *const hdd_values[] = {"off", "mio", "bb"};
+static const char *const hdd_names[] = {"", "ICD MIO", "CSS Black Box"};
+
+/* Set when the hard disk was changed, by the web UI or the menu. */
+static int hdd_changed = FALSE;
+
+void BMA_HardDiskChanged(void)
+{
+	hdd_changed = TRUE;
+}
+
+static int hdd_setting(void)
+{
+	const char *value = host_option("pbi", "off");
+	return strcmp(value, "mio") == 0 ? BMA_HDD_MIO
+	     : strcmp(value, "bb") == 0 ? BMA_HDD_BB : BMA_HDD_OFF;
+}
+
+static const char *hdd_disk(int interface)
+{
+	const char *disk = interface == BMA_HDD_MIO ? PBI_MIO_DiskFilename()
+	                 : interface == BMA_HDD_BB ? PBI_BB_DiskFilename() : "";
+	return Util_filenamenotset(disk) ? "" : disk;
+}
+
+static const char *hdd_rom(int interface)
+{
+	const char *rom = interface == BMA_HDD_MIO ? PBI_MIO_RomFilename()
+	                : interface == BMA_HDD_BB ? PBI_BB_RomFilename() : "";
+	return Util_filenamenotset(rom) ? "" : rom;
+}
+
+/* As hard_disk_menu() in menu.c: the interface in bma800xl.cfg, the disk
+   image in atari800.cfg. */
+static void set_hard_disk(int interface, const char *path)
+{
+	int changed = FALSE;
+
+	if (interface != hdd_setting()) {
+		if (!host_option_set("pbi", hdd_values[interface]) || !host_options_save()) {
+			Log_print("Web UI: cannot save bma800xl.cfg");
+			return;
+		}
+		changed = TRUE;
+	}
+	if (interface != BMA_HDD_OFF && path[0] != '\0' && strcmp(path, hdd_disk(interface)) != 0) {
+		char disk[BMA_MEDIA_PATH_MAX];
+		Util_strlcpy(disk, path, sizeof(disk));
+		if (interface == BMA_HDD_MIO)
+			PBI_MIO_ReadConfig("MIO_SCSI_DISK", disk);
+		else
+			PBI_BB_ReadConfig("BB_SCSI_DISK", disk);
+		if (!CFG_WriteConfig())
+			Log_print("Web UI: cannot save atari800.cfg");
+		changed = TRUE;
+	}
+	if (changed) {
+		hdd_changed = TRUE;
+		if (interface == BMA_HDD_OFF)
+			Log_print("Web UI: hard disk off, after a reboot");
+		else
+			Log_print("Web UI: hard disk %s %s, after a reboot", hdd_names[interface], hdd_disk(interface));
+	}
+}
+
 static void lock_media(void)
 {
 	while (__atomic_exchange_n(&media_lock, 1, __ATOMIC_ACQUIRE))
@@ -228,6 +311,11 @@ int bma_media_get(unsigned ticket, struct bma_media *media)
 	Util_strlcpy(media->cart_description, media_shown.cart_description, sizeof(media->cart_description));
 	Util_strlcpy(media->cart, media_shown.cart, sizeof(media->cart));
 	Util_strlcpy(media->cassette, media_shown.cassette, sizeof(media->cassette));
+	media->hdd_interface = media_shown.hdd_interface;
+	media->hdd_running = media_shown.hdd_running;
+	Util_strlcpy(media->hdd_disk, media_shown.hdd_disk, sizeof(media->hdd_disk));
+	Util_strlcpy(media->hdd_rom, media_shown.hdd_rom, sizeof(media->hdd_rom));
+	media->hdd_reboot = media_shown.hdd_reboot;
 	unlock_media();
 	return filled;
 }
@@ -278,6 +366,24 @@ static void update_media(void)
 		Util_strlcpy(media_shown.cassette, path, sizeof(media_shown.cassette));
 		unlock_media();
 	}
+
+	{
+		int interface = hdd_setting();
+		int running = PBI_MIO_enabled ? BMA_HDD_MIO : PBI_BB_enabled ? BMA_HDD_BB : BMA_HDD_OFF;
+		const char *disk = hdd_disk(interface);
+		const char *rom = hdd_rom(interface);
+		if (interface != media_shown.hdd_interface || running != media_shown.hdd_running
+		    || hdd_changed != media_shown.hdd_reboot || strcmp(disk, media_shown.hdd_disk) != 0
+		    || strcmp(rom, media_shown.hdd_rom) != 0) {
+			lock_media();
+			media_shown.hdd_interface = interface;
+			media_shown.hdd_running = running;
+			Util_strlcpy(media_shown.hdd_disk, disk, sizeof(media_shown.hdd_disk));
+			Util_strlcpy(media_shown.hdd_rom, rom, sizeof(media_shown.hdd_rom));
+			media_shown.hdd_reboot = hdd_changed;
+			unlock_media();
+		}
+	}
 }
 
 static void do_media_request(const struct media_request *request)
@@ -324,6 +430,9 @@ static void do_media_request(const struct media_request *request)
 			CASSETTE_Remove();
 		}
 		break;
+	case MEDIA_HARD_DISK:
+		set_hard_disk(drive, request->path);
+		break;
 	}
 }
 
@@ -369,6 +478,8 @@ void BMA_HandleRequests(void)
 		Log_print("Web UI: starting %s", autostart_path);
 		if (AFILE_OpenFile(autostart_path, TRUE, 1, FALSE) == AFILE_ERROR)
 			Log_print("Cannot start %s", autostart_path);
+		else if (autostart_save && !CFG_WriteConfig())
+			Log_print("Web UI: cannot save atari800.cfg");
 	}
 	if (request_coldstart) {
 		request_coldstart = FALSE;

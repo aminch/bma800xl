@@ -97,6 +97,7 @@ open.
 | `POST /api/cart/detach` | header | Remove the cartridge *(since 1.9.0)* |
 | `POST /api/tape/attach` | header | Insert a tape image in the cassette recorder *(since 1.9.0)* |
 | `POST /api/tape/detach` | header | Eject the tape *(since 1.9.0)* |
+| `POST /api/hard-disk/set` | header | Set the hard disk, used after a reboot *(since 1.9.0)* |
 | `POST /api/reboot` | header | Restart BMA800XL |
 | `POST /api/shutdown` | header | Power off |
 | `POST /api/webui/disable` | | Stop the web UI until the next boot |
@@ -129,7 +130,9 @@ open.
     {"unit": 3, "state": "off", "vol": "", "path": ""}
   ],
   "cart": {"type": 1, "name": "Standard 8 KB cartridge", "vol": "SD", "path": "/carts/basic.car"},
-  "cassette": {"vol": "", "path": ""}
+  "cassette": {"vol": "", "path": ""},
+  "hard_disk": {"interface": "mio", "running": "mio", "vol": "SD", "path": "/hdd/mio.img",
+                "rom": {"vol": "SD", "path": "/roms/mio.rom"}, "reboot_needed": false}
 }
 ```
 
@@ -153,8 +156,9 @@ open.
 | `drives` | Drives D1: to D8:, in order. `state` is `off` (switched off in the menu), `empty` or `inserted`. `vol` and `path` name the disk image as you'd pass them to the file calls, or are both `""` when the drive has none. An image opened from somewhere other than the SD card or a USB stick is shown as atari800 has it. *Since 1.9.0.* |
 | `cart` | The cartridge: atari800's cartridge `type` number and its `name`, with `vol` and `path` as for a drive. `type` is `0` and the rest `""` when there is none. *Since 1.9.0.* |
 | `cassette` | The tape in the cassette recorder, with `vol` and `path` as for a drive. *Since 1.9.0.* |
+| `hard_disk` | The hard disk. `interface` is the one set: `off`, `mio` (ICD MIO) or `bb` (CSS Black Box); `running` the one running since boot, `off` if it couldn't start (the log says why). `vol` and `path` are the set interface's disk image and `rom` its ROM, as for a drive, `""` when off or not set. `reboot_needed` is `true` after a change in the web UI or the menu, until a reboot. *Since 1.9.0.* |
 
-`drives`, `cart` and `cassette` are read from the emulator when you ask, so
+`drives`, `cart`, `cassette` and `hard_disk` are read from the emulator when you ask, so
 status takes up to a frame longer to answer. If the emulator is busy for
 more than a quarter of a second, the last values read are sent instead.
 
@@ -240,12 +244,14 @@ Renames `path` to `to`, a bare name in the same folder, with the same name
 rules as mkdir. Changing only the case of a name is allowed. Errors: `404` if
 not found, `409` if `to` is taken, `403` if either name is protected.
 
-### POST /api/fs/autostart?vol=&path=
+### POST /api/fs/autostart?vol=&path=&save=
 
 Starts the file on the Atari, as *Run Atari Program* in the menu does: a
 disk image is put in D1: and booted, a program or BASIC file is loaded and
 run, a cartridge is inserted and the Atari restarted, a tape is loaded. The
-accepted extensions are in `caps.run` (`400` for others). Queued: `202`; a
+accepted extensions are in `caps.run` (`400` for others). With `save=1`
+*(since 1.9.0)* atari800.cfg is saved afterwards, as *Save Configuration*
+in the menu, so a cartridge is still in after a reboot. Queued: `202`; a
 file atari800 can't use is only reported in the log. Errors: `404` if not
 found.
 
@@ -307,6 +313,15 @@ Errors: `404` if the file doesn't exist, `503` as for attach.
 ### POST /api/tape/detach *(header, since 1.9.0)*
 
 Ejects the tape. Queued: `202`. Errors: `503` as for attach.
+
+### POST /api/hard-disk/set?interface=&vol=&path= *(header, since 1.9.0)*
+
+Sets the hard disk, as the menu's Hard Disk page does: `interface` is `off`,
+`mio` or `bb`, and `vol` and `path` the disk image for it. Leave the path
+out to keep the interface's own image. It is saved and used after a reboot
+(`POST /api/reboot`); `hard_disk` in `GET /api/status` shows it with
+`reboot_needed`. Queued: `202`. Errors: `400` for another `interface`,
+`404` if the file doesn't exist, `503` as for attach.
 
 ### POST /api/reboot, POST /api/shutdown *(header)*
 

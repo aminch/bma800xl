@@ -20,7 +20,7 @@
 // Modified for BMA800XL from BMC64's src/webui/assets/js/dashboard.js:
 // BMA800XL's name and version, without profiles; a storage bar for each
 // USB stick; the Media card (from BMC64's Drives card): the Atari's drives
-// D1: to D8:, cartridge and cassette.
+// D1: to D8:, cartridge, cassette and hard disk.
 //
 // Dashboard view and the Pi/system controls: status polling, hardware and
 // storage meters, what is in the Atari, and the reboot / shut down / hard
@@ -180,18 +180,25 @@ function imageWhere(image) {
   return (image.vol ? image.vol + ":" : "") + image.path;
 }
 
-// One row: label, image name (or `none`) and a button, or an empty cell.
-// `button` is {text, title, ask, run, done}; "ask" is a question to
-// confirm first.
-function mediaRow(box, label, image, none, button, off) {
+// One row: label, image name (or `none`) with any `tags` ({text, cls})
+// after it, and a button, or an empty cell. `button` is {text, title, ask,
+// run, done, after}; "ask" is a question to confirm first, "after" runs
+// once the request is sent.
+function mediaRow(box, label, image, none, button, off, tags = []) {
   const unit = document.createElement("span");
-  unit.className = "unit" + (off ? " off" : "");
+  unit.className = "unit";
   unit.textContent = label;
   const img = document.createElement("span");
   const name = imageName(image);
   img.className = "img" + (name ? "" : off ? " off" : " empty");
   img.textContent = name || none;
   if (name) img.title = imageWhere(image);
+  for (const tag of tags) {
+    const t = document.createElement("span");
+    t.className = "tag " + (tag.cls || "");
+    t.textContent = tag.text;
+    img.append(" ", t);
+  }
   box.append(unit, img);
   if (button) {
     const b = document.createElement("button");
@@ -200,7 +207,7 @@ function mediaRow(box, label, image, none, button, off) {
     b.title = button.title;
     b.addEventListener("click", () => {
       if (button.ask && !confirm(button.ask)) return;
-      mediaRequest(b, button.run, button.done);
+      mediaRequest(b, button.run, button.done, button.after);
     });
     box.appendChild(b);
   } else {
@@ -214,7 +221,7 @@ function mediaMsg(text, err) {
 }
 
 // Sends one request; the next status shows its result.
-async function mediaRequest(button, run, done) {
+async function mediaRequest(button, run, done, after) {
   button.disabled = true;
   try {
     await run();
@@ -225,6 +232,36 @@ async function mediaRequest(button, run, done) {
     return;
   }
   pollStatusSoon();
+  if (after) await after();
+}
+
+// The hard disk interface's name, as in BMA800XL's menu.
+export const HARD_DISK_NAMES = { mio: "ICD MIO", bb: "CSS Black Box" };
+
+// A hard disk change is used after a reboot: offers to reboot now. TRUE if
+// rebooting.
+export async function askReboot(what) {
+  if (!confirm(what + "\n\nThe change takes effect after a reboot. Reboot BMA800XL now?")) return false;
+  await rebootNow();
+  return true;
+}
+
+// The hard disk: its disk image and interface, whether a change waits for
+// a reboot (or the interface didn't start), and Remove.
+function hardDiskRow(box, hdd) {
+  const tags = [];
+  const on = hdd.interface !== "off";
+  if (on) tags.push({ text: HARD_DISK_NAMES[hdd.interface] || hdd.interface, cls: "kind" });
+  if (hdd.reboot_needed) {
+    tags.push({ text: "after a reboot", cls: "note" });
+  } else if (on && hdd.running !== hdd.interface) {
+    tags.push({ text: "not started: see the log", cls: "note" });
+  }
+  mediaRow(box, "HDD", on ? hdd : null, on ? "no disk image" : "none", on && {
+    text: "Remove", title: "Remove the hard disk (after a reboot)",
+    run: () => api.setHardDisk("off"), done: "Hard disk removed.",
+    after: () => askReboot("The hard disk is removed."),
+  }, false, tags);
 }
 
 // A drive: Eject with a disk in, Off when empty, nothing when off.
@@ -246,8 +283,8 @@ function driveRow(box, d) {
   }
 }
 
-// Drives D1: to D8:, the cartridge and the cassette, from "drives", "cart"
-// and "cassette" in /api/status (left out by devices too old to have
+// Drives D1: to D8:, the cartridge, the cassette and the hard disk, from
+// "drives", "cart", "cassette" and "hard_disk" in /api/status (left out by devices too old to have
 // them, which hides the card). D5: to D8: are one "Show" row while all
 // are off.
 function renderMedia(s) {
@@ -284,6 +321,8 @@ function renderMedia(s) {
     text: "Eject", title: "Eject " + tapeName,
     run: () => api.detachTape(), done: "Ejected " + tapeName + ".",
   });
+
+  if (s.hard_disk) hardDiskRow(box, s.hard_disk);
 }
 
 // A storage bar for the SD card and each USB stick plugged in.

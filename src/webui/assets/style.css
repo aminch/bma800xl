@@ -400,8 +400,25 @@ a:hover { text-decoration: underline; }
 .drives .unit { color: var(--muted); font-family: var(--mono); }
 .drives .img { min-width: 0; word-break: break-word; }
 .drives .img.empty { color: var(--dim); }
-.drives .unit.off, .drives .img.off { color: var(--dim); opacity: 0.6; }
+.drives .img.off { color: var(--dim); opacity: 0.6; }
 .drives .btn { padding: 3px 10px; font-size: 12.5px; }
+.drives .tag { font-size: 12px; white-space: nowrap; }
+/* The hard disk's interface, as a chip. */
+.drives .tag.kind {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 8px;
+  color: var(--gold);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+  vertical-align: 1px;
+}
+.drives .tag.note { color: var(--gold); }
 .drives .more { padding: 0; background: none; border: none; color: var(--gold); font: inherit; cursor: pointer; text-align: left; }
 .drives .more:hover { text-decoration: underline; }
 #media-card .fb-note { margin: 12px 0 0; }
@@ -483,7 +500,7 @@ a:hover { text-decoration: underline; }
 .capture-card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
 .capture-card-actions a { text-decoration: none; }
 .capture-delete { color: var(--red); }
-#capture-preview {
+#capture-preview, #cart-start {
   position: fixed;
   inset: auto;
   margin: 0;
@@ -493,8 +510,11 @@ a:hover { text-decoration: underline; }
   overflow: auto;
   overscroll-behavior: contain;
 }
-#capture-preview::backdrop { background: rgba(0, 0, 0, 0.65); }
-#capture-preview-name { display: block; overflow-wrap: anywhere; text-transform: none; }
+/* In the middle of the window. */
+#cart-start { inset: 0; margin: auto; height: fit-content; }
+#cart-start .fb-note { margin: 0; }
+#capture-preview::backdrop, #cart-start::backdrop { background: rgba(0, 0, 0, 0.65); }
+#capture-preview-name, #cart-start-name { display: block; overflow-wrap: anywhere; text-transform: none; }
 #capture-preview-status:empty { display: none; }
 #capture-image {
   display: block;

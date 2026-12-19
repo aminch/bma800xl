@@ -41,6 +41,7 @@ import urllib.request
 ARGS = None
 
 DRIVE_STATE = {"off": "off", "empty": "empty", "inserted": ""}
+HARD_DISK = {"off": "off", "mio": "ICD MIO", "bb": "CSS Black Box"}
 
 
 class ApiError(Exception):
@@ -89,6 +90,16 @@ def show_media(status):
     cart = status.get("cart") or {}
     print("  Cart: %s" % ("%s  (%s)" % (image(cart), cart.get("name")) if cart.get("type") else "none"))
     print("  C:   %s" % (image(status.get("cassette") or {}) or "none"))
+    hdd = status.get("hard_disk")
+    if hdd:
+        line = HARD_DISK.get(hdd["interface"], hdd["interface"])
+        if hdd["interface"] != "off":
+            line += "  %s" % (image(hdd) or "(no disk image)")
+        if hdd["reboot_needed"]:
+            line += "  (after a reboot)"
+        elif hdd["running"] != hdd["interface"]:
+            line += "  (not started: see the log)"
+        print("  HDD:  %s" % line)
 
 
 def ask(prompt, default=None):
@@ -213,10 +224,35 @@ def cmd_tape_eject():
     show_after()
 
 
+def cmd_hard_disk():
+    print("  1) Off  2) ICD MIO  3) CSS Black Box")
+    iface = {"1": "off", "2": "mio", "3": "bb"}.get(ask("Interface", "2"))
+    if iface is None:
+        raise ApiError("not 1, 2 or 3")
+    params = {"interface": iface}
+    if iface != "off" and ask("Choose a disk image? (y/n)", "y").lower() == "y":
+        picked = pick_file("Hard disk image")
+        if not picked:
+            return
+        params.update(vol=picked[0], path=picked[1])
+    call("POST", "/api/hard-disk/set", params)
+    print("  Queued. Used after a reboot.")
+    show_after()
+
+
+def cmd_reboot():
+    if ask("Reboot BMA800XL? (y/n)", "n").lower() == "y":
+        call("POST", "/api/reboot")
+        print("  Rebooting.")
+
+
 def cmd_autostart():
     picked = pick_file("Start a file")
     if picked:
-        call("POST", "/api/fs/autostart", {"vol": picked[0], "path": picked[1]})
+        params = {"vol": picked[0], "path": picked[1]}
+        if ask("Keep it in after a reboot (saves atari800.cfg)? (y/n)", "n").lower() == "y":
+            params["save"] = "1"
+        call("POST", "/api/fs/autostart", params)
         print("  Queued.")
         show_after(1.0)
 
@@ -241,9 +277,11 @@ COMMANDS = [
     ("Remove the cartridge", cmd_cart_remove),
     ("Insert a tape", cmd_tape_insert),
     ("Eject the tape", cmd_tape_eject),
+    ("Set the hard disk", cmd_hard_disk),
     ("Start a file (autostart)", cmd_autostart),
     ("Cold start the Atari", cmd_reset),
     ("Take a screen capture", cmd_capture),
+    ("Reboot BMA800XL", cmd_reboot),
 ]
 
 

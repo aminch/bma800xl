@@ -35,8 +35,9 @@
 // POST /api/fs/upload, POST /api/fs/save, POST /api/fs/delete,
 // POST /api/fs/mkdir, POST /api/fs/rename, POST /api/fs/autostart,
 // POST /api/screen-capture, POST /api/drive/attach, POST /api/drive/detach,
-// POST /api/drive/off, POST /api/cart/detach, POST /api/tape/attach, POST /api/tape/detach (in
-// webui_media.cpp), POST /api/webui/disable. docs/API.md describes them.
+// POST /api/drive/off, POST /api/cart/detach, POST /api/tape/attach,
+// POST /api/tape/detach, POST /api/hard-disk/set (in webui_media.cpp),
+// POST /api/webui/disable. docs/API.md describes them.
 //
 // When a PIN is configured, every request must carry HTTP Basic Auth
 // (Authorization: Basic base64(<user>:<pin>)); the username is ignored.
@@ -256,8 +257,8 @@ void JsonText(const char *s, char *out, unsigned out_size) {
 
 // What is in the Atari (webui_media.cpp), and the whole status reply. Each
 // path can be up to FILENAME_MAX; kept off the task's stack.
-char s_media_json[16 * 1024];
-char s_status[17 * 1024];
+char s_media_json[20 * 1024];
+char s_status[21 * 1024];
 
 void HandleStatus(CSocket *socket) {
   char ip[32];
@@ -625,7 +626,8 @@ boolean HandleConnection(CSocket *socket, const CIPAddress &client_ip,
                   strcmp(target, "/api/drive/off") == 0 ||
                   strcmp(target, "/api/cart/detach") == 0 ||
                   strcmp(target, "/api/tape/attach") == 0 ||
-                  strcmp(target, "/api/tape/detach") == 0)) {
+                  strcmp(target, "/api/tape/detach") == 0 ||
+                  strcmp(target, "/api/hard-disk/set") == 0)) {
     // Same cross-site protection as /api/fs/save above.
     if (!HasHeader(request, "x-bma800xl-web:")) {
       SendText(socket, 403, "Forbidden", "missing X-BMA800XL-Web header\n");
@@ -641,8 +643,10 @@ boolean HandleConnection(CSocket *socket, const CIPAddress &client_ip,
       WebUiMediaCartDetach(socket);
     } else if (strcmp(target, "/api/tape/attach") == 0) {
       WebUiMediaTapeAttach(socket, query);
-    } else {
+    } else if (strcmp(target, "/api/tape/detach") == 0) {
       WebUiMediaTapeDetach(socket);
+    } else {
+      WebUiMediaHardDiskSet(socket, query);
     }
     return FALSE;
   }

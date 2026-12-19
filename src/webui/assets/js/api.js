@@ -91,8 +91,10 @@ export const deleteFile = (vol, path, { recursive = false } = {}) =>
   post("/api/fs/delete?" + fsQuery(vol, path) + (recursive ? "&recursive=1" : ""),
        recursive ? { headers: WEB_HEADER } : undefined);
 
-export const autostart = (vol, path) =>
-  post("/api/fs/autostart?" + fsQuery(vol, path));
+// With `save`, atari800.cfg is written afterwards: a cartridge stays in
+// after a reboot.
+export const autostart = (vol, path, save = false) =>
+  post("/api/fs/autostart?" + fsQuery(vol, path) + (save ? "&save=1" : ""));
 
 // ---- media ----
 
@@ -111,6 +113,11 @@ export const detachCart = () => post("/api/cart/detach", { headers: WEB_HEADER }
 export const attachTape = (vol, path) =>
   post("/api/tape/attach?" + fsQuery(vol, path), { headers: WEB_HEADER });
 export const detachTape = () => post("/api/tape/detach", { headers: WEB_HEADER });
+// `iface` is "off", "mio" or "bb"; without a path the interface keeps its
+// disk image. Used after a reboot.
+export const setHardDisk = (iface, vol, path) =>
+  post("/api/hard-disk/set?interface=" + iface + (path ? "&" + fsQuery(vol, path) : ""),
+       { headers: WEB_HEADER });
 
 // Replace an editable config file with `text`.
 export const saveFile = (vol, path, text) =>

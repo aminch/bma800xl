@@ -1,6 +1,7 @@
 //
 // webui_media.cpp - the web UI's media endpoints: what is in the Atari's
-// drives, cartridge slot and cassette recorder, and inserting and ejecting.
+// drives, cartridge slot and cassette recorder, and inserting and ejecting;
+// the hard disk, and setting it.
 //
 // BMA800XL - A bare metal Atari 800XL emulator for Raspberry Pi
 // Copyright (C) 2026 aminch <https://github.com/aminch>
@@ -22,7 +23,8 @@
 // WebUiFsDriveAttach, AppendTo, AppendImageFields, WebUiFsDrivesJson,
 // WebUiFsCartJson): drives D1: to D8: instead of 8 to 11, with their
 // state, and switching one off; the cartridge's type; the cassette; the
-// record comes from the emulator through src/port/media_request.h.
+// hard disk; the record comes from the emulator through
+// src/port/media_request.h.
 // docs/API.md describes the endpoints.
 //
 
@@ -56,6 +58,8 @@ const unsigned WEBUI_MEDIA_WAIT_MS = 250;
 struct bma_media s_media;
 
 const char *const kDriveState[] = {"off", "empty", "inserted"};
+// BMA_HDD_*, as "pbi" in bma800xl.cfg.
+const char *const kHardDisk[] = {"off", "mio", "bb"};
 
 // Appends text to out[*used..size). FALSE if it doesn't fit.
 boolean AppendTo(const char *text, char *out, unsigned size, unsigned *used) {
@@ -149,6 +153,19 @@ int WebUiMediaJson(char *out, unsigned size) {
       !AppendTo("}", out, size, &used)) {
     return -1;
   }
+  char hdd_text[64];
+  snprintf(hdd_text, sizeof(hdd_text),
+           ",\"hard_disk\":{\"interface\":\"%s\",\"running\":\"%s\",",
+           kHardDisk[s_media.hdd_interface], kHardDisk[s_media.hdd_running]);
+  if (!AppendTo(hdd_text, out, size, &used) ||
+      !AppendImageFields(s_media.hdd_disk, out, size, &used) ||
+      !AppendTo(",\"rom\":{", out, size, &used) ||
+      !AppendImageFields(s_media.hdd_rom, out, size, &used) ||
+      !AppendTo(s_media.hdd_reboot ? "},\"reboot_needed\":true}"
+                                   : "},\"reboot_needed\":false}",
+                out, size, &used)) {
+    return -1;
+  }
   return (int) used;
 }
 
@@ -199,6 +216,29 @@ void WebUiMediaTapeAttach(CSocket *socket, const char *query) {
 
 void WebUiMediaTapeDetach(CSocket *socket) {
   SendQueued(socket, bma_request_tape_eject());
+}
+
+void WebUiMediaHardDiskSet(CSocket *socket, const char *query) {
+  char text[8] = "";
+  webhttp::QueryParam(query, "interface", text, sizeof(text));
+  int interface = -1;
+  for (int i = BMA_HDD_OFF; i <= BMA_HDD_BB; i++) {
+    if (strcmp(text, kHardDisk[i]) == 0) interface = i;
+  }
+  if (interface < 0) {
+    webhttp::SendText(socket, 400, "Bad Request",
+                      "interface must be off, mio or bb\n");
+    return;
+  }
+  // The disk image is optional: without one the interface keeps its own.
+  char volume_path[600] = "";
+  char path[600];
+  if (interface != BMA_HDD_OFF &&
+      webhttp::QueryParam(query, "path", path, sizeof(path)) && path[0] != '\0' &&
+      !WebUiFsResolveFile(socket, query, volume_path, sizeof(volume_path))) {
+    return;
+  }
+  SendQueued(socket, bma_request_hard_disk(interface, volume_path));
 }
 
 #endif  // BMC64_WEBUI

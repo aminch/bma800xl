@@ -38,7 +38,8 @@
  *   <frame> audio                  print audio statistics
  *   <frame> webui <reboot|coldstart|capture>  a request from the web UI
  *   <frame> webui disk <1-8> <file>, webui diskeject <1-8>, webui diskoff <1-8>,
- *           webui carteject, webui tape <file>, webui tapeeject
+ *           webui carteject, webui tape <file>, webui tapeeject,
+ *           webui hdd <off|mio|bb> [file], webui start <file> [save]
  *                                  a media request from it
  *   <frame> media                  ask for what the web UI sees in the Atari,
  *                                  printed once the emulator has answered
@@ -58,6 +59,7 @@
 #include "../../src/port/screen_capture_request.h"
 void bma_request_power(int power_off);
 void bma_request_coldstart(void);
+void bma_request_autostart(const char *path, int save);
 
 /* ---- Options ---------------------------------------------------------------- */
 
@@ -464,6 +466,7 @@ static void print_media(void)
 {
 	static struct bma_media media;
 	static const char *const state[] = {"off", "empty", "in"};
+	static const char *const hdd[] = {"off", "mio", "bb"};
 	int i;
 	if (media_asked < 0 || !bma_media_get(media_ticket, &media))
 		return;
@@ -473,6 +476,8 @@ static void print_media(void)
 		fprintf(stderr, "[sim] media D%d: %s %s\n", i + 1, state[media.drive_state[i]], media.drive[i]);
 	fprintf(stderr, "[sim] media cart: %d %s|%s\n", media.cart_type, media.cart_description, media.cart);
 	fprintf(stderr, "[sim] media cassette: %s\n", media.cassette);
+	fprintf(stderr, "[sim] media hdd: %s running %s reboot %d disk %s\n", hdd[media.hdd_interface],
+	        hdd[media.hdd_running], media.hdd_reboot, media.hdd_disk);
 }
 
 static void run_script(void)
@@ -610,6 +615,12 @@ static void run_script(void)
 				media_result(what, bma_request_tape_insert(path));
 			else if (strcmp(what, "tapeeject") == 0)
 				media_result(what, bma_request_tape_eject());
+			else if (strcmp(what, "start") == 0 && sscanf(line + n, "%*s %255s", path) == 1)
+				bma_request_autostart(path, strstr(line + n, " save") != NULL);
+			else if (strcmp(what, "hdd") == 0 && sscanf(line + n, "%*s %15s %255s", what, path) >= 1)
+				media_result("hdd", bma_request_hard_disk(strcmp(what, "mio") == 0 ? BMA_HDD_MIO
+				                                          : strcmp(what, "bb") == 0 ? BMA_HDD_BB
+				                                          : BMA_HDD_OFF, path));
 			else if (strstr(line + n, "reboot"))
 				bma_request_power(0);
 			else if (strstr(line + n, "coldstart"))

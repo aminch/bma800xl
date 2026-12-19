@@ -27,7 +27,7 @@
 
 class CSocket;
 
-// Writes the "drives", "cart" and "cassette" fields for GET /api/status
+// Writes the "drives", "cart", "cassette" and "hard_disk" fields for GET /api/status
 // (without the surrounding braces). Asks the emulator for an up-to-date
 // record and waits for it briefly. Returns the length, or -1 if it doesn't
 // fit.
@@ -45,5 +45,7 @@ void WebUiMediaCartDetach(CSocket *socket);
 void WebUiMediaTapeAttach(CSocket *socket, const char *query);
 // POST /api/tape/detach
 void WebUiMediaTapeDetach(CSocket *socket);
+// POST /api/hard-disk/set?interface=off|mio|bb[&vol=SD&path=/dir/file.img]
+void WebUiMediaHardDiskSet(CSocket *socket, const char *query);
 
 #endif
