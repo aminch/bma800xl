@@ -4,6 +4,7 @@
 - Add a **Profiles** page to the Web UI, to display, switch to, rename and delete profiles.
 - Split `bma800xl.cfg` into global settings (`bma800xl-global.cfg`) and per profile settings (`bma800xl.cfg`).
 - Reverting to a version pre v2.0.0 build will lose the settings moved to `bma800xl-global.cfg` (network, Web UI, time zone and other shared settings), and profiles.
+- Add de/German keyboard layout #6
 
 ## 1.9.0
 
