@@ -66,7 +66,7 @@ Then choose:
 - **Skip this update**: renames the file to `bma800xl-update.zip.skipped`
   so it isn't offered again.
 
-Your own files (`bma800xl.cfg`, `bma800xl-global.cfg`, `atari800.cfg`, `wpa_supplicant.conf`, ROMs,
+Your own files (`bma800xl.cfg`, `bma800xl-global.cfg`, `atari800.cfg`, `wpa_supplicant.conf`, `profiles/`, ROMs,
 disks, programs, cartridges, tapes, saved states, ...) are never touched.
 
 ## Older versions

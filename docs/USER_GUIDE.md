@@ -28,6 +28,7 @@
 | `bma800xl.cfg`   | BMA800XL's per profile settings, written by the BMA800XL menu |
 | `bma800xl-global.cfg` | BMA800XL's global settings, written by the BMA800XL menu |
 | `atari800.cfg`   | atari800's settings, written by *Save Configuration* in atari800's menu |
+| `profiles/`      | Your profiles, if you make any (see [PROFILES.md](PROFILES.md)) |
 | `ROM/`           | Optional real Atari ROM images                             |
 | `disks/`, `programs/`, `carts/`, `tapes/`, `states/` | Suggested places for your files |
 
@@ -57,6 +58,7 @@ status, and BMA800XL's own settings:
 |------|--------------|
 | About BMA800XL, Licence | Version and credits; licence terms |
 | Network | Ethernet or Wi-Fi, **Scan for Wi-Fi Networks**, the Wi-Fi network, password and country (written to `wpa_supplicant.conf`), the web UI and its PIN, the time zone |
+| Profiles | Saved setups to switch between, with the running one's name (see [PROFILES.md](PROFILES.md)) |
 | Emulator Menu (atari800) | atari800's own menu (see below) |
 | Controllers | Which gamepad is which joystick, the keypad and arrow keys as joystick 1, GPIO joysticks, the keyboard layout, and a **Joystick Test** that shows live what the Atari sees on each joystick port |
 | Video | The mode: PAL or NTSC, at 720p or 1080p (see PAL and NTSC); locking frames to the display, the border, the CRT shader and its curvature, smooth scaling |
@@ -67,7 +69,8 @@ status, and BMA800XL's own settings:
 | Reboot, Shut Down | Shut Down also from a keyboard's power key: Fn+F10 on a Pi 400, which switches off; Fn+F10 starts it again |
 
 Settings are saved as soon as you change them: global settings to
-`bma800xl-global.cfg`, per profile settings to `bma800xl.cfg`. Most take
+`bma800xl-global.cfg`, per profile settings to the running profile's
+`bma800xl.cfg` (see [PROFILES.md](PROFILES.md)). Most take
 effect at once; those marked *(reboot)*, and the network settings, need a
 reboot, which the menu offers when you leave it.
 
