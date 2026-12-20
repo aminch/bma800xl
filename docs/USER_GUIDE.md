@@ -25,8 +25,10 @@
 | `config.txt`     | Raspberry Pi settings                                      |
 | `video.txt`      | The video mode, written by the menu's *Video*, *Mode*; `config.txt` includes it |
 | `cmdline.txt`    | Emulator options (see below)                               |
-| `bma800xl.cfg`   | BMA800XL's settings, written by the BMA800XL menu          |
+| `bma800xl.cfg`   | BMA800XL's per profile settings, written by the BMA800XL menu |
+| `bma800xl-global.cfg` | BMA800XL's global settings, written by the BMA800XL menu |
 | `atari800.cfg`   | atari800's settings, written by *Save Configuration* in atari800's menu |
+| `profiles/`      | Your profiles, if you make any (see [PROFILES.md](PROFILES.md)) |
 | `ROM/`           | Optional real Atari ROM images                             |
 | `disks/`, `programs/`, `carts/`, `tapes/`, `states/` | Suggested places for your files |
 
@@ -56,6 +58,7 @@ status, and BMA800XL's own settings:
 |------|--------------|
 | About BMA800XL, Licence | Version and credits; licence terms |
 | Network | Ethernet or Wi-Fi, **Scan for Wi-Fi Networks**, the Wi-Fi network, password and country (written to `wpa_supplicant.conf`), the web UI and its PIN, the time zone |
+| Profiles | Saved setups to switch between, with the running one's name (see [PROFILES.md](PROFILES.md)) |
 | Emulator Menu (atari800) | atari800's own menu (see below) |
 | Controllers | Which gamepad is which joystick, the keypad and arrow keys as joystick 1, GPIO joysticks, the keyboard layout, and a **Joystick Test** that shows live what the Atari sees on each joystick port |
 | Video | The mode: PAL or NTSC, at 720p or 1080p (see PAL and NTSC); locking frames to the display, the border, the CRT shader and its curvature, smooth scaling |
@@ -65,7 +68,9 @@ status, and BMA800XL's own settings:
 | Logging | Where the log goes: Off, UART (serial port) or File (`bma800xl.log` and serial port); changes at once (see Logging) |
 | Reboot, Shut Down | Shut Down also from a keyboard's power key: Fn+F10 on a Pi 400, which switches off; Fn+F10 starts it again |
 
-Settings are saved to `bma800xl.cfg` as soon as you change them. Most take
+Settings are saved as soon as you change them: global settings to
+`bma800xl-global.cfg`, per profile settings to the running profile's
+`bma800xl.cfg` (see [PROFILES.md](PROFILES.md)). Most take
 effect at once; those marked *(reboot)*, and the network settings, need a
 reboot, which the menu offers when you leave it.
 
@@ -350,7 +355,8 @@ The web UI has:
   starting it. On a `.img` file, **Use as MIO hard disk** and **Use as
   Black Box hard disk** set it as the hard disk after a reboot (see Hard
   disk). `cmdline.txt`, `config.txt`, `video.txt`,
-  `bma800xl.cfg`, `atari800.cfg` and `wpa_supplicant.conf` can be **edited** in the browser; changes take
+  `bma800xl.cfg`, `bma800xl-global.cfg`, `atari800.cfg`, `wpa_supplicant.conf`
+  and the profiles' files in `profiles` can be **edited** in the browser; changes take
   effect after a reboot, and the previous version is kept as `.bak`.
 - **Screen Captures**: use the list and grid icons to switch views. Your
   browser remembers the chosen view. In **List**, click **Name** or
@@ -363,6 +369,10 @@ The web UI has:
   **Gallery** to download or delete a screen capture.
   Captures made without a set clock may have no date; sorting by filename
   uses the capture sequence instead.
+- **Profiles**: a card for Main and each profile, with what it sets up.
+  **Switch to** reboots into a profile; ✎ edits its files; ⋯ renames or
+  deletes it. New profiles are made in the BMA800XL menu (see
+  [PROFILES.md](PROFILES.md)).
 - **Update**: the installed version and the latest releases on GitHub.
   Drop a downloaded release zip on it to install it on the next boot; see
   [The BMA800XL Updater](UPDATER.md).
@@ -412,9 +422,12 @@ not FujiNet disk drives or a complete SIO peripheral.
 ## Options
 
 `cmdline.txt` is a single line of `name=value` options separated by spaces.
-The BMA800XL menu saves the options it changes to `bma800xl.cfg`, one
-`name=value` per line, and those win over `cmdline.txt`. Either file can be
-edited from the web UI.
+The BMA800XL menu saves the options it changes, one `name=value` per line:
+`network`, `webui`, `webui_pin`, `timezone`, `enable_logging`,
+`serial_monitor`, `video_driver`, `crt_gpu`, `crt_gpu_test`, `audio_out`
+and `audio_buffer_ms` to `bma800xl-global.cfg`, the rest to
+`bma800xl.cfg`. Those win over `cmdline.txt`. All three files can be edited
+from the web UI.
 
 | Option              | Values                       | Default  | What it does |
 |---------------------|------------------------------|----------|--------------|
@@ -430,7 +443,7 @@ edited from the web UI.
 | `crt_curvature`     | `0`, `1`                     | `0`      | With `crt_shader`, a curved screen |
 | `crt_gpu`           | `0`, `1`                     | `1`      | Pi 4 only: the 3D GPU draws the smooth and CRT pictures; `0` has the ARM draw them (see [PI4.md](PI4.md)) |
 | `vsync`             | `auto`, `on`, `off`          | `auto`   | Lock frames to the display (see PAL and NTSC) |
-| `resolution`        | `auto`, `1920x1080`, `1280x720` | `auto` | Pi 5 only, with `video_driver=kms`: the display's resolution, which the Video menu's *Mode* saves; `auto` keeps the one the firmware chose (the Pi 5's firmware ignores `hdmi_mode`) |
+| `resolution`        | `auto`, `1920x1080`, `1280x720`, `composite` | `auto` | The display's resolution, which the Video menu's *Mode* saves; switching profile puts it in `video.txt`. On the Pi 5 with `video_driver=kms` it sets the size, `auto` keeping the one the firmware chose (the Pi 5's firmware ignores `hdmi_mode`) |
 | `video_driver`      | `kms`, `hvs`, `firmware`     | `kms`      | Pi 4 only: `kms` runs the display at the Atari's exact frame rate; `hvs` leaves the mode set in `video.txt`; `firmware` uses the firmware's framebuffer, if the others give trouble (see [PI4.md](PI4.md)) |
 | `pbi`               | `mio`, `bb`                  | none     | Hard disk interface: ICD MIO or CSS Black Box (see Hard disk) |
 | `disk_set`          | path, e.g. `/sets/game.set`  | none     | Disk set to mount at boot. The menu *Disk Set at Boot* saves it |

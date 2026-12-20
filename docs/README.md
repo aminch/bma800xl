@@ -6,6 +6,7 @@
 |---|---|
 | [INSTALLATION.md](INSTALLATION.md) | What you need, preparing the SD card, first start |
 | [USER_GUIDE.md](USER_GUIDE.md) | The menus, keyboard, joysticks, PAL/NTSC, networking and the web UI, all `cmdline.txt` options, ROMs, logging, troubleshooting |
+| [PROFILES.md](PROFILES.md) | Profiles: saved setups to switch between |
 | [UPDATER.md](UPDATER.md) | Updating BMA800XL from a release zip with the BMA800XL Updater |
 | [NETWORKING.md](NETWORKING.md) | Calling BBSes over the network with the R: device, with Ice-T and BobTerm |
 | [API.md](API.md) | The web UI's HTTP API, for programs that manage BMA800XL over the network |

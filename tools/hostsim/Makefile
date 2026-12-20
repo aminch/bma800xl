@@ -25,8 +25,12 @@ OBJS := $(addprefix $(OUT)/a8/,$(A8_SRCS:.c=.o)) \
         $(OUT)/port/platform.o $(OUT)/port/keyboard.o $(OUT)/port/gamepad.o \
         $(OUT)/port/menu.o $(OUT)/port/menu_controllers.o $(OUT)/port/modem.o \
         $(OUT)/port/file_selector.o $(OUT)/port/screen_capture.o $(OUT)/port/screen_capture_name.o \
-        $(OUT)/port/webui_requests.o \
-        $(OUT)/port/fujinet.o $(OUT)/gamepad_profiles.o $(OUT)/host_sim.o $(OUT)/update_stub.o \
+        $(OUT)/port/webui_requests.o $(OUT)/port/profiles_atari.o \
+        $(OUT)/port/profile_summary.o $(OUT)/port/menu_profiles.o \
+        $(OUT)/port/fujinet.o $(OUT)/gamepad_profiles.o $(OUT)/options_keys.o \
+        $(OUT)/host_sim.o $(OUT)/update_stub.o \
+        $(OUT)/profiles/profile_kv.o $(OUT)/profiles/profile_store.o \
+        $(OUT)/profiles/profile_boot.o $(OUT)/sd_fs_posix.o $(OUT)/sd_fs_file.o \
         $(PNG_OBJS) $(ZLIB_COMMON) $(ZLIB_DEFLATE)
 
 all: $(OUT)/bma800xl_sim
@@ -62,6 +66,16 @@ $(OUT)/screen_capture_name_test: screen_capture_name_test.c $(CAPTURE_NAME).c $(
 test-screen-capture-name: $(OUT)/screen_capture_name_test
 	./$(OUT)/screen_capture_name_test
 
+OPTIONS_UPGRADE_SRCS := $(ROOT)/src/options_upgrade.c $(ROOT)/src/options_keys.c \
+                        $(ROOT)/tools/sdcard/sd_fs_posix.c $(ROOT)/src/sdcard/sd_fs_file.c
+$(OUT)/options_upgrade_test: options_upgrade_test.c $(OPTIONS_UPGRADE_SRCS) \
+                             $(ROOT)/src/options_upgrade.h $(ROOT)/src/options_keys.h $(ROOT)/src/sdcard/sd_fs.h
+	@mkdir -p $(OUT)
+	$(CC) -O2 -g -Wall -Wextra -o $@ $< $(OPTIONS_UPGRADE_SRCS)
+
+test-options-upgrade: $(OUT)/options_upgrade_test
+	./$(OUT)/options_upgrade_test
+
 $(OUT)/bma800xl_sim: $(OBJS)
 	$(CC) -o $@ $(OBJS) -lm
 
@@ -73,7 +87,7 @@ $(OUT)/port/%.o: $(ROOT)/src/port/%.c $(ROOT)/src/port/config.h $(ROOT)/src/port
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -Wall -c -o $@ $<
 
-$(OUT)/port/menu.o $(OUT)/port/menu_controllers.o: $(ROOT)/src/port/menu.h
+$(OUT)/port/menu.o $(OUT)/port/menu_controllers.o $(OUT)/port/menu_profiles.o $(OUT)/port/profiles_atari.o: $(ROOT)/src/port/menu.h
 $(OUT)/port/screen_capture.o: CFLAGS += $(PNG_CFLAGS)
 $(OUT)/port/screen_capture.o: $(PNG_CONF)
 WEBUI_REQUESTS := $(ROOT)/src/port/screen_capture_request.h $(ROOT)/src/port/media_request.h
@@ -94,11 +108,32 @@ $(OUT)/update_stub.o: $(ROOT)/src/update/update_stub.c $(ROOT)/src/update/update
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -Wall -c -o $@ $<
 
-$(OUT)/host_sim.o: host_sim.c $(ROOT)/src/host.h
+$(OUT)/options_keys.o: $(ROOT)/src/options_keys.c $(ROOT)/src/options_keys.h
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS) -Wall -c -o $@ $<
+
+# The profiles core (src/profiles/) on the test's folder, as in
+# tools/profiles_test/.
+PROFILES_HEADERS := $(ROOT)/src/profiles/profiles.h $(ROOT)/src/profiles/profiles_internal.h \
+                    $(ROOT)/src/sdcard/sd_fs.h
+$(OUT)/profiles/%.o: $(ROOT)/src/profiles/%.c $(PROFILES_HEADERS)
+	@mkdir -p $(dir $@)
+	$(CC) -O2 -g -Wall -c -o $@ $<
+
+$(OUT)/sd_fs_posix.o: $(ROOT)/tools/sdcard/sd_fs_posix.c $(ROOT)/src/sdcard/sd_fs.h
+	@mkdir -p $(OUT)
+	$(CC) -O2 -g -Wall -c -o $@ $<
+
+$(OUT)/sd_fs_file.o: $(ROOT)/src/sdcard/sd_fs_file.c $(ROOT)/src/sdcard/sd_fs.h
+	@mkdir -p $(OUT)
+	$(CC) -O2 -g -Wall -c -o $@ $<
+
+$(OUT)/port/profiles_atari.o $(OUT)/port/profile_summary.o $(OUT)/port/menu_profiles.o: $(ROOT)/src/profiles/profiles.h $(ROOT)/src/port/profile_summary.h $(ROOT)/src/port/profiles_atari.h
+$(OUT)/host_sim.o: host_sim.c $(ROOT)/src/host.h $(ROOT)/src/options_keys.h $(ROOT)/src/profiles/profiles.h
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -Wall -c -o $@ $<
 
 clean:
 	rm -rf $(OUT)
 
-.PHONY: all clean test-mouse test-gamepad test-fujinet test-screen-capture-name
+.PHONY: all clean test-mouse test-gamepad test-fujinet test-screen-capture-name test-options-upgrade

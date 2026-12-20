@@ -191,6 +191,17 @@ do
     fi
 done
 
+# The user's own settings and profiles never go in a release (the updater
+# would replace them).
+for user_file in bma800xl.cfg bma800xl-global.cfg atari800.cfg profiles
+do
+    if [ -e "$RELEASE_DIRECTORY/$user_file" ]
+    then
+        echo "Must not be in a release: $user_file"
+        problems=1
+    fi
+done
+
 # The kernels must be this version (and for a release, built from committed
 # files).
 version="BMA800XL $("$SRC_DIR/tools/version.sh" --semver) ($("$SRC_DIR/tools/version.sh" --git),"

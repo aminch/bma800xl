@@ -31,3 +31,6 @@ sdcard_out/
 docs/a*/*.md
 
 screencaptures/*.png
+
+# Ignore profile test directories
+profiles/**

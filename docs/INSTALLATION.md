@@ -81,7 +81,7 @@ you have changed: `config.txt` and `cmdline.txt` if you edited them, and
 `video.txt` if you chose another mode in *Video*, *Mode*. A `config.txt` you keep
 from a release before `video.txt` shows as *Legacy* in *Video*, *Mode*;
 choosing a mode there moves it to `video.txt`. Your settings
-(`bma800xl.cfg`, `atari800.cfg`, `wpa_supplicant.conf`), ROMs and Atari
+(`bma800xl.cfg`, `bma800xl-global.cfg`, `atari800.cfg`, `wpa_supplicant.conf`, `profiles/`), ROMs and Atari
 files are not in the release zip and stay as they are. To move the card to
 a Pi 2, the `config.txt` must have the `[pi2]` section that picks
 `kernel7.img`; releases before Pi 2 support don't.

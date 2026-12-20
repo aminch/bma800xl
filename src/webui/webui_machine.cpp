@@ -30,6 +30,8 @@
 
 #include <stdio.h>
 
+#include "../profiles/profiles.h"
+
 namespace {
 
 // What atari800 can start directly (afile.c): disk images, executables,
@@ -77,9 +79,13 @@ int WebUiMachineCapsJson(char *out, unsigned size) {
   }
   run[used] = '\0';
 
+  // The running profile's: /atari800.cfg for Main.
+  char settings[PROFILES_MAX_PATH_LEN];
+  profiles_path(profiles_running()->id, kMachine.settings + 1, settings,
+                sizeof(settings));
   int length = snprintf(out, size,
                         "{\"settings\":\"%s\",\"run\":[%s],\"basic\":\"%s\"}",
-                        kMachine.settings, run, kMachine.basic);
+                        settings, run, kMachine.basic);
   if (length < 0 || (unsigned) length >= size) return -1;
   return length;
 }

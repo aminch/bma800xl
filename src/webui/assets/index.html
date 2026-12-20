@@ -38,6 +38,7 @@
 <link rel="modulepreload" href="/js/editor.js">
 <link rel="modulepreload" href="/js/files.js">
 <link rel="modulepreload" href="/js/menu.js">
+<link rel="modulepreload" href="/js/profiles.js">
 <link rel="modulepreload" href="/update/update.js">
 <link rel="modulepreload" href="/update/logic.js">
 <link rel="modulepreload" href="/update/zip.js">
@@ -54,6 +55,7 @@
       <a class="nav-item" href="#/files" data-view="files"><span class="ni-ico">▤</span>Files</a>
       <div class="nav-drives" id="nav-drives" hidden></div>
       <a class="nav-item" href="#/screen-captures" data-view="screen-captures"><span class="ni-ico">▧</span>Screen Captures</a>
+      <a class="nav-item" href="#/profiles" data-view="profiles"><span class="ni-ico">▣</span>Profiles</a>
       <a class="nav-item" href="#/update" data-view="update"><span class="ni-ico">⇪</span>Update</a>
     </nav>
     <label class="up-drop side-drop" id="fb-drop" hidden>
@@ -70,6 +72,7 @@
     <div class="sys-card">
       <div class="sys-head"><span class="dot" id="sys-dot"></span><span id="sys-state">Connecting…</span></div>
       <dl>
+        <dt>Profile</dt><dd id="sc-profile">—</dd>
         <dt>Uptime</dt><dd id="sc-uptime">—</dd>
         <dt>IP Address</dt><dd id="sc-ip">—</dd>
         <dt>Version</dt><dd id="sc-ver">—</dd>
@@ -240,6 +243,20 @@
             <button class="btn" type="submit" autofocus>Close</button>
           </form>
         </dialog>
+      </div>
+    </section>
+
+    <section class="view" id="view-profiles" hidden>
+      <div class="card">
+        <h2><span class="c-ico">▣</span>Profiles</h2>
+        <div class="fb-bar pf-bar">
+          <span class="pf-shared">Network, web UI, time zone, logging, display driver and sound output are the same in every profile.</span>
+          <button class="btn" id="pf-shared">✎ Shared settings</button>
+          <button class="btn" id="pf-refresh" title="Refresh">⟳</button>
+        </div>
+        <p class="msg pf-warn" id="pf-warn" hidden></p>
+        <div class="pf-grid" id="pf-list"></div>
+        <p class="msg" id="pf-status"></p>
       </div>
     </section>
 

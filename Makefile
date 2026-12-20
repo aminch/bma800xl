@@ -35,15 +35,20 @@ ZLIB_BUILD := $(THIRD_PARTY)/zlib
 include src/port/screen_capture.mk
 .DEFAULT_GOAL :=
 
-OBJS = src/main.o src/kernel.o src/logging.o src/options.o src/gamepad_profiles.o \
+OBJS = src/main.o src/kernel.o src/logging.o src/options.o src/options_keys.o \
+       src/options_upgrade.o src/gamepad_profiles.o \
        src/port/platform.o src/port/keyboard.o src/port/gamepad.o src/port/menu.o \
        src/port/menu_controllers.o src/port/fswrap.o src/port/file_selector.o \
        src/port/screen_capture.o src/port/screen_capture_name.o src/port/webui_requests.o \
+       src/port/profiles_atari.o src/port/profile_summary.o src/port/menu_profiles.o \
        src/port/modem.o src/port/fujinet.o src/network.o src/network_time_sync.o src/modem.o \
        src/fujinet/network.o src/fujinet/protocol.o src/fujinet/tls.o \
        src/webui/webui.o src/webui/webui_http.o src/webui/webui_fs.o \
-       src/webui/webui_machine.o src/webui/webui_media.o src/webui/webui_assets.o \
+       src/webui/webui_machine.o src/webui/webui_media.o src/webui/webui_profiles.o \
+       src/webui/webui_assets.o \
        src/sdcard/sd_fs_fatfs.o src/sdcard/sd_fs_file.o \
+       src/profiles/profile_kv.o src/profiles/profile_store.o \
+       src/profiles/profile_boot.o \
        $(PNG_OBJS) $(ZLIB_COMMON) $(ZLIB_DEFLATE)
 
 # The BMA800XL Updater (src/update/, with zlib inflate) is built in when updater.cfg
@@ -183,6 +188,7 @@ EXTRACLEAN += $(OBJS) src/*.o src/port/*.d src/*.d src/webui/*.d src/sdcard/*.d 
               src/kms/pi4/*.o src/kms/pi4/*.d \
               src/kms/pi5/*.o src/kms/pi5/*.d src/v3d/*.o src/v3d/*.d \
               src/pi45/*.o src/pi45/*.d src/fujinet/*.d \
+              src/profiles/*.d \
               $(UPDATER_OBJS) src/update/*.d src/update/update_stub.o third_party/zlib/*.d
 .PHONY: check-submodule distclean
 

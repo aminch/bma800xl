@@ -24,6 +24,8 @@ See [third-party](docs/THIRD_PARTY.md) acknowledgements for details.
     - The [BMC joystick adapter](https://github.com/aminch/bmc-joy-pcb) works to connect original joysticks.
 - A BMA800XL menu (F1) for network, controllers, video and sound settings,
   with atari800's own menus one item away for everything else
+- Profiles: complete, saved setups to switch between (see
+  [docs/PROFILES.md](docs/PROFILES.md))
 - Optional Ethernet or Wi-Fi with Web UI: manage the SD card from a
   browser (upload, download, edit config files, start programs, reboot),
   and see and change the disks, cartridge, tape and hard disk

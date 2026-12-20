@@ -53,6 +53,8 @@
 
 #include "../../src/host.h"
 #include "../../src/gamepad_profiles.h"
+#include "../../src/options_keys.h"
+#include "../../src/profiles/profiles.h"
 
 /* From src/port/webui_requests.c, called by the web UI on the Pi. */
 #include "../../src/port/media_request.h"
@@ -79,8 +81,10 @@ static const char *option(const char *name)
 	return NULL;
 }
 
-/* Settings changed by the menu, which win over BMA_CMDLINE, as
-   bma800xl.cfg does on the Pi. Saved to ./bma800xl.cfg. */
+/* Settings changed by the menu, which win over BMA_CMDLINE, as on the Pi.
+   Saved as the Pi saves them: the global ones (options_keys.h) to
+   ./bma800xl-global.cfg, the rest to the running profile's bma800xl.cfg
+   (./bma800xl.cfg for Main). */
 static char set_name[48][24], set_value[48][72];
 static int n_set;
 
@@ -99,15 +103,38 @@ int host_option_set(const char *name, const char *value)
 	return 1;
 }
 
-int host_options_save(void)
+static int save_settings(const char *path, int global)
 {
-	FILE *f = fopen("bma800xl.cfg", "w");
+	FILE *f = fopen(path, "w");
 	int i;
 	if (f == NULL)
 		return 0;
+	fprintf(f, "%s=%d\n", OPTIONS_VERSION_KEY, OPTIONS_CONFIG_VERSION);
 	for (i = 0; i < n_set; i++)
-		fprintf(f, "%s=%s\n", set_name[i], set_value[i]);
+		if (options_key_is_global(set_name[i]) == global)
+			fprintf(f, "%s=%s\n", set_name[i], set_value[i]);
 	return fclose(f) == 0;
+}
+
+const char *host_option_cmdline(const char *name)
+{
+	return option(name);
+}
+
+int host_options_save(void)
+{
+	char path[PROFILES_MAX_PATH_LEN + 1];
+	profiles_path(profiles_running()->id, OPTIONS_SETTINGS_FILE, path + 1,
+	              sizeof path - 1);
+	path[0] = '.';
+	return save_settings(OPTIONS_GLOBAL_FILE, 1) & save_settings(path, 0);
+}
+
+int host_options_save_profile_to(const char *path)
+{
+	char full[PROFILES_MAX_PATH_LEN + 1];
+	snprintf(full, sizeof full, ".%s", path);
+	return save_settings(full, 0);
 }
 
 const char *host_option(const char *name, const char *default_value)
@@ -878,8 +905,16 @@ int host_set_log_destination(int destination)
 
 extern void bma800xl_main(void);
 
+static const char *const profile_files[] = {OPTIONS_SETTINGS_FILE, "atari800.cfg", 0};
+static const ProfilesConfig profiles_config = {profile_files};
+
 int main(void)
 {
+	profiles_boot_init(&profiles_config);
+	fprintf(stderr, "[sim] Profile: %s\n", profiles_running()->name);
+	if (*profiles_boot_message())
+		fprintf(stderr, "[sim] %s\n", profiles_boot_message());
+
 	const char *r = getenv("BMA_REFRESH");
 	if (r)
 		refresh = atof(r);

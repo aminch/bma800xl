@@ -155,6 +155,7 @@ then
     fi
     run_tests "$SRC_DIR/tools/pi4kms/run_tests.sh"
     run_tests "$SRC_DIR/tools/pi4scaler/run_tests.sh"
+    run_tests "$SRC_DIR/tools/profiles_test/run_tests.sh"
     if [ "$UPDATER_KERNEL" = "yes" ]
     then
         run_tests python3 "$SRC_DIR/tools/update/test/run_tests.py"

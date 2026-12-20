@@ -1,0 +1,44 @@
+--- a/src/cfg.c
++++ b/src/cfg.c
+@@ -381,19 +381,24 @@
+ 
+ int CFG_WriteConfig(void)
+ {
++	return CFG_WriteConfigTo(rtconfig_filename);
++}
++
++int CFG_WriteConfigTo(const char *filename)
++{
+ 	FILE *fp;
+ 	int i;
+ 	static const char * const machine_type_string[Atari800_MACHINE_SIZE] = {
+ 		"400/800", "XL/XE", "5200"
+ 	};
+ 
+-	fp = fopen(rtconfig_filename, "w");
++	fp = fopen(filename, "w");
+ 	if (fp == NULL) {
+-		perror(rtconfig_filename);
+-		Log_print("Cannot write to config file: %s", rtconfig_filename);
++		perror(filename);
++		Log_print("Cannot write to config file: %s", filename);
+ 		return FALSE;
+ 	}
+-	Log_print("Writing config file: %s", rtconfig_filename);
++	Log_print("Writing config file: %s", filename);
+ 
+ 	fprintf(fp, "%s\n", Atari800_TITLE);
+ 	SYSROM_WriteConfig(fp);
+--- a/src/cfg.h
++++ b/src/cfg.h
+@@ -7,6 +7,10 @@
+ /* Writes Atari800 text configuration file. */
+ int CFG_WriteConfig(void);
+ 
++/* Writes the configuration to FILENAME instead; later saves still go to
++   the file it was loaded from. */
++int CFG_WriteConfigTo(const char *filename);
++
+ /* Controls whether the configuration file will be saved on emulator exit. */
+ extern int CFG_save_on_exit;
+ 

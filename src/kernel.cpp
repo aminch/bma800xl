@@ -26,7 +26,10 @@
 #include "gamepad_profiles.h"
 #include "logging.h"
 #include "network.h"
+#include "options_keys.h"
+#include "options_upgrade.h"
 #include "pi45/board.h"
+#include "profiles/profiles.h"
 #include "update/update.h"
 
 #include <assert.h>
@@ -52,6 +55,11 @@ static const char FromKernel[] = "bma800xl";
 // FatFs volumes of the USB sticks umsd1..umsd3 (Circle's
 // addon/fatfs/ffconf.h FF_VOLUME_STRS and diskio.cpp).
 static const char *const kUSBVolume[HOST_USB_STICKS] = {"USB:", "USB2:", "USB3:"};
+
+// The settings files each profile has its own copy of.
+static const char *const kProfileFiles[] = {OPTIONS_SETTINGS_FILE,
+                                            "atari800.cfg", 0};
+static const ProfilesConfig kProfilesConfig = {kProfileFiles};
 
 // Sample rate the VideoCore plays audio at.
 #define HW_SAMPLE_RATE 44100
@@ -236,8 +244,19 @@ bool CKernel::Initialize(void) {
     mLogger.Write(FromKernel, LogError, "Cannot mount the SD card");
     return false;
   }
-  // Settings saved by the BMA800XL menu win over cmdline.txt.
-  mOptions.LoadSettings("SD:/bma800xl.cfg");
+  // Settings saved by the BMA800XL menu win over cmdline.txt. Files from an
+  // older release are upgraded first (src/options_upgrade.c).
+  // The running profile (src/profiles/) has its own bma800xl.cfg and
+  // atari800.cfg; Main's are in the root.
+  char upgrade_log[160];
+  int upgraded = options_upgrade(upgrade_log, sizeof upgrade_log);
+  profiles_boot_init(&kProfilesConfig);
+  char profile_settings[PROFILES_MAX_PATH_LEN];
+  char settings_path[PROFILES_MAX_PATH_LEN + 8];
+  profiles_path(profiles_running()->id, OPTIONS_SETTINGS_FILE,
+                profile_settings, sizeof profile_settings);
+  snprintf(settings_path, sizeof settings_path, "SD:%s", profile_settings);
+  mOptions.LoadSettings("SD:/" OPTIONS_GLOBAL_FILE, settings_path);
 
   // Until here the log went to the serial port. No setting means no log.
   const char *logging = mOptions.Get("enable_logging", "off");
@@ -245,6 +264,15 @@ bool CKernel::Initialize(void) {
     SetLogDestination(HOST_LOG_FILE);
   } else if (strcmp(logging, "uart") != 0) {
     SetLogDestination(HOST_LOG_OFF);
+  }
+  if (upgrade_log[0] != '\0') {
+    mLogger.Write(FromKernel, upgraded < 0 ? LogError : LogNotice, "%s",
+                  upgrade_log);
+  }
+  mLogger.Write(FromKernel, LogNotice, "Profile: %s",
+                profiles_running()->name);
+  if (profiles_boot_message()[0] != '\0') {
+    mLogger.Write(FromKernel, LogWarning, "%s", profiles_boot_message());
   }
   if (!mConsole.Initialize()) {
     return false;
@@ -990,14 +1018,17 @@ void CKernel::VideoUpdatePalette(void) { mVideo.UpdatePalette(); }
 
 bool CKernel::DisplayMatchRate(double fps) {
   Core1Beat("setting the video mode");
-  // The Pi 5's firmware ignores hdmi_mode: the size is chosen here.
+  // The Pi 5's firmware ignores hdmi_mode: the size is chosen here. The
+  // Pi 4's is hdmi_mode's (video.txt).
   unsigned lines = 0;
+#if RASPPI >= 5
   const char *resolution = mOptions.Get("resolution", "auto");
   if (strcmp(resolution, "1920x1080") == 0) {
     lines = 1080;
   } else if (strcmp(resolution, "1280x720") == 0) {
     lines = 720;
   }
+#endif
   bool changed = mVideo.MatchRate(fps, Pi4Sound::SAMPLE_RATE, lines);
   Core1Beat("emulating");
   return changed;
@@ -1268,6 +1299,11 @@ const char *host_option(const char *name, const char *default_value) {
   return o ? o->Get(name, default_value) : default_value;
 }
 
+const char *host_option_cmdline(const char *name) {
+  Options *o = Options::Get();
+  return o ? o->GetCmdline(name) : 0;
+}
+
 int host_option_int(const char *name, int default_value) {
   Options *o = Options::Get();
   return o ? o->GetInt(name, default_value) : default_value;
@@ -1286,6 +1322,13 @@ int host_option_set(const char *name, const char *value) {
 int host_options_save(void) {
   Options *o = Options::Get();
   return o && o->SaveSettings();
+}
+
+int host_options_save_profile_to(const char *path) {
+  Options *o = Options::Get();
+  char fat_path[PROFILES_MAX_PATH_LEN + 8];
+  snprintf(fat_path, sizeof fat_path, "SD:%s", path);
+  return o && o->SaveSettingsTo(fat_path);
 }
 
 const char *host_model_name(void) {
