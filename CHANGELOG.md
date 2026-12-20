@@ -1,3 +1,7 @@
+## 2.0.0
+
+- Split `bma800xl.cfg` into global settings (`bma800xl-global.cfg`) and per profile settings (`bma800xl.cfg`).
+
 ## 1.9.0
 
 - Add **Mode** to the **Video** menu to switch between PAL and NTSC at 720p or 1080p, and PAL or NTSC composite (Pi Zero, 2, 3 and 4 B only).

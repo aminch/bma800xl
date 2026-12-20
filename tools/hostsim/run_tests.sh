@@ -56,6 +56,7 @@ make -s -C "$HERE" test-mouse || exit 1
 make -s -C "$HERE" test-gamepad || exit 1
 make -s -C "$HERE" test-fujinet || exit 1
 make -s -C "$HERE" test-screen-capture-name || exit 1
+make -s -C "$HERE" test-options-upgrade || exit 1
 
 rm -rf "$OUT"
 mkdir -p "$OUT"
@@ -272,10 +273,10 @@ check_image wifiscan list
 check_image wifiscan network
 if grep -q 'ssid="StdWiFiPoint"' "$OUT/wifiscan/wpa_supplicant.conf" 2>/dev/null \
    && grep -q 'psk="secret123"' "$OUT/wifiscan/wpa_supplicant.conf" \
-   && grep -q '^network=wifi' "$OUT/wifiscan/bma800xl.cfg" 2>/dev/null; then
+   && grep -q '^network=wifi' "$OUT/wifiscan/bma800xl-global.cfg" 2>/dev/null; then
     pass "wifiscan: network and password saved"
 else
-    fail "wifiscan" "wpa_supplicant.conf or bma800xl.cfg not as expected (see out/wifiscan)"
+    fail "wifiscan" "wpa_supplicant.conf or bma800xl-global.cfg not as expected (see out/wifiscan)"
 fi
 # A network name in UTF-8: listed and shown with its own letters (the list's
 # columns still line up), and the line editor deletes a whole character.
@@ -477,10 +478,11 @@ echo "Logging switched to a file in the menu"
 # Logging (six down from Emulator Menu), then File (two down from Off).
 run logging 50 "" '150 key 0x3a 1\n152 key 0x3a 0\n170 key 0x51 1\n172 key 0x51 0\n180 key 0x51 1\n182 key 0x51 0\n190 key 0x51 1\n192 key 0x51 0\n200 key 0x51 1\n202 key 0x51 0\n206 key 0x51 1\n208 key 0x51 0\n210 key 0x51 1\n212 key 0x51 0\n214 key 0x28 1\n216 key 0x28 0\n230 key 0x51 1\n232 key 0x51 0\n236 key 0x51 1\n238 key 0x51 0\n246 key 0x28 1\n248 key 0x28 0\n270 shot menu.ppm\n280 quit\n'
 check_log logging "logging: file" "the log goes to the file at once"
-if grep -q "^enable_logging=file" "$OUT/logging/bma800xl.cfg" 2>/dev/null; then
-    pass "logging: bma800xl.cfg has enable_logging=file"
+if grep -q "^enable_logging=file" "$OUT/logging/bma800xl-global.cfg" 2>/dev/null \
+   && ! grep -q "^enable_logging=" "$OUT/logging/bma800xl.cfg" 2>/dev/null; then
+    pass "logging: bma800xl-global.cfg has enable_logging=file"
 else
-    fail "logging" "enable_logging=file not saved to bma800xl.cfg"
+    fail "logging" "enable_logging=file not saved to bma800xl-global.cfg only"
 fi
 check_image logging menu
 
@@ -493,10 +495,10 @@ mkdir -p "$OUT/soundmin"
     | BMA_SOUND_MIN_MS=40 BMA_REFRESH=50 BMA_CMDLINE="root=. audio_buffer_ms=20" timeout 600 "$SIM" > log.txt 2>&1)
 check_log soundmin "Sound buffer 20 ms is too short on this Pi; using 40 ms" "the short buffer is logged"
 check_log soundmin "sound open: [0-9] channel\(s\), 1764 frames" "the sound opens at 40 ms"
-if grep -q "^audio_buffer_ms=60" "$OUT/soundmin/bma800xl.cfg" 2>/dev/null; then
+if grep -q "^audio_buffer_ms=60" "$OUT/soundmin/bma800xl-global.cfg" 2>/dev/null; then
     pass "soundmin: the menu offers 40 ms first"
 else
-    fail "soundmin" "audio_buffer_ms=60 not saved to bma800xl.cfg (see out/soundmin)"
+    fail "soundmin" "audio_buffer_ms=60 not saved to bma800xl-global.cfg (see out/soundmin)"
 fi
 
 echo "Menu and file browser with a gamepad"

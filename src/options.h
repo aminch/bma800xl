@@ -17,9 +17,10 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Reads key=value options from cmdline.txt on the SD card, and from
-// bma800xl.cfg, where the BMA800XL menu saves its settings. A setting in
-// bma800xl.cfg wins over the same option in cmdline.txt.
+// Reads key=value options from cmdline.txt on the SD card, and the settings
+// the BMA800XL menu saves: the global ones in bma800xl-global.cfg, the rest
+// in bma800xl.cfg (options_keys.h). A saved setting wins over the same
+// option in cmdline.txt.
 //
 
 #ifndef BMA800XL_OPTIONS_H_
@@ -42,22 +43,35 @@ public:
   double GetDouble(const char *name, double default_value) const;
   bool GetBool(const char *name, bool default_value) const;
 
-  // Reads the settings file (key=value lines, # comments). Call once the SD
-  // card is mounted.
-  void LoadSettings(const char *path);
-  // Changes a setting (in memory; SaveSettings writes them all out).
+  // Reads the global settings file and the settings file (key=value lines,
+  // # comments). Call once the SD card is mounted.
+  void LoadSettings(const char *global_path, const char *settings_path);
+  // Changes a setting (in memory; SaveSettings writes the files that
+  // changed).
   bool Set(const char *name, const char *value);
   bool SaveSettings(void);
 
   static Options *Get(void);
 
 private:
-  int FindSetting(const char *name) const;
+  struct SettingsFile {
+    char Path[64];
+    bool Global;
+    bool Changed;
+    int Count;
+    char Name[SETTINGS_MAX][SETTING_NAME_MAX];
+    char Value[SETTINGS_MAX][SETTING_VALUE_MAX];
+  };
 
-  char m_SettingsPath[64];
-  int m_nSettings;
-  char m_SettingName[SETTINGS_MAX][SETTING_NAME_MAX];
-  char m_SettingValue[SETTINGS_MAX][SETTING_VALUE_MAX];
+  static int Find(const SettingsFile &file, const char *name);
+  static bool Put(SettingsFile &file, const char *name, const char *value);
+  static void Load(SettingsFile &file, const char *path);
+  static bool Save(SettingsFile &file);
+  SettingsFile &FileFor(const char *name);
+  const SettingsFile &FileFor(const char *name) const;
+
+  SettingsFile m_Global;
+  SettingsFile m_Settings;
 
   TPropertyTagCommandLine m_TagCommandLine;
   int m_nCount;

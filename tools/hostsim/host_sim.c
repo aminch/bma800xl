@@ -53,6 +53,7 @@
 
 #include "../../src/host.h"
 #include "../../src/gamepad_profiles.h"
+#include "../../src/options_keys.h"
 
 /* From src/port/webui_requests.c, called by the web UI on the Pi. */
 #include "../../src/port/media_request.h"
@@ -79,8 +80,9 @@ static const char *option(const char *name)
 	return NULL;
 }
 
-/* Settings changed by the menu, which win over BMA_CMDLINE, as
-   bma800xl.cfg does on the Pi. Saved to ./bma800xl.cfg. */
+/* Settings changed by the menu, which win over BMA_CMDLINE, as on the Pi.
+   Saved as the Pi saves them: the global ones (options_keys.h) to
+   ./bma800xl-global.cfg, the rest to ./bma800xl.cfg. */
 static char set_name[48][24], set_value[48][72];
 static int n_set;
 
@@ -99,15 +101,22 @@ int host_option_set(const char *name, const char *value)
 	return 1;
 }
 
-int host_options_save(void)
+static int save_settings(const char *path, int global)
 {
-	FILE *f = fopen("bma800xl.cfg", "w");
+	FILE *f = fopen(path, "w");
 	int i;
 	if (f == NULL)
 		return 0;
+	fprintf(f, "%s=%d\n", OPTIONS_VERSION_KEY, OPTIONS_CONFIG_VERSION);
 	for (i = 0; i < n_set; i++)
-		fprintf(f, "%s=%s\n", set_name[i], set_value[i]);
+		if (options_key_is_global(set_name[i]) == global)
+			fprintf(f, "%s=%s\n", set_name[i], set_value[i]);
 	return fclose(f) == 0;
+}
+
+int host_options_save(void)
+{
+	return save_settings(OPTIONS_GLOBAL_FILE, 1) & save_settings(OPTIONS_SETTINGS_FILE, 0);
 }
 
 const char *host_option(const char *name, const char *default_value)

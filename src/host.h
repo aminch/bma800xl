@@ -37,8 +37,8 @@ const char *host_option(const char *name, const char *default_value);
 int host_option_int(const char *name, int default_value);
 double host_option_double(const char *name, double default_value);
 /* Changes a setting, which then wins over cmdline.txt; host_options_save()
-   writes the settings to bma800xl.cfg on the SD card. Both return 0 on
-   failure. */
+   writes the settings to bma800xl.cfg and bma800xl-global.cfg on the SD
+   card (src/options_keys.h). Both return 0 on failure. */
 int host_option_set(const char *name, const char *value);
 int host_options_save(void);
 

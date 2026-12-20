@@ -20,7 +20,8 @@
  * BMA800XL's own settings (network, controllers, video, sound, hard disk,
  * power) and information, shown with atari800's menu code so it looks and
  * works like atari800's menu, which is one item away. F1, the gamepad's
- * Home button or Select+Start open it. Settings are saved in bma800xl.cfg.
+ * Home button or Select+Start open it. Settings are saved in bma800xl.cfg,
+ * and the Pi's own (network, logging, ...) in bma800xl-global.cfg.
  * Controller screens are in menu_controllers.c.
  *
  * Video, Mode (PAL or NTSC, and the display's mode) also writes video.txt,
@@ -80,7 +81,7 @@ static void power(int off)
 void BMA_MenuSaveSetting(const char *name, const char *value)
 {
 	if (!host_option_set(name, value) || !host_options_save())
-		UI_driver->fMessage("Cannot save bma800xl.cfg", 1);
+		UI_driver->fMessage("Cannot save the settings", 1);
 }
 
 void BMA_MenuSaveSettingInt(const char *name, int value)
@@ -1134,7 +1135,7 @@ static int hard_disk_menu(void)
 
 /* ---- Logging -------------------------------------------------------------------- */
 
-/* Where the log goes: changed at once, and kept in bma800xl.cfg. */
+/* Where the log goes: changed at once, and kept in bma800xl-global.cfg. */
 static void logging_menu(void)
 {
 	static const char *const values[] = {"off", "uart", "file"};

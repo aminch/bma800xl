@@ -35,7 +35,8 @@ ZLIB_BUILD := $(THIRD_PARTY)/zlib
 include src/port/screen_capture.mk
 .DEFAULT_GOAL :=
 
-OBJS = src/main.o src/kernel.o src/logging.o src/options.o src/gamepad_profiles.o \
+OBJS = src/main.o src/kernel.o src/logging.o src/options.o src/options_keys.o \
+       src/options_upgrade.o src/gamepad_profiles.o \
        src/port/platform.o src/port/keyboard.o src/port/gamepad.o src/port/menu.o \
        src/port/menu_controllers.o src/port/fswrap.o src/port/file_selector.o \
        src/port/screen_capture.o src/port/screen_capture_name.o src/port/webui_requests.o \

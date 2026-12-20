@@ -219,7 +219,8 @@ body was shorter than `Content-Length`, `507` if the volume is full.
 
 Replaces one of BMA800XL's config files in the SD card's top folder with the
 request body: `cmdline.txt`, `config.txt`, `video.txt`,
-`wpa_supplicant.conf`, `atari800.cfg` or `bma800xl.cfg`. `GET /api/fs/list`
+`wpa_supplicant.conf`, `atari800.cfg`, `bma800xl.cfg` or
+`bma800xl-global.cfg` *(since 2.0.0)*. `GET /api/fs/list`
 marks these with `"edit": true`. Text only, up to 256 KB. The old version is
 kept as `<name>.bak`. Answers `200` with `{"ok":true,"size":<bytes>}`.
 Errors: `403` for any other file, `413` if too large, `400` if not text.

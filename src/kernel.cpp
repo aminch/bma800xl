@@ -26,6 +26,8 @@
 #include "gamepad_profiles.h"
 #include "logging.h"
 #include "network.h"
+#include "options_keys.h"
+#include "options_upgrade.h"
 #include "pi45/board.h"
 #include "update/update.h"
 
@@ -236,8 +238,12 @@ bool CKernel::Initialize(void) {
     mLogger.Write(FromKernel, LogError, "Cannot mount the SD card");
     return false;
   }
-  // Settings saved by the BMA800XL menu win over cmdline.txt.
-  mOptions.LoadSettings("SD:/bma800xl.cfg");
+  // Settings saved by the BMA800XL menu win over cmdline.txt. Files from an
+  // older release are upgraded first (src/options_upgrade.c).
+  char upgrade_log[160];
+  int upgraded = options_upgrade(upgrade_log, sizeof upgrade_log);
+  mOptions.LoadSettings("SD:/" OPTIONS_GLOBAL_FILE,
+                        "SD:/" OPTIONS_SETTINGS_FILE);
 
   // Until here the log went to the serial port. No setting means no log.
   const char *logging = mOptions.Get("enable_logging", "off");
@@ -245,6 +251,10 @@ bool CKernel::Initialize(void) {
     SetLogDestination(HOST_LOG_FILE);
   } else if (strcmp(logging, "uart") != 0) {
     SetLogDestination(HOST_LOG_OFF);
+  }
+  if (upgrade_log[0] != '\0') {
+    mLogger.Write(FromKernel, upgraded < 0 ? LogError : LogNotice, "%s",
+                  upgrade_log);
   }
   if (!mConsole.Initialize()) {
     return false;

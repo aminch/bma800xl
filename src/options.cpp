@@ -19,7 +19,9 @@
 //
 
 #include "options.h"
+#include "options_keys.h"
 
+#include <circle/logger.h>
 #include <fatfs/ff.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -27,8 +29,17 @@
 
 Options *Options::s_pThis = 0;
 
-Options::Options(void) : m_nSettings(0), m_nCount(0) {
-  m_SettingsPath[0] = '\0';
+static const char FromOptions[] = "options";
+
+Options::Options(void) : m_nCount(0) {
+  m_Global.Path[0] = '\0';
+  m_Global.Global = true;
+  m_Global.Changed = false;
+  m_Global.Count = 0;
+  m_Settings.Path[0] = '\0';
+  m_Settings.Global = false;
+  m_Settings.Changed = false;
+  m_Settings.Count = 0;
   s_pThis = this;
 
   CBcmPropertyTags Tags;
@@ -71,9 +82,10 @@ Options::Options(void) : m_nSettings(0), m_nCount(0) {
 }
 
 const char *Options::Get(const char *name, const char *default_value) const {
-  int i = FindSetting(name);
+  const SettingsFile &file = FileFor(name);
+  int i = Find(file, name);
   if (i >= 0) {
-    return m_SettingValue[i];
+    return file.Value[i];
   }
   // Later options win, so a user's value overrides an earlier default.
   for (int i = m_nCount - 1; i >= 0; i--) {
@@ -103,13 +115,21 @@ bool Options::GetBool(const char *name, bool default_value) const {
          strcmp(value, "true") == 0 || strcmp(value, "on") == 0;
 }
 
-int Options::FindSetting(const char *name) const {
-  for (int i = 0; i < m_nSettings; i++) {
-    if (strcmp(m_SettingName[i], name) == 0) {
+int Options::Find(const SettingsFile &file, const char *name) {
+  for (int i = 0; i < file.Count; i++) {
+    if (strcmp(file.Name[i], name) == 0) {
       return i;
     }
   }
   return -1;
+}
+
+Options::SettingsFile &Options::FileFor(const char *name) {
+  return options_key_is_global(name) ? m_Global : m_Settings;
+}
+
+const Options::SettingsFile &Options::FileFor(const char *name) const {
+  return options_key_is_global(name) ? m_Global : m_Settings;
 }
 
 static char *Trim(char *s) {
@@ -124,16 +144,23 @@ static char *Trim(char *s) {
   return s;
 }
 
-void Options::LoadSettings(const char *path) {
-  strncpy(m_SettingsPath, path, sizeof m_SettingsPath - 1);
-  m_SettingsPath[sizeof m_SettingsPath - 1] = '\0';
+void Options::LoadSettings(const char *global_path,
+                           const char *settings_path) {
+  Load(m_Global, global_path);
+  Load(m_Settings, settings_path);
+}
 
-  FIL file;
-  if (f_open(&file, path, FA_READ) != FR_OK) {
+// A setting in the other file than its own (options_keys.h) is left out.
+void Options::Load(SettingsFile &file, const char *path) {
+  strncpy(file.Path, path, sizeof file.Path - 1);
+  file.Path[sizeof file.Path - 1] = '\0';
+
+  FIL fil;
+  if (f_open(&fil, path, FA_READ) != FR_OK) {
     return;
   }
   char line[SETTING_NAME_MAX + SETTING_VALUE_MAX + 8];
-  while (f_gets(line, sizeof line, &file) != 0) {
+  while (f_gets(line, sizeof line, &fil) != 0) {
     char *name = Trim(line);
     if (*name == '#' || *name == '\0') {
       continue;
@@ -143,41 +170,81 @@ void Options::LoadSettings(const char *path) {
       continue;
     }
     *value++ = '\0';
-    Set(Trim(name), Trim(value));
+    name = Trim(name);
+    value = Trim(value);
+    if (strcmp(name, OPTIONS_VERSION_KEY) == 0) {
+      if (atoi(value) > OPTIONS_CONFIG_VERSION) {
+        CLogger::Get()->Write(FromOptions, LogWarning,
+                              "%s is from a newer release (version %s)", path,
+                              value);
+      }
+      continue;
+    }
+    if ((options_key_is_global(name) != 0) != file.Global) {
+      CLogger::Get()->Write(FromOptions, LogWarning,
+                            "%s: %s belongs in %s; ignored", path, name,
+                            file.Global ? OPTIONS_SETTINGS_FILE
+                                        : OPTIONS_GLOBAL_FILE);
+      continue;
+    }
+    Put(file, name, value);
   }
-  f_close(&file);
+  f_close(&fil);
+  file.Changed = false;
 }
 
-bool Options::Set(const char *name, const char *value) {
+bool Options::Put(SettingsFile &file, const char *name, const char *value) {
   if (strlen(name) >= SETTING_NAME_MAX || strlen(value) >= SETTING_VALUE_MAX) {
     return false;
   }
-  int i = FindSetting(name);
+  int i = Find(file, name);
   if (i < 0) {
-    if (m_nSettings >= SETTINGS_MAX) {
+    if (file.Count >= SETTINGS_MAX) {
       return false;
     }
-    i = m_nSettings++;
-    strcpy(m_SettingName[i], name);
+    i = file.Count++;
+    strcpy(file.Name[i], name);
+  } else if (strcmp(file.Value[i], value) == 0) {
+    return true;
   }
-  strcpy(m_SettingValue[i], value);
+  strcpy(file.Value[i], value);
+  file.Changed = true;
   return true;
 }
 
+bool Options::Set(const char *name, const char *value) {
+  return Put(FileFor(name), name, value);
+}
+
 bool Options::SaveSettings(void) {
-  if (m_SettingsPath[0] == '\0') {
+  if (m_Settings.Path[0] == '\0') {
     return false;
   }
-  FIL file;
-  if (f_open(&file, m_SettingsPath, FA_WRITE | FA_CREATE_ALWAYS) != FR_OK) {
+  bool ok = true;
+  if (m_Global.Changed && !Save(m_Global)) {
+    ok = false;
+  }
+  if (m_Settings.Changed && !Save(m_Settings)) {
+    ok = false;
+  }
+  return ok;
+}
+
+bool Options::Save(SettingsFile &file) {
+  FIL fil;
+  if (f_open(&fil, file.Path, FA_WRITE | FA_CREATE_ALWAYS) != FR_OK) {
     return false;
   }
-  f_puts("# BMA800XL settings, written by its menu (F1).\r\n"
-         "# These win over the same options in cmdline.txt.\r\n", &file);
-  for (int i = 0; i < m_nSettings; i++) {
-    f_printf(&file, "%s=%s\r\n", m_SettingName[i], m_SettingValue[i]);
+  f_puts(file.Global ? OPTIONS_GLOBAL_HEADER : OPTIONS_SETTINGS_HEADER, &fil);
+  f_printf(&fil, "%s=%d\r\n", OPTIONS_VERSION_KEY, OPTIONS_CONFIG_VERSION);
+  for (int i = 0; i < file.Count; i++) {
+    f_printf(&fil, "%s=%s\r\n", file.Name[i], file.Value[i]);
   }
-  return f_close(&file) == FR_OK;
+  if (f_close(&fil) != FR_OK) {
+    return false;
+  }
+  file.Changed = false;
+  return true;
 }
 
 Options *Options::Get(void) { return s_pThis; }

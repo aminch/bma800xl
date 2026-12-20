@@ -53,7 +53,8 @@ between Replace and Keep. A group heading switches the whole group.
 `start.elf` and `fixup.dat` always switch
 together, as do the Pi 4's `start4.elf` and `fixup4.dat`. Replacing
 `config.txt` or `cmdline.txt` loses your changes to it; the settings saved
-from the menu are in `bma800xl.cfg`, which is never replaced.
+from the menu are in `bma800xl.cfg` and `bma800xl-global.cfg`, which are
+never replaced.
 
 Then choose:
 
@@ -65,7 +66,7 @@ Then choose:
 - **Skip this update**: renames the file to `bma800xl-update.zip.skipped`
   so it isn't offered again.
 
-Your own files (`bma800xl.cfg`, `atari800.cfg`, `wpa_supplicant.conf`, ROMs,
+Your own files (`bma800xl.cfg`, `bma800xl-global.cfg`, `atari800.cfg`, `wpa_supplicant.conf`, ROMs,
 disks, programs, cartridges, tapes, saved states, ...) are never touched.
 
 ## Older versions

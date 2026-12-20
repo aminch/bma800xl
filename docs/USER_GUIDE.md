@@ -25,7 +25,8 @@
 | `config.txt`     | Raspberry Pi settings                                      |
 | `video.txt`      | The video mode, written by the menu's *Video*, *Mode*; `config.txt` includes it |
 | `cmdline.txt`    | Emulator options (see below)                               |
-| `bma800xl.cfg`   | BMA800XL's settings, written by the BMA800XL menu          |
+| `bma800xl.cfg`   | BMA800XL's per profile settings, written by the BMA800XL menu |
+| `bma800xl-global.cfg` | BMA800XL's global settings, written by the BMA800XL menu |
 | `atari800.cfg`   | atari800's settings, written by *Save Configuration* in atari800's menu |
 | `ROM/`           | Optional real Atari ROM images                             |
 | `disks/`, `programs/`, `carts/`, `tapes/`, `states/` | Suggested places for your files |
@@ -65,7 +66,8 @@ status, and BMA800XL's own settings:
 | Logging | Where the log goes: Off, UART (serial port) or File (`bma800xl.log` and serial port); changes at once (see Logging) |
 | Reboot, Shut Down | Shut Down also from a keyboard's power key: Fn+F10 on a Pi 400, which switches off; Fn+F10 starts it again |
 
-Settings are saved to `bma800xl.cfg` as soon as you change them. Most take
+Settings are saved as soon as you change them: global settings to
+`bma800xl-global.cfg`, per profile settings to `bma800xl.cfg`. Most take
 effect at once; those marked *(reboot)*, and the network settings, need a
 reboot, which the menu offers when you leave it.
 
@@ -350,7 +352,7 @@ The web UI has:
   starting it. On a `.img` file, **Use as MIO hard disk** and **Use as
   Black Box hard disk** set it as the hard disk after a reboot (see Hard
   disk). `cmdline.txt`, `config.txt`, `video.txt`,
-  `bma800xl.cfg`, `atari800.cfg` and `wpa_supplicant.conf` can be **edited** in the browser; changes take
+  `bma800xl.cfg`, `bma800xl-global.cfg`, `atari800.cfg` and `wpa_supplicant.conf` can be **edited** in the browser; changes take
   effect after a reboot, and the previous version is kept as `.bak`.
 - **Screen Captures**: use the list and grid icons to switch views. Your
   browser remembers the chosen view. In **List**, click **Name** or
@@ -412,9 +414,12 @@ not FujiNet disk drives or a complete SIO peripheral.
 ## Options
 
 `cmdline.txt` is a single line of `name=value` options separated by spaces.
-The BMA800XL menu saves the options it changes to `bma800xl.cfg`, one
-`name=value` per line, and those win over `cmdline.txt`. Either file can be
-edited from the web UI.
+The BMA800XL menu saves the options it changes, one `name=value` per line:
+`network`, `webui`, `webui_pin`, `timezone`, `enable_logging`,
+`serial_monitor`, `video_driver`, `crt_gpu`, `crt_gpu_test`, `resolution`,
+`audio_out` and `audio_buffer_ms` to `bma800xl-global.cfg`, the rest to
+`bma800xl.cfg`. Those win over `cmdline.txt`. All three files can be edited
+from the web UI.
 
 | Option              | Values                       | Default  | What it does |
 |---------------------|------------------------------|----------|--------------|

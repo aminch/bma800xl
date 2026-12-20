@@ -404,7 +404,7 @@ class Handler(BaseHTTPRequestHandler):
     PROTECTED = CONFIG_FILES
     # Set by vol_join: the request is for the SD card.
     on_sd = True
-    EDITABLE = CONFIG_FILES | {"atari800.cfg", "bma800xl.cfg"}
+    EDITABLE = CONFIG_FILES | {"atari800.cfg", "bma800xl.cfg", "bma800xl-global.cfg"}
 
     def is_protected(self, parts):
         """parts: the path segments below the volume's root, the name last.
