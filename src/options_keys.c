@@ -27,7 +27,7 @@
 static const char *const global_keys[] = {
     "network", "webui", "webui_pin", "timezone",
     "enable_logging", "serial_monitor",
-    "video_driver", "crt_gpu", "crt_gpu_test", "resolution",
+    "video_driver", "crt_gpu", "crt_gpu_test",
     "audio_out", "audio_buffer_ms",
 };
 

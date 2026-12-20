@@ -1,5 +1,6 @@
 ## 2.0.0
 
+- Add **Profiles**: complete, saved setups (machine, ROMs, cartridge, hard disk, controllers and more) that you can switch between.
 - Split `bma800xl.cfg` into global settings (`bma800xl-global.cfg`) and per profile settings (`bma800xl.cfg`).
 
 ## 1.9.0

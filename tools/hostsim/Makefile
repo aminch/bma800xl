@@ -26,6 +26,7 @@ OBJS := $(addprefix $(OUT)/a8/,$(A8_SRCS:.c=.o)) \
         $(OUT)/port/menu.o $(OUT)/port/menu_controllers.o $(OUT)/port/modem.o \
         $(OUT)/port/file_selector.o $(OUT)/port/screen_capture.o $(OUT)/port/screen_capture_name.o \
         $(OUT)/port/webui_requests.o $(OUT)/port/profiles_atari.o \
+        $(OUT)/port/profile_summary.o $(OUT)/port/menu_profiles.o \
         $(OUT)/port/fujinet.o $(OUT)/gamepad_profiles.o $(OUT)/options_keys.o \
         $(OUT)/host_sim.o $(OUT)/update_stub.o \
         $(OUT)/profiles/profile_kv.o $(OUT)/profiles/profile_store.o \
@@ -86,7 +87,7 @@ $(OUT)/port/%.o: $(ROOT)/src/port/%.c $(ROOT)/src/port/config.h $(ROOT)/src/port
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -Wall -c -o $@ $<
 
-$(OUT)/port/menu.o $(OUT)/port/menu_controllers.o: $(ROOT)/src/port/menu.h
+$(OUT)/port/menu.o $(OUT)/port/menu_controllers.o $(OUT)/port/menu_profiles.o $(OUT)/port/profiles_atari.o: $(ROOT)/src/port/menu.h
 $(OUT)/port/screen_capture.o: CFLAGS += $(PNG_CFLAGS)
 $(OUT)/port/screen_capture.o: $(PNG_CONF)
 WEBUI_REQUESTS := $(ROOT)/src/port/screen_capture_request.h $(ROOT)/src/port/media_request.h
@@ -127,7 +128,7 @@ $(OUT)/sd_fs_file.o: $(ROOT)/src/sdcard/sd_fs_file.c $(ROOT)/src/sdcard/sd_fs.h
 	@mkdir -p $(OUT)
 	$(CC) -O2 -g -Wall -c -o $@ $<
 
-$(OUT)/port/profiles_atari.o: $(ROOT)/src/profiles/profiles.h
+$(OUT)/port/profiles_atari.o $(OUT)/port/profile_summary.o $(OUT)/port/menu_profiles.o: $(ROOT)/src/profiles/profiles.h $(ROOT)/src/port/profile_summary.h $(ROOT)/src/port/profiles_atari.h
 $(OUT)/host_sim.o: host_sim.c $(ROOT)/src/host.h $(ROOT)/src/options_keys.h $(ROOT)/src/profiles/profiles.h
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -Wall -c -o $@ $<

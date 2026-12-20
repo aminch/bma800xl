@@ -208,7 +208,7 @@ run keyboardno 50 "keyboard=no" "$(tap 160 0x24 0xe1)$(tap 168 0x1f 0xe6)$(tap 1
 check_image keyboardno typed
 # In the menus å, ø and æ can be typed: Network (one up from Emulator Menu),
 # Wi-Fi Network (two down), type "åøæÅa" and Return.
-run keyboardnomenu 50 "keyboard=no" "150 key 0x3a 1\n152 key 0x3a 0\n170 key 0x52 1\n172 key 0x52 0\n180 key 0x28 1\n182 key 0x28 0\n200 key 0x51 1\n202 key 0x51 0\n208 key 0x51 1\n210 key 0x51 0\n216 key 0x28 1\n218 key 0x28 0\n$(tap 240 0x2f)$(tap 248 0x33)$(tap 256 0x34)$(tap 264 0x2f 0xe1)$(tap 272 0x04)300 shot edit.ppm\n310 key 0x28 1\n312 key 0x28 0\n340 quit\n"
+run keyboardnomenu 50 "keyboard=no" "150 key 0x3a 1\n152 key 0x3a 0\n170 key 0x52 1\n172 key 0x52 0\n175 key 0x52 1\n177 key 0x52 0\n180 key 0x28 1\n182 key 0x28 0\n200 key 0x51 1\n202 key 0x51 0\n208 key 0x51 1\n210 key 0x51 0\n216 key 0x28 1\n218 key 0x28 0\n$(tap 240 0x2f)$(tap 248 0x33)$(tap 256 0x34)$(tap 264 0x2f 0xe1)$(tap 272 0x04)300 shot edit.ppm\n310 key 0x28 1\n312 key 0x28 0\n340 quit\n"
 check_image keyboardnomenu edit
 if grep -q 'ssid="åøæÅa"' "$OUT/keyboardnomenu/wpa_supplicant.conf" 2>/dev/null; then
     pass "keyboardnomenu: name typed with å, ø and æ saved"
@@ -253,7 +253,7 @@ check_image joytest back
 
 echo "Clock status and manual sync in the Network menu"
 BMA_IP=192.0.2.1 run clock 50 'network=wifi' \
-    "$(tap 150 0x3a)$(tap 170 0x52)$(tap 180 0x28)$(for f in 200 210 220 230 240 250 260 270; do tap "$f" 0x51; done)280 shot retry.ppm\n$(tap 290 0x28)450 shot synced.ppm\n$(tap 460 0x28)480 shot syncing.ppm\n600 shot refreshed.ppm\n610 quit\n"
+    "$(tap 150 0x3a)$(tap 170 0x52)$(tap 175 0x52)$(tap 180 0x28)$(for f in 200 210 220 230 240 250 260 270; do tap "$f" 0x51; done)280 shot retry.ppm\n$(tap 290 0x28)450 shot synced.ppm\n$(tap 460 0x28)480 shot syncing.ppm\n600 shot refreshed.ppm\n610 quit\n"
 check_image clock retry
 check_log clock 'manual clock sync' "Sync Time Now requested a retry"
 check_image clock synced
@@ -267,7 +267,7 @@ echo "Wi-Fi scan"
 # the strongest network, which needs a password: the Network page comes
 # back with the password next, which is typed there.
 mkdir -p "$OUT/wifiscan"
-(cd "$OUT/wifiscan" && printf '150 key 0x3a 1\n152 key 0x3a 0\n170 key 0x52 1\n172 key 0x52 0\n180 key 0x28 1\n182 key 0x28 0\n200 key 0x51 1\n202 key 0x51 0\n210 key 0x28 1\n212 key 0x28 0\n240 shot list.ppm\n250 key 0x28 1\n252 key 0x28 0\n280 shot network.ppm\n290 key 0x28 1\n292 key 0x28 0\n310 type secret123\\n\n370 quit\n' \
+(cd "$OUT/wifiscan" && printf '150 key 0x3a 1\n152 key 0x3a 0\n170 key 0x52 1\n172 key 0x52 0\n175 key 0x52 1\n177 key 0x52 0\n180 key 0x28 1\n182 key 0x28 0\n200 key 0x51 1\n202 key 0x51 0\n210 key 0x28 1\n212 key 0x28 0\n240 shot list.ppm\n250 key 0x28 1\n252 key 0x28 0\n280 shot network.ppm\n290 key 0x28 1\n292 key 0x28 0\n310 type secret123\\n\n370 quit\n' \
     | BMA_WIFI=1 BMA_REFRESH=50 BMA_CMDLINE="root=." timeout 600 "$SIM" > log.txt 2>&1)
 check_image wifiscan list
 check_image wifiscan network
@@ -283,7 +283,7 @@ fi
 # Choose it (one down), then edit the name: Left 3 times puts the cursor
 # after "Kåffé", Backspace leaves "KåffØst".
 mkdir -p "$OUT/wifiutf8"
-(cd "$OUT/wifiutf8" && printf '150 key 0x3a 1\n152 key 0x3a 0\n170 key 0x52 1\n172 key 0x52 0\n180 key 0x28 1\n182 key 0x28 0\n200 key 0x51 1\n202 key 0x51 0\n210 key 0x28 1\n212 key 0x28 0\n240 key 0x51 1\n242 key 0x51 0\n250 shot list.ppm\n260 key 0x28 1\n262 key 0x28 0\n290 shot network.ppm\n300 key 0x51 1\n302 key 0x51 0\n310 key 0x28 1\n312 key 0x28 0\n320 key 0x50 1\n322 key 0x50 0\n328 key 0x50 1\n330 key 0x50 0\n336 key 0x50 1\n338 key 0x50 0\n380 shot edit.ppm\n390 key 0x2a 1\n392 key 0x2a 0\n400 shot edited.ppm\n410 key 0x28 1\n412 key 0x28 0\n440 quit\n' \
+(cd "$OUT/wifiutf8" && printf '150 key 0x3a 1\n152 key 0x3a 0\n170 key 0x52 1\n172 key 0x52 0\n175 key 0x52 1\n177 key 0x52 0\n180 key 0x28 1\n182 key 0x28 0\n200 key 0x51 1\n202 key 0x51 0\n210 key 0x28 1\n212 key 0x28 0\n240 key 0x51 1\n242 key 0x51 0\n250 shot list.ppm\n260 key 0x28 1\n262 key 0x28 0\n290 shot network.ppm\n300 key 0x51 1\n302 key 0x51 0\n310 key 0x28 1\n312 key 0x28 0\n320 key 0x50 1\n322 key 0x50 0\n328 key 0x50 1\n330 key 0x50 0\n336 key 0x50 1\n338 key 0x50 0\n380 shot edit.ppm\n390 key 0x2a 1\n392 key 0x2a 0\n400 shot edited.ppm\n410 key 0x28 1\n412 key 0x28 0\n440 quit\n' \
     | BMA_WIFI=1 BMA_REFRESH=50 BMA_CMDLINE="root=." timeout 600 "$SIM" > log.txt 2>&1)
 check_image wifiutf8 list
 check_image wifiutf8 network
@@ -294,7 +294,7 @@ if grep -q 'ssid="KåffØst"' "$OUT/wifiutf8/wpa_supplicant.conf" 2>/dev/null; t
 else
     fail "wifiutf8" "wpa_supplicant.conf doesn't have ssid=\"KåffØst\" (see out/wifiutf8)"
 fi
-run wifioff 50 "" '150 key 0x3a 1\n152 key 0x3a 0\n170 key 0x52 1\n172 key 0x52 0\n180 key 0x28 1\n182 key 0x28 0\n200 key 0x51 1\n202 key 0x51 0\n210 key 0x28 1\n212 key 0x28 0\n240 shot off.ppm\n250 quit\n'
+run wifioff 50 "" '150 key 0x3a 1\n152 key 0x3a 0\n170 key 0x52 1\n172 key 0x52 0\n175 key 0x52 1\n177 key 0x52 0\n180 key 0x28 1\n182 key 0x28 0\n200 key 0x51 1\n202 key 0x51 0\n210 key 0x28 1\n212 key 0x28 0\n240 shot off.ppm\n250 quit\n'
 check_image wifioff off
 
 echo "A setting changed in the menu is saved"
@@ -323,6 +323,76 @@ if grep -q "^keypad_joystick=0" "$OUT/profile/profiles/test/bma800xl.cfg" 2>/dev
     pass "profile: settings saved in the profile only"
 else
     fail "profile" "settings not saved in profiles/test only (see out/profile)"
+fi
+
+# make_profile NAME: a hand-made profile Test (NTSC) in out/NAME, with Main
+# running, or Test with ACTIVE=1.
+make_profile() {
+    mkdir -p "$OUT/$1/profiles/test"
+    [ "$2" = 1 ] && printf 'config_version=1\nprofile=test\n' > "$OUT/$1/profiles/active.txt"
+    printf 'config_version=1\nname=Test\n' > "$OUT/$1/profiles/test/profile.txt"
+    printf 'config_version=1\ntv=ntsc\n' > "$OUT/$1/profiles/test/bma800xl.cfg"
+    printf 'Atari800\nDISABLE_BASIC=1\n' > "$OUT/$1/profiles/test/atari800.cfg"
+}
+
+echo "Profiles menu: new, switch, rename and delete"
+# New Profile from Current Settings, from Main: saved, made the power-on
+# profile, and a reboot.
+run profilenew 50 "" '150 key 0x3a 1\n152 key 0x3a 0\n160 key 0x52 1\n162 key 0x52 0\n170 key 0x28 1\n172 key 0x28 0\n180 key 0x51 1\n182 key 0x51 0\n190 key 0x28 1\n192 key 0x28 0\n210 type Games\\n\n280 quit\n'
+check_log profilenew "Writing config file: \\./profiles/games/atari800\\.cfg" "atari800.cfg saved in the new profile"
+check_log profilenew "reboot requested" "reboots into the new profile"
+if grep -qx 'profile=games' "$OUT/profilenew/profiles/active.txt" 2>/dev/null &&
+   grep -qx 'name=Games' "$OUT/profilenew/profiles/games/profile.txt" 2>/dev/null &&
+   grep -qx 'config_version=1' "$OUT/profilenew/profiles/games/bma800xl.cfg" 2>/dev/null; then
+    pass "profilenew: Games made and starts at power-on"
+else
+    fail "profilenew" "profiles/games or active.txt not as expected (see out/profilenew)"
+fi
+
+# Select Profile, Test's page, Switch: active.txt names it, video.txt has
+# its mode, NTSC 1080p.
+make_profile profileswitch 0
+printf 'resolution=1920x1080\n' >> "$OUT/profileswitch/profiles/test/bma800xl.cfg"
+printf 'include video.txt\n' > "$OUT/profileswitch/config.txt"
+run profileswitch 50 "" '150 key 0x3a 1\n152 key 0x3a 0\n160 key 0x52 1\n162 key 0x52 0\n170 key 0x28 1\n172 key 0x28 0\n180 key 0x28 1\n182 key 0x28 0\n190 key 0x51 1\n192 key 0x51 0\n200 key 0x28 1\n202 key 0x28 0\n220 shot page.ppm\n230 key 0x52 1\n232 key 0x52 0\n240 key 0x28 1\n242 key 0x28 0\n290 quit\n'
+check_log profileswitch "reboot requested" "reboots into the profile chosen"
+if grep -qx 'profile=test' "$OUT/profileswitch/profiles/active.txt" 2>/dev/null &&
+   grep -qx 'sdtv_mode=0' "$OUT/profileswitch/video.txt" 2>/dev/null &&
+   grep -qx 'hdmi_mode=16' "$OUT/profileswitch/video.txt"; then
+    pass "profileswitch: Test starts at power-on, video.txt NTSC 1080p"
+else
+    fail "profileswitch" "active.txt or video.txt not as expected (see out/profileswitch)"
+fi
+
+# The same with a video.txt edited by hand: it is left as it is.
+make_profile profilevideo 0
+printf 'include video.txt\n' > "$OUT/profilevideo/config.txt"
+printf 'hdmi_group=2\nhdmi_mode=87\n' > "$OUT/profilevideo/video.txt"
+run profilevideo 50 "" '150 key 0x3a 1\n152 key 0x3a 0\n160 key 0x52 1\n162 key 0x52 0\n170 key 0x28 1\n172 key 0x28 0\n180 key 0x28 1\n182 key 0x28 0\n190 key 0x51 1\n192 key 0x51 0\n200 key 0x28 1\n202 key 0x28 0\n230 key 0x52 1\n232 key 0x52 0\n240 key 0x28 1\n242 key 0x28 0\n290 quit\n'
+check_log profilevideo "video.txt edited by hand" "a video.txt edited by hand is noted in the log"
+if [ "$(cat "$OUT/profilevideo/video.txt")" = "$(printf 'hdmi_group=2\nhdmi_mode=87')" ] &&
+   grep -qx 'profile=test' "$OUT/profilevideo/profiles/active.txt" 2>/dev/null; then
+    pass "profilevideo: switched, video.txt left as it is"
+else
+    fail "profilevideo" "video.txt changed or not switched (see out/profilevideo)"
+fi
+
+# Rename Profile, with Test running.
+make_profile profilerename 1
+run profilerename 50 "" '150 key 0x3a 1\n152 key 0x3a 0\n160 key 0x52 1\n162 key 0x52 0\n170 key 0x28 1\n172 key 0x28 0\n180 key 0x51 1\n182 key 0x51 0\n190 key 0x51 1\n192 key 0x51 0\n200 key 0x28 1\n202 key 0x28 0\n210 key 0x2a 1\n212 key 0x2a 0\n220 key 0x2a 1\n222 key 0x2a 0\n230 key 0x2a 1\n232 key 0x2a 0\n240 key 0x2a 1\n242 key 0x2a 0\n260 type Demo\\n\n330 quit\n'
+if grep -qx 'name=Demo' "$OUT/profilerename/profiles/test/profile.txt" 2>/dev/null; then
+    pass "profilerename: renamed Demo"
+else
+    fail "profilerename" "profile.txt not renamed (see out/profilerename)"
+fi
+
+# Delete Profile, with Main running.
+make_profile profiledelete 0
+run profiledelete 50 "" '150 key 0x3a 1\n152 key 0x3a 0\n160 key 0x52 1\n162 key 0x52 0\n170 key 0x28 1\n172 key 0x28 0\n180 key 0x51 1\n182 key 0x51 0\n190 key 0x51 1\n192 key 0x51 0\n200 key 0x28 1\n202 key 0x28 0\n210 key 0x28 1\n212 key 0x28 0\n220 key 0x52 1\n222 key 0x52 0\n230 key 0x28 1\n232 key 0x28 0\n240 key 0x28 1\n242 key 0x28 0\n270 quit\n'
+if [ ! -e "$OUT/profiledelete/profiles/test" ]; then
+    pass "profiledelete: Test deleted"
+else
+    fail "profiledelete" "profiles/test still there (see out/profiledelete)"
 fi
 
 echo "Per-port gamepad button editor and keyboard capture"
@@ -900,10 +970,11 @@ if grep -qx 'hdmi_mode=4' "$OUT/modemenu/video.txt" 2>/dev/null &&
 else
     fail "modemenu" "video.txt doesn't have NTSC 720p (see out/modemenu)"
 fi
-if grep -qx 'tv=ntsc' "$OUT/modemenu/bma800xl.cfg" 2>/dev/null; then
-    pass "modemenu: NTSC saved as tv=ntsc"
+if grep -qx 'tv=ntsc' "$OUT/modemenu/bma800xl.cfg" 2>/dev/null &&
+   grep -qx 'resolution=1280x720' "$OUT/modemenu/bma800xl.cfg"; then
+    pass "modemenu: NTSC 720p saved as tv=ntsc, resolution=1280x720"
 else
-    fail "modemenu" "tv=ntsc not saved to bma800xl.cfg"
+    fail "modemenu" "tv=ntsc and resolution=1280x720 not saved to bma800xl.cfg"
 fi
 check_log modemenu "Atari 59.92 Hz, timer paced" "the Atari switched to NTSC at once"
 check_log modemenu "reboot requested at frame 2[0-9]{2}$" "a reboot is offered for the display"

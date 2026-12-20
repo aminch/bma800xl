@@ -19,23 +19,66 @@
  */
 
 #include <stdio.h>
+#include <string.h>
 
 #include "config.h"
+#include "cfg.h"
+#include "log.h"
 #include "util.h"
-#include "bma800xl.h"
-#include "profiles_atari.h"
+#include "../host.h"
+#include "../options_keys.h"
 #include "../profiles/profiles.h"
+#include "bma800xl.h"
+#include "menu.h"
+#include "profile_summary.h"
+#include "profiles_atari.h"
+
+/* A profile's file, as atari800 opens it. */
+static void atari_path(const char *id, const char *file, char *path)
+{
+	char card_path[PROFILES_MAX_PATH_LEN];
+	profiles_path(id, file, card_path, sizeof card_path);
+	/* card_path starts with '/'. */
+	Util_catpath(path, BMA_SdRoot(), card_path + 1);
+}
 
 const char *BMA_ProfileAtariConfig(void)
 {
 	static char path[FILENAME_MAX];
-	char card_path[PROFILES_MAX_PATH_LEN];
 
 	if (profiles_running_is_main())
 		return NULL;
-	profiles_path(profiles_running()->id, DEFAULT_CFG_NAME, card_path,
-	              sizeof card_path);
-	/* card_path starts with '/'. */
-	Util_catpath(path, BMA_SdRoot(), card_path + 1);
+	atari_path(profiles_running()->id, DEFAULT_CFG_NAME, path);
 	return path;
+}
+
+const char *BMA_ProfileSwitch(const char *id)
+{
+	ProfileSummary summary;
+	if (profiles_switch_to(id) != PROFILES_OK)
+		return "Cannot switch profile";
+	BMA_ProfileSummary(id, &summary);
+	if (!BMA_MenuVideoMode(strcmp(summary.tv, "NTSC") == 0, summary.resolution))
+		Log_print("Cannot write video.txt");
+	return NULL;
+}
+
+const char *BMA_ProfileCreate(const char *name)
+{
+	char id[PROFILES_MAX_ID_LEN + 1];
+	char card_path[PROFILES_MAX_PATH_LEN];
+	char path[FILENAME_MAX];
+	const char *error;
+
+	if (profiles_create(name, id, sizeof id) != PROFILES_OK)
+		return "Cannot create the profile";
+	profiles_path(id, OPTIONS_SETTINGS_FILE, card_path, sizeof card_path);
+	atari_path(id, DEFAULT_CFG_NAME, path);
+	if (!host_options_save_profile_to(card_path) || !CFG_WriteConfigTo(path))
+		error = "Cannot save the profile's settings";
+	else
+		error = BMA_ProfileSwitch(id);
+	if (error != NULL)
+		profiles_delete(id);
+	return error;
 }

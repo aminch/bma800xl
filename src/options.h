@@ -42,6 +42,8 @@ public:
   int GetInt(const char *name, int default_value) const;
   double GetDouble(const char *name, double default_value) const;
   bool GetBool(const char *name, bool default_value) const;
+  // Value of option NAME in cmdline.txt only, or 0.
+  const char *GetCmdline(const char *name) const;
 
   // Reads the global settings file and the settings file (key=value lines,
   // # comments). Call once the SD card is mounted.

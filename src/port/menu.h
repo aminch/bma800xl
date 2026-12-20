@@ -23,6 +23,8 @@
 #ifndef BMA800XL_PORT_MENU_H_
 #define BMA800XL_PORT_MENU_H_
 
+#include <stddef.h>
+
 #include "atari.h"
 
 void BMA_MenuSaveSetting(const char *name, const char *value);
@@ -34,5 +36,10 @@ int BMA_MenuValueIndex(const char *const values[], const char *value);
 
 /* Returns TRUE if a controller setting requires a reboot. */
 int BMA_MenuControllers(void);
+/* Returns TRUE to reboot into another profile. */
+int BMA_MenuProfiles(void);
+int BMA_MenuVideoMode(int ntsc, const char *resolution);
+/* The Video menu's Mode text for a profile's TV system and "resolution". */
+void BMA_MenuVideoModeText(int ntsc, const char *resolution, char *text, size_t size);
 
 #endif

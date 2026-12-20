@@ -87,13 +87,18 @@ const char *Options::Get(const char *name, const char *default_value) const {
   if (i >= 0) {
     return file.Value[i];
   }
+  const char *value = GetCmdline(name);
+  return value ? value : default_value;
+}
+
+const char *Options::GetCmdline(const char *name) const {
   // Later options win, so a user's value overrides an earlier default.
   for (int i = m_nCount - 1; i >= 0; i--) {
     if (strcmp(m_pName[i], name) == 0) {
       return m_pValue[i];
     }
   }
-  return default_value;
+  return 0;
 }
 
 int Options::GetInt(const char *name, int default_value) const {

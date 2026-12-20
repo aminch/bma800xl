@@ -416,8 +416,8 @@ not FujiNet disk drives or a complete SIO peripheral.
 `cmdline.txt` is a single line of `name=value` options separated by spaces.
 The BMA800XL menu saves the options it changes, one `name=value` per line:
 `network`, `webui`, `webui_pin`, `timezone`, `enable_logging`,
-`serial_monitor`, `video_driver`, `crt_gpu`, `crt_gpu_test`, `resolution`,
-`audio_out` and `audio_buffer_ms` to `bma800xl-global.cfg`, the rest to
+`serial_monitor`, `video_driver`, `crt_gpu`, `crt_gpu_test`, `audio_out`
+and `audio_buffer_ms` to `bma800xl-global.cfg`, the rest to
 `bma800xl.cfg`. Those win over `cmdline.txt`. All three files can be edited
 from the web UI.
 
@@ -435,7 +435,7 @@ from the web UI.
 | `crt_curvature`     | `0`, `1`                     | `0`      | With `crt_shader`, a curved screen |
 | `crt_gpu`           | `0`, `1`                     | `1`      | Pi 4 only: the 3D GPU draws the smooth and CRT pictures; `0` has the ARM draw them (see [PI4.md](PI4.md)) |
 | `vsync`             | `auto`, `on`, `off`          | `auto`   | Lock frames to the display (see PAL and NTSC) |
-| `resolution`        | `auto`, `1920x1080`, `1280x720` | `auto` | Pi 5 only, with `video_driver=kms`: the display's resolution, which the Video menu's *Mode* saves; `auto` keeps the one the firmware chose (the Pi 5's firmware ignores `hdmi_mode`) |
+| `resolution`        | `auto`, `1920x1080`, `1280x720`, `composite` | `auto` | The display's resolution, which the Video menu's *Mode* saves; switching profile puts it in `video.txt`. On the Pi 5 with `video_driver=kms` it sets the size, `auto` keeping the one the firmware chose (the Pi 5's firmware ignores `hdmi_mode`) |
 | `video_driver`      | `kms`, `hvs`, `firmware`     | `kms`      | Pi 4 only: `kms` runs the display at the Atari's exact frame rate; `hvs` leaves the mode set in `video.txt`; `firmware` uses the firmware's framebuffer, if the others give trouble (see [PI4.md](PI4.md)) |
 | `pbi`               | `mio`, `bb`                  | none     | Hard disk interface: ICD MIO or CSS Black Box (see Hard disk) |
 | `disk_set`          | path, e.g. `/sets/game.set`  | none     | Disk set to mount at boot. The menu *Disk Set at Boot* saves it |

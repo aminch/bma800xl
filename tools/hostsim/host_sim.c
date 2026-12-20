@@ -116,6 +116,11 @@ static int save_settings(const char *path, int global)
 	return fclose(f) == 0;
 }
 
+const char *host_option_cmdline(const char *name)
+{
+	return option(name);
+}
+
 int host_options_save(void)
 {
 	char path[PROFILES_MAX_PATH_LEN + 1];

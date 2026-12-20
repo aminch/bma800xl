@@ -20,9 +20,10 @@
  * BMA800XL's own settings (network, controllers, video, sound, hard disk,
  * power) and information, shown with atari800's menu code so it looks and
  * works like atari800's menu, which is one item away. F1, the gamepad's
- * Home button or Select+Start open it. Settings are saved in bma800xl.cfg,
- * and the Pi's own (network, logging, ...) in bma800xl-global.cfg.
- * Controller screens are in menu_controllers.c.
+ * Home button or Select+Start open it. Settings are saved in the running
+ * profile's bma800xl.cfg, and the Pi's own (network, logging, ...) in
+ * bma800xl-global.cfg. Controller screens are in menu_controllers.c, the
+ * Profiles screens in menu_profiles.c.
  *
  * Video, Mode (PAL or NTSC, and the display's mode) also writes video.txt,
  * which config.txt includes. hdmi_group, hdmi_mode (CTA modes 4, 16, 19 and
@@ -40,6 +41,7 @@
 #include "atari.h"
 #include "cfg.h"
 #include "input.h"
+#include "log.h"
 #include "memory.h"
 #include "pbi_bb.h"
 #include "pbi_mio.h"
@@ -50,6 +52,7 @@
 #include "util.h"
 
 #include "../host.h"
+#include "../profiles/profiles.h"
 #include "bma800xl.h"
 #include "menu.h"
 
@@ -672,37 +675,61 @@ static int mode_shown(void)
 
 static int mode_legacy(void);
 
-/* The entry for the Video menu, without the list's alignment, and marked
-   when it waits for a reboot; "Legacy" while config.txt sets the mode. */
-static void mode_text(char *text, size_t size)
+/* Entry I of the list without its alignment; "Legacy" while config.txt
+   sets the mode. Returns the end of the text. */
+static char *entry_text(int i, char *text, size_t size)
 {
-	const char *p = mode_list()[mode_shown()];
-	char *start = text, *end = text + size - 1;
+	const char *p = mode_list()[i];
+	char *end = text + size - 1;
 	if (mode_legacy()) {
 		Util_strlcpy(text, "Legacy", size);
-		return;
+		return text + strlen(text);
 	}
 	for (; *p != '\0' && text < end; p++)
 		if (*p != ' ' || p[1] != ' ')
 			*text++ = *p;
 	*text = '\0';
-	if (mode_pending >= 0)
-		Util_strlcpy(text, " (reboot)", size - (text - start));
+	return text;
 }
 
-/* Writes video.txt: hdmi_mode for both HDMI ports (720p unless LINES is
-   1080), sdtv_mode for the composite output, and with COMPOSITE the Pi 4's
-   enable_tvout. It is the same as the card's video.txt for PAL 720p. */
-static int write_video_config(int ntsc, int lines, int composite)
+/* The entry for the Video menu, marked when it waits for a reboot. */
+static void mode_text(char *text, size_t size)
 {
-	char path[FILENAME_MAX];
-	FILE *f;
+	char *end = entry_text(mode_shown(), text, size);
+	if (mode_pending >= 0 && !mode_legacy())
+		Util_strlcpy(end, " (reboot)", size - (end - text));
+}
+
+/* The entry for PAL or NTSC and a "resolution" setting ("1280x720",
+   "1920x1080", "composite"); any other keeps the size and output shown
+   now. */
+static int mode_entry(int ntsc, const char *resolution)
+{
+	int shown = mode_shown();
+	if (!mode_sizes())
+		return ntsc;
+	if (strcmp(resolution, "composite") == 0 && (host_display_caps() & HOST_DISPLAY_COMPOSITE))
+		return MODE_COMPOSITE + ntsc;
+	if (strcmp(resolution, "1920x1080") == 0)
+		return 2 + ntsc;
+	if (strcmp(resolution, "1280x720") == 0)
+		return ntsc;
+	return shown - shown % 2 + ntsc;
+}
+
+void BMA_MenuVideoModeText(int ntsc, const char *resolution, char *text, size_t size)
+{
+	entry_text(mode_entry(ntsc, resolution), text, size);
+}
+
+/* video.txt as the menu writes it: hdmi_mode for both HDMI ports (720p
+   unless LINES is 1080), sdtv_mode for the composite output, and with
+   COMPOSITE the Pi 4's enable_tvout. It is the same as the card's video.txt
+   for PAL 720p. */
+static void video_config_text(char *text, size_t size, int ntsc, int lines, int composite)
+{
 	int mode = lines == 1080 ? (ntsc ? 16 : 31) : (ntsc ? 4 : 19);
-	Util_catpath(path, BMA_SdRoot(), VIDEO_CONFIG);
-	f = fopen(path, "w");
-	if (f == NULL)
-		return FALSE;
-	fprintf(f,
+	snprintf(text, size,
 	        "# The video mode, written by the BMA800XL menu (Video, Mode) and\n"
 	        "# included by config.txt. hdmi_mode: 19 is 720p 50 Hz, 4 is 720p\n"
 	        "# 60 Hz, 31 is 1080p 50 Hz, 16 is 1080p 60 Hz (the Pi 5 ignores it).\n"
@@ -717,7 +744,48 @@ static int write_video_config(int ntsc, int lines, int composite)
 	        "[all]\n"
 	        "sdtv_mode=%d\n",
 	        mode, mode, composite ? "enable_tvout=1\n" : "", ntsc ? 0 : 2);
-	return fclose(f) == 0;
+}
+
+static int write_video_config(int ntsc, int lines, int composite)
+{
+	char path[FILENAME_MAX], text[512];
+	FILE *f;
+	int ok;
+	video_config_text(text, sizeof(text), ntsc, lines, composite);
+	Util_catpath(path, BMA_SdRoot(), VIDEO_CONFIG);
+	f = fopen(path, "w");
+	if (f == NULL)
+		return FALSE;
+	ok = fputs(text, f) >= 0;
+	return fclose(f) == 0 && ok;
+}
+
+/* The mode in video.txt when the menu wrote it: returns TRUE and sets
+   NTSC, LINES and COMPOSITE. FALSE when it was edited by hand or isn't
+   there (*MISSING set). */
+static int read_video_config(int *ntsc, int *lines, int *composite, int *missing)
+{
+	char path[FILENAME_MAX], text[512], expected[512];
+	FILE *f;
+	size_t n;
+	int i;
+	Util_catpath(path, BMA_SdRoot(), VIDEO_CONFIG);
+	f = fopen(path, "r");
+	*missing = f == NULL;
+	if (f == NULL)
+		return FALSE;
+	n = fread(text, 1, sizeof(text) - 1, f);
+	fclose(f);
+	text[n] = '\0';
+	for (i = 0; i < 8; i++) {
+		*ntsc = i & 1;
+		*lines = i & 2 ? 1080 : 720;
+		*composite = (i & 4) != 0;
+		video_config_text(expected, sizeof(expected), *ntsc, *lines, *composite);
+		if (strcmp(text, expected) == 0)
+			return TRUE;
+	}
+	return FALSE;
 }
 
 /* Does config.txt have "include video.txt"? */
@@ -825,6 +893,31 @@ static int move_video_config(void)
 	return fclose(f) == 0 && ok;
 }
 
+/* Puts a profile's mode in video.txt for the next boot (switching
+   profile): mode_entry's for NTSC and RESOLUTION. Nothing changes when config.txt doesn't include video.txt or video.txt
+   was edited by hand. Returns FALSE if it can't be written. */
+int BMA_MenuVideoMode(int ntsc, const char *resolution)
+{
+	int i = mode_entry(ntsc, resolution);
+	int old_ntsc, old_lines, old_composite, missing;
+	int lines, composite, w, h;
+	if (!config_includes_video())
+		return TRUE;
+	if (!read_video_config(&old_ntsc, &old_lines, &old_composite, &missing) && !missing) {
+		Log_print("video.txt edited by hand: left as it is");
+		return TRUE;
+	}
+	host_display_size(&w, &h);
+	lines = !mode_sizes() ? h : i == 2 || i == 3 ? 1080 : 720;
+	composite = i >= MODE_COMPOSITE;
+	if (!missing && old_ntsc == ntsc && old_lines == lines && old_composite == composite)
+		return TRUE;
+	if (!write_video_config(ntsc, lines, composite))
+		return FALSE;
+	mode_pending = i;
+	return TRUE;
+}
+
 /* Before the first change on a legacy config.txt: Continue or Cancel. */
 static int confirm_legacy(void)
 {
@@ -899,8 +992,9 @@ static int mode_menu(void)
 		return FALSE;
 	}
 	BMA_MenuSaveSetting("tv", new_ntsc ? "ntsc" : "pal");
-	if (caps & HOST_DISPLAY_SIZE)
-		BMA_MenuSaveSetting("resolution", new_lines == 1080 ? "1920x1080" : "1280x720");
+	if (sizes)
+		BMA_MenuSaveSetting("resolution", new_composite ? "composite"
+		                    : new_lines == 1080 ? "1920x1080" : "1280x720");
 	if (new_ntsc != ntsc) {
 		Atari800_SetTVMode(new_ntsc ? Atari800_TV_NTSC : Atari800_TV_PAL);
 		Atari800_InitialiseMachine();
@@ -1201,10 +1295,10 @@ static void disk_set_menu(void)
 /* Returns TRUE to go on to atari800's menu. */
 static int main_menu(void)
 {
-	enum { M_EMULATOR, M_ABOUT, M_LICENCE, M_NETWORK, M_CONTROLLERS, M_VIDEO, M_SOUND,
-	       M_HARD_DISK, M_DISK_SET, M_LOGGING, M_REBOOT, M_POWER_OFF, M_BACK };
+	enum { M_EMULATOR, M_ABOUT, M_LICENCE, M_NETWORK, M_PROFILES, M_CONTROLLERS, M_VIDEO,
+	       M_SOUND, M_HARD_DISK, M_DISK_SET, M_LOGGING, M_REBOOT, M_POWER_OFF, M_BACK };
 	static const char *const logging_names[] = {"Off", "UART", "File", NULL};
-	static char machine[64], network[64], logging[8];
+	static char machine[64], network[64], logging[8], profile[PROFILES_MAX_NAME_LEN + 1];
 	static UI_tMenuItem items[] = {
 		UI_MENU_LABEL(machine),
 		UI_MENU_ACTION(M_ABOUT, "About BMA800XL"),
@@ -1212,6 +1306,8 @@ static int main_menu(void)
 		UI_MENU_LABEL(""),
 		UI_MENU_LABEL(network),
 		UI_MENU_SUBMENU(M_NETWORK, "Network"),
+		UI_MENU_LABEL(""),
+		UI_MENU_SUBMENU_SUFFIX(M_PROFILES, "Profiles", profile),
 		UI_MENU_LABEL(""),
 		UI_MENU_SUBMENU(M_EMULATOR, "Emulator Menu (atari800)"),
 		UI_MENU_SUBMENU(M_CONTROLLERS, "Controllers"),
@@ -1232,6 +1328,7 @@ static int main_menu(void)
 		machine_line(machine, sizeof(machine));
 		network_line(network, sizeof(network));
 		Util_strlcpy(logging, logging_names[host_log_destination()], sizeof(logging));
+		Util_strlcpy(profile, profiles_running()->name, sizeof(profile));
 		option = UI_driver->fSelect("BMA800XL " BMA800XL_VERSION, 0, option, items, NULL);
 		switch (option) {
 		case M_EMULATOR:
@@ -1244,6 +1341,12 @@ static int main_menu(void)
 			break;
 		case M_NETWORK:
 			network_menu();
+			break;
+		case M_PROFILES:
+			if (BMA_MenuProfiles()) {
+				power(0);
+				return FALSE;
+			}
 			break;
 		case M_CONTROLLERS:
 			if (BMA_MenuControllers())

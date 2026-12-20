@@ -40,7 +40,7 @@ OBJS = src/main.o src/kernel.o src/logging.o src/options.o src/options_keys.o \
        src/port/platform.o src/port/keyboard.o src/port/gamepad.o src/port/menu.o \
        src/port/menu_controllers.o src/port/fswrap.o src/port/file_selector.o \
        src/port/screen_capture.o src/port/screen_capture_name.o src/port/webui_requests.o \
-       src/port/profiles_atari.o \
+       src/port/profiles_atari.o src/port/profile_summary.o src/port/menu_profiles.o \
        src/port/modem.o src/port/fujinet.o src/network.o src/network_time_sync.o src/modem.o \
        src/fujinet/network.o src/fujinet/protocol.o src/fujinet/tls.o \
        src/webui/webui.o src/webui/webui_http.o src/webui/webui_fs.o \

@@ -28,4 +28,14 @@
    it next to argv[0]). */
 const char *BMA_ProfileAtariConfig(void);
 
+/* Gets the next boot ready to start profile ID: active.txt, then its video
+   mode in video.txt (only logged if that fails). The caller then reboots. Returns NULL, or what went
+   wrong. */
+const char *BMA_ProfileSwitch(const char *id);
+
+/* Makes a profile called NAME with the running settings, including those
+   not saved yet, and gets the next boot ready to start it. The caller then
+   reboots. Returns NULL, or what went wrong. */
+const char *BMA_ProfileCreate(const char *name);
+
 #endif

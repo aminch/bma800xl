@@ -36,6 +36,9 @@ extern "C" {
 const char *host_option(const char *name, const char *default_value);
 int host_option_int(const char *name, int default_value);
 double host_option_double(const char *name, double default_value);
+/* Value of NAME in cmdline.txt only (what a profile without its own value
+   gets), or NULL. */
+const char *host_option_cmdline(const char *name);
 /* Changes a setting, which then wins over cmdline.txt; host_options_save()
    writes the settings to bma800xl.cfg and bma800xl-global.cfg on the SD
    card (src/options_keys.h). Both return 0 on failure. */
@@ -247,7 +250,8 @@ void host_display_size(int *width, int *height);
    can set the video mode (the Pi 4 and 5 with video_driver=kms). Returns
    TRUE if the mode was changed; the refresh rate should then be measured
    again. On the Pi 5 the "resolution" setting (auto, 1920x1080 or
-   1280x720) also chooses the mode's size. */
+   1280x720) also chooses the mode's size; elsewhere it only records the
+   profile's mode for video.txt. */
 int host_display_match_rate(double fps);
 #if defined(RASPPI) && RASPPI == 1
 /* Poll for the measured refresh rate; returns zero until ready.

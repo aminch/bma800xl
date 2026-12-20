@@ -1018,14 +1018,17 @@ void CKernel::VideoUpdatePalette(void) { mVideo.UpdatePalette(); }
 
 bool CKernel::DisplayMatchRate(double fps) {
   Core1Beat("setting the video mode");
-  // The Pi 5's firmware ignores hdmi_mode: the size is chosen here.
+  // The Pi 5's firmware ignores hdmi_mode: the size is chosen here. The
+  // Pi 4's is hdmi_mode's (video.txt).
   unsigned lines = 0;
+#if RASPPI >= 5
   const char *resolution = mOptions.Get("resolution", "auto");
   if (strcmp(resolution, "1920x1080") == 0) {
     lines = 1080;
   } else if (strcmp(resolution, "1280x720") == 0) {
     lines = 720;
   }
+#endif
   bool changed = mVideo.MatchRate(fps, Pi4Sound::SAMPLE_RATE, lines);
   Core1Beat("emulating");
   return changed;
@@ -1294,6 +1297,11 @@ extern "C" {
 const char *host_option(const char *name, const char *default_value) {
   Options *o = Options::Get();
   return o ? o->Get(name, default_value) : default_value;
+}
+
+const char *host_option_cmdline(const char *name) {
+  Options *o = Options::Get();
+  return o ? o->GetCmdline(name) : 0;
 }
 
 int host_option_int(const char *name, int default_value) {
