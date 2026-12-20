@@ -399,12 +399,15 @@ class Handler(BaseHTTPRequestHandler):
         })
 
     # Same lists as webui_fs.cpp: upload/delete refuse PROTECTED, and only the
-    # editor's save endpoint may change EDITABLE files (root folder only).
+    # editor's save endpoint may change EDITABLE files (root folder only), and
+    # the profiles' files (PROFILE_EDITABLE in /profiles/<id>/, and
+    # /profiles/active.txt).
     CONFIG_FILES = {"wpa_supplicant.conf", "cmdline.txt", "config.txt"}
     PROTECTED = CONFIG_FILES
     # Set by vol_join: the request is for the SD card.
     on_sd = True
     EDITABLE = CONFIG_FILES | {"atari800.cfg", "bma800xl.cfg", "bma800xl-global.cfg"}
+    PROFILE_EDITABLE = {"profile.txt", "bma800xl.cfg", "atari800.cfg"}
 
     def is_protected(self, parts):
         """parts: the path segments below the volume's root, the name last.
@@ -415,7 +418,11 @@ class Handler(BaseHTTPRequestHandler):
     def is_editable(self, parts):
         """parts: the path segments below the volume's root, the file name
         last. Only on the SD card."""
-        return self.on_sd and len(parts) == 1 and parts[0].lower() in self.EDITABLE
+        if not self.on_sd or not parts or parts[0].lower() != "profiles":
+            return self.on_sd and len(parts) == 1 and parts[0].lower() in self.EDITABLE
+        if len(parts) == 2:
+            return parts[1].lower() == "active.txt"
+        return len(parts) == 3 and parts[2].lower() in self.PROFILE_EDITABLE
 
     def vol_join(self, q, rel):
         """The file for the request's vol and path: the SD card is --root,

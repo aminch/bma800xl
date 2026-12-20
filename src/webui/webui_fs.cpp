@@ -44,6 +44,7 @@
 #include <string.h>
 
 #include "../host.h"
+#include "../profiles/profiles.h"
 #include "../sdcard/sd_fs.h"
 
 // Implemented in src/vice_network.cpp.
@@ -326,11 +327,26 @@ boolean IsEditableName(const char *name) {
          CiEqual(name, "bma800xl.cfg") || CiEqual(name, "bma800xl-global.cfg");
 }
 
-// The config files are editable only in the volume root.
+// The config files are editable only in the volume root, and the profiles'
+// files (src/profiles/): /profiles/active.txt, and profile.txt,
+// bma800xl.cfg and atari800.cfg in a profile's folder, /profiles/<id>/.
 boolean IsEditablePath(const char *clean) {
   if (clean[0] != '/') return FALSE;
   const char *base = strrchr(clean, '/') + 1;
-  return base == clean + 1 && IsEditableName(base);
+  if (base == clean + 1) return IsEditableName(base);
+
+  char top[sizeof(PROFILES_DIR) + 1];
+  const size_t dir_length = strlen(PROFILES_DIR);
+  if (strlen(clean) <= dir_length + 1) return FALSE;
+  memcpy(top, clean, dir_length + 1);
+  top[dir_length + 1] = '\0';
+  if (!CiEqual(top, PROFILES_DIR "/")) return FALSE;
+  const char *id = clean + dir_length + 1;
+  if (id == base) return CiEqual(base, "active.txt");
+  const char *slash = strchr(id, '/');
+  return slash + 1 == base && slash != id &&
+         (CiEqual(base, "profile.txt") || CiEqual(base, "bma800xl.cfg") ||
+          CiEqual(base, "atari800.cfg"));
 }
 
 // Uploads must not clobber the boot configuration or the Wi-Fi firmware

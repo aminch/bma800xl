@@ -150,7 +150,7 @@ open.
 | `uptime_secs` | Seconds since the Pi started |
 | `soc_temp_c` | Chip temperature in °C, or `null` if not known |
 | `throttled` | The Pi firmware's under-voltage and throttling bits, or `null` |
-| `caps.settings` | The emulator's settings file on the card |
+| `caps.settings` | The running profile's emulator settings file on the card: `/atari800.cfg`, or `/profiles/<id>/atari800.cfg` *(since 2.0.0)* |
 | `caps.run` | File extensions `POST /api/fs/autostart` accepts |
 | `caps.basic` | Always `""` on BMA800XL |
 | `drives` | Drives D1: to D8:, in order. `state` is `off` (switched off in the menu or with `POST /api/drive/off`), `empty` or `inserted`. `vol` and `path` name the disk image as you'd pass them to the file calls, or are both `""` when the drive has none. An image opened from somewhere other than the SD card or a USB stick is shown as atari800 has it. *Since 1.9.0.* |
@@ -220,7 +220,9 @@ body was shorter than `Content-Length`, `507` if the volume is full.
 Replaces one of BMA800XL's config files in the SD card's top folder with the
 request body: `cmdline.txt`, `config.txt`, `video.txt`,
 `wpa_supplicant.conf`, `atari800.cfg`, `bma800xl.cfg` or
-`bma800xl-global.cfg` *(since 2.0.0)*. `GET /api/fs/list`
+`bma800xl-global.cfg` *(since 2.0.0)*; or a profile's file *(since 2.0.0)*:
+`/profiles/active.txt`, and `profile.txt`, `bma800xl.cfg` or
+`atari800.cfg` in `/profiles/<id>/`. `GET /api/fs/list`
 marks these with `"edit": true`. Text only, up to 256 KB. The old version is
 kept as `<name>.bak`. Answers `200` with `{"ok":true,"size":<bytes>}`.
 Errors: `403` for any other file, `413` if too large, `400` if not text.

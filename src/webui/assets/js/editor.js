@@ -22,8 +22,8 @@
 //
 // Overlay text editor for the device's config files (cmdline.txt,
 // config.txt, video.txt, atari800.cfg, bma800xl.cfg, bma800xl-global.cfg,
-// wpa_supplicant.conf),
-// which the device decides: the file list marks them "edit".
+// wpa_supplicant.conf, and the profiles' files in /profiles), which the
+// device decides: the file list marks them "edit".
 //
 
 import { $, normPath } from "./util.js";

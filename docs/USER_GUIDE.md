@@ -352,7 +352,8 @@ The web UI has:
   starting it. On a `.img` file, **Use as MIO hard disk** and **Use as
   Black Box hard disk** set it as the hard disk after a reboot (see Hard
   disk). `cmdline.txt`, `config.txt`, `video.txt`,
-  `bma800xl.cfg`, `bma800xl-global.cfg`, `atari800.cfg` and `wpa_supplicant.conf` can be **edited** in the browser; changes take
+  `bma800xl.cfg`, `bma800xl-global.cfg`, `atari800.cfg`, `wpa_supplicant.conf`
+  and the profiles' files in `profiles` can be **edited** in the browser; changes take
   effect after a reboot, and the previous version is kept as `.bak`.
 - **Screen Captures**: use the list and grid icons to switch views. Your
   browser remembers the chosen view. In **List**, click **Name** or
