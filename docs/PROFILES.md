@@ -17,6 +17,9 @@ shown next to it.
 | Rename Profile | Renames the running profile (not Main) |
 | Delete Profile | Deletes a profile other than Main and the running one, after asking |
 
+The web UI's **Profiles** page shows the same for every profile, and can
+switch to, rename and delete them, and edit their files.
+
 Every change you make while a profile runs is saved in that profile only.
 
 ## Shared settings

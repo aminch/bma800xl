@@ -149,7 +149,9 @@ static void roms(const char *id, ProfileSummary *s)
 	atari(id, strcmp(s->machine, "5200") == 0 ? "OS_5200_VERSION"
 	          : xl ? "OS_XL/XE_VERSION" : "OS_400/800_VERSION", value, sizeof(value));
 	rom_version(value, "Altirra OS", s->os, sizeof(s->os));
-	if (!xl)
+	/* Only the 5200 has no BASIC; a 400/800 (and an XL/XE with external
+	   BASIC) gets it as a cartridge (cartridge.c). */
+	if (strcmp(s->machine, "5200") == 0)
 		return;
 	/* As platform.c's -basic and -nobasic. */
 	if (setting(id, "basic", value, sizeof(value))) {
@@ -171,6 +173,24 @@ static void roms(const char *id, ProfileSummary *s)
 		snprintf(s->basic, sizeof(s->basic), "On");
 	else
 		rom_version(value, "Altirra BASIC", s->basic, sizeof(s->basic));
+}
+
+/* The images in the disk set file PATH, read as platform.c's
+   load_disk_set does: one line for each of D1: to D8:. */
+static void disk_set(const char *path, ProfileSummary *s)
+{
+	char line[FILENAME_MAX];
+	FILE *fp;
+	int i;
+
+	if (path[0] == '\0' || (fp = fopen(path, "r")) == NULL)
+		return;
+	for (i = 0; i < 8 && fgets(line, sizeof(line), fp) != NULL; i++) {
+		line[strcspn(line, "\r\n")] = '\0';
+		if (strcmp(line, "Off") != 0)
+			file_name(line, s->disks[i], sizeof(s->disks[i]));
+	}
+	fclose(fp);
 }
 
 static void ports(const char *id, ProfileSummary *s)
@@ -200,8 +220,14 @@ void BMA_ProfileSummary(const char *id, ProfileSummary *s)
 	setting(id, "resolution", s->resolution, sizeof(s->resolution));
 	roms(id, s);
 
-	atari(id, "CARTRIDGE_FILENAME", value, sizeof(value));
-	file_name(value, s->cartridge, sizeof(s->cartridge));
+	/* A removed cartridge keeps its file name with CARTRIDGE_TYPE=0; only a
+	   file name with no type is inserted as of unknown type (cartridge.c's
+	   CARTRIDGE_ReadConfig and InitInsert). */
+	atari(id, "CARTRIDGE_TYPE", value, sizeof(value));
+	if (strcmp(value, "0") != 0) {
+		atari(id, "CARTRIDGE_FILENAME", value, sizeof(value));
+		file_name(value, s->cartridge, sizeof(s->cartridge));
+	}
 
 	setting(id, "pbi", value, sizeof(value));
 	if (strcmp(value, "mio") == 0 || strcmp(value, "bb") == 0) {
@@ -213,6 +239,7 @@ void BMA_ProfileSummary(const char *id, ProfileSummary *s)
 
 	setting(id, "disk_set", value, sizeof(value));
 	file_name(value, s->disk_set, sizeof(s->disk_set));
+	disk_set(value, s);
 	setting(id, "autostart", value, sizeof(value));
 	file_name(value, s->autostart, sizeof(s->autostart));
 

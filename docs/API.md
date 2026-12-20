@@ -69,7 +69,7 @@ USB stick that isn't plugged in with `404`.
 ### Requests that are queued
 
 Some calls ask the emulator to do something: autostart, reset, reboot, shut
-down, insert or eject media. These answer `202 Accepted` as soon as the
+down, insert or eject media, switch profile. These answer `202 Accepted` as soon as the
 request is queued, before the emulator acts on it. Whether it worked isn't
 part of the reply. If the BMA800XL menu is open, it is closed so the request
 can run, except for inserting and ejecting media, which happen with the menu
@@ -98,6 +98,10 @@ open.
 | `POST /api/tape/attach` | header | Insert a tape image in the cassette recorder *(since 1.9.0)* |
 | `POST /api/tape/detach` | header | Eject the tape *(since 1.9.0)* |
 | `POST /api/hard-disk/set` | header | Set the hard disk, used after a reboot *(since 1.9.0)* |
+| `GET /api/profiles` | | The profiles, with a summary of each *(since 2.0.0)* |
+| `POST /api/profiles/switch` | header | Reboot into a profile *(since 2.0.0)* |
+| `POST /api/profiles/rename` | header | Rename a profile *(since 2.0.0)* |
+| `POST /api/profiles/delete` | header | Delete a profile *(since 2.0.0)* |
 | `POST /api/reboot` | header | Restart BMA800XL |
 | `POST /api/shutdown` | header | Power off |
 | `POST /api/webui/disable` | | Stop the web UI until the next boot |
@@ -124,6 +128,7 @@ open.
             "bas", "lst", "car", "rom", "bin", "a52", "cas"],
     "basic": ""
   },
+  "profile": {"id": "main", "name": "Main"},
   "drives": [
     {"unit": 1, "state": "inserted", "vol": "SD", "path": "/games/star_raiders.atr"},
     {"unit": 2, "state": "empty", "vol": "", "path": ""},
@@ -153,6 +158,7 @@ open.
 | `caps.settings` | The running profile's emulator settings file on the card: `/atari800.cfg`, or `/profiles/<id>/atari800.cfg` *(since 2.0.0)* |
 | `caps.run` | File extensions `POST /api/fs/autostart` accepts |
 | `caps.basic` | Always `""` on BMA800XL |
+| `profile` | The running profile: its `id` (its folder in `/profiles`, or `main`) and `name`. *Since 2.0.0.* |
 | `drives` | Drives D1: to D8:, in order. `state` is `off` (switched off in the menu or with `POST /api/drive/off`), `empty` or `inserted`. `vol` and `path` name the disk image as you'd pass them to the file calls, or are both `""` when the drive has none. An image opened from somewhere other than the SD card or a USB stick is shown as atari800 has it. *Since 1.9.0.* |
 | `cart` | The cartridge: atari800's cartridge `type` number and its `name`, with `vol` and `path` as for a drive. `type` is `0` and the rest `""` when there is none. *Since 1.9.0.* |
 | `cassette` | The tape in the cassette recorder, with `vol` and `path` as for a drive. *Since 1.9.0.* |
@@ -327,6 +333,54 @@ out to keep the interface's own image. It is saved and used after a reboot
 (`POST /api/reboot`); `hard_disk` in `GET /api/status` shows it with
 `reboot_needed`. Queued: `202`. Errors: `400` for another `interface`,
 `404` if the file doesn't exist, `503` as for attach.
+
+### GET /api/profiles *(since 2.0.0)*
+
+```json
+{
+  "running": "ntsc",
+  "message": "",
+  "profiles": [
+    {"id": "main", "name": "Main",
+     "files": {"settings": "/bma800xl.cfg", "atari800": "/atari800.cfg"},
+     "summary": {"ram_kb": 64, "machine": "800XL", "tv": "PAL", "resolution": "1920x1080",
+                 "os": "Automatic", "basic": "Off", "cartridge": "",
+                 "hard_disk": "ICD MIO", "hard_disk_image": "mio.img", "disk_set": "games.set",
+                 "disks": ["dos25.atr", "games1.atr", "", "", "", "", "", ""],
+                 "autostart": "", "ports": "", "keyboard": "UK", "picture": "CRT"}},
+    {"id": "ntsc", "name": "NTSC Games",
+     "files": {"profile": "/profiles/ntsc/profile.txt", "settings": "/profiles/ntsc/bma800xl.cfg",
+               "atari800": "/profiles/ntsc/atari800.cfg"},
+     "summary": {"...": "as above"}}
+  ]
+}
+```
+
+`running` is the running profile's `id`. `message` is `""`, or a problem
+found at boot with `/profiles/active.txt` (as the menu shows it). Main
+comes first. `files` are the profile's files on the SD card, for
+`/api/fs/download` and `/api/fs/save`; Main has no `profile`. `summary` is
+what the menu's summary page shows, as text: `""` when there is nothing to
+show. `disks` are the disk set's images for D1: to D8:. `resolution` is the size the profile's video mode was saved with, or
+`""` if it has none.
+
+### POST /api/profiles/switch?id= *(header, since 2.0.0)*
+
+Makes the profile the one that starts, and reboots into it. Queued: `202`.
+Errors: `400` without `id`, `404` for an unknown profile, `409` if it is
+already running.
+
+### POST /api/profiles/rename?id=&name= *(header, since 2.0.0)*
+
+Renames a profile; its folder stays the same. `name` is up to 32 characters
+of plain ASCII. Answers `200`. Errors: `400` without `id`, or for a missing,
+too long or non-ASCII name; `403` for Main; `404` for an unknown profile.
+
+### POST /api/profiles/delete?id= *(header, since 2.0.0)*
+
+Deletes a profile's folder and everything in it. Answers `200`. Errors:
+`400` without `id`, `403` for Main, `404` for an unknown profile, `409` for
+the running profile, `500` if it couldn't be deleted.
 
 ### POST /api/reboot, POST /api/shutdown *(header)*
 

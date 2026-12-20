@@ -17,8 +17,8 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
-// Modified for BMA800XL from BMC64's src/webui/assets/js/app.js: without
-// the Profiles page.
+// Modified for BMA800XL from BMC64's src/webui/assets/js/app.js: the
+// Profiles page (profiles.js) between Screen Captures and Update.
 //
 // Entry point: wires the modules together and switches between views.
 //
@@ -28,6 +28,7 @@
 //   dashboard.js  status polling, hardware / storage meters, reboot & reset
 //   files.js      file browser (SD card and USB sticks)
 //   screen-captures.js  screen capture list and preview
+//   profiles.js   the Profiles page
 //   menu.js       pop-up menu for a file row's Actions button
 //   editor.js     overlay editor for config files
 //   ../update/    the Update page (release check, upload of bma800xl-update.zip)
@@ -38,6 +39,7 @@ import { initDashboard, refreshVolumes, startStatusPolling } from "./dashboard.j
 import { initFiles, loadDir, filesHash, pathFromHash } from "./files.js";
 import { initScreenCaptures, showScreenCaptures, hideScreenCaptures } from "./screen-captures.js";
 import { initEditor } from "./editor.js";
+import { initProfiles, loadProfiles } from "./profiles.js";
 import { loadMachine } from "./machine.js";
 import { initUpdate, showUpdate } from "../update/update.js";
 import { UPDATER } from "../update/settings.js";
@@ -46,11 +48,13 @@ function route() {
   const hash = location.hash || "#/dashboard";
   const view = hash.startsWith("#/files") ? "files"
              : hash === "#/screen-captures" ? "screen-captures"
+             : hash === "#/profiles" ? "profiles"
              : hash.startsWith("#/update") && UPDATER.enabled ? "update" : "dashboard";
   $("view-dashboard").hidden = view !== "dashboard";
   $("view-files").hidden = view !== "files";
   $("view-screen-captures").hidden = view !== "screen-captures";
   if (view !== "screen-captures") hideScreenCaptures();
+  $("view-profiles").hidden = view !== "profiles";
   $("view-update").hidden = view !== "update";
   $("fb-drop").hidden = view !== "files";
 
@@ -62,6 +66,8 @@ function route() {
     loadDir(pathFromHash());
   } else if (view === "screen-captures") {
     showScreenCaptures();
+  } else if (view === "profiles") {
+    loadProfiles();
   } else if (view === "update") {
     showUpdate();
   } else {
@@ -73,6 +79,7 @@ initDashboard();
 initFiles();
 initScreenCaptures();
 initEditor();
+initProfiles();
 // The Update page is left out when updater.cfg turns it off.
 if (UPDATER.enabled) {
   initUpdate($("view-update"));

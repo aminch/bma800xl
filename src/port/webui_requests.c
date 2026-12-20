@@ -1,7 +1,7 @@
 /*
  * webui_requests.c - requests for the emulator from the web UI and the
- * power key: reboot, power off, cold start, autostart, screen capture, and
- * inserting and ejecting media.
+ * power key: reboot, power off, cold start, autostart, screen capture,
+ * inserting and ejecting media, and switching profile.
  *
  * BMA800XL - A bare metal Atari 800XL emulator for Raspberry Pi
  * Copyright (C) 2026 aminch <https://github.com/aminch>
@@ -43,6 +43,7 @@
 #include "../host.h"
 #include "bma800xl.h"
 #include "media_request.h"
+#include "profiles_atari.h"
 #include "screen_capture_request.h"
 
 /* ---- Requests from the web UI ----------------------------------------------- */
@@ -56,6 +57,8 @@ static volatile int request_coldstart = FALSE;
 static volatile int request_autostart = FALSE;
 static int autostart_save = FALSE;
 static char autostart_path[FILENAME_MAX];
+static volatile int request_profile = FALSE;
+static char profile_id[64];
 
 enum {
 	CAPTURE_IDLE, CAPTURE_QUEUED, CAPTURE_SAVING, CAPTURE_SAVED,
@@ -112,6 +115,14 @@ void BMA_WebCaptureDone(int saved, const char *name)
 void bma_request_power(int power_off)
 {
 	request_power = power_off ? 1 : 0;
+}
+
+/* Switches to profile ID (src/profiles/) and reboots, as the menu's Switch
+   and Reboot. */
+void bma_request_profile_switch(const char *id)
+{
+	Util_strlcpy(profile_id, id, sizeof(profile_id));
+	request_profile = TRUE;
 }
 
 void bma_request_coldstart(void)
@@ -459,6 +470,16 @@ static void handle_media(void)
 
 static void handle_power_request(void)
 {
+	if (request_profile) {
+		const char *error;
+		request_profile = FALSE;
+		Log_print("Web UI: switching to profile %s", profile_id);
+		error = BMA_ProfileSwitch(profile_id);
+		if (error == NULL)
+			request_power = 0;
+		else
+			Log_print("Web UI: %s", error);
+	}
 	if (request_power >= 0) {
 		int power_off = request_power;
 		request_power = -1;

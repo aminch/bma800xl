@@ -22,6 +22,10 @@
 #ifndef BMA800XL_PROFILE_SUMMARY_H
 #define BMA800XL_PROFILE_SUMMARY_H
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /* Each text is "" when there is nothing to say. File names are without
    their folders. */
 typedef struct {
@@ -31,11 +35,12 @@ typedef struct {
 	char resolution[16]; /* the "resolution" setting: "1280x720", "1920x1080",
 	                        "composite"; "" or "auto" when not chosen */
 	char os[24];        /* "Automatic", "Altirra", "rev. 2", ... */
-	char basic[24];     /* "Off", "On", "Altirra", "rev. C", ...; "" without BASIC */
+	char basic[24];     /* "Off", "On", "Altirra", "rev. C", ...; "" on the 5200 */
 	char cartridge[64];
 	char hard_disk[16]; /* "ICD MIO", "CSS Black Box" */
 	char hard_disk_image[64];
 	char disk_set[64];
+	char disks[8][64];  /* the disk set's images for D1: to D8:, "" for none */
 	char autostart[64];
 	char ports[64];     /* "2 Paddles, GPIO joysticks" when not all joysticks */
 	char keyboard[16];  /* "US", "UK", "Norwegian" */
@@ -46,5 +51,9 @@ typedef struct {
    bma800xl.cfg and atari800.cfg, and cmdline.txt for settings its
    bma800xl.cfg doesn't have. */
 void BMA_ProfileSummary(const char *id, ProfileSummary *summary);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

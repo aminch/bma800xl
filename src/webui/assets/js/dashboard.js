@@ -18,9 +18,9 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // Modified for BMA800XL from BMC64's src/webui/assets/js/dashboard.js:
-// BMA800XL's name and version, without profiles; a storage bar for each
-// USB stick; the Media card (from BMC64's Drives card): the Atari's drives
-// D1: to D8:, cartridge, cassette and hard disk.
+// BMA800XL's name and version, the running profile's name only; a storage
+// bar for each USB stick; the Media card (from BMC64's Drives card): the
+// Atari's drives D1: to D8:, cartridge, cassette and hard disk.
 //
 // Dashboard view and the Pi/system controls: status polling, hardware and
 // storage meters, what is in the Atari, and the reboot / shut down / hard
@@ -117,6 +117,7 @@ async function pollStatus() {
     const s = await api.getStatus();
     ok = true;
 
+    $("sc-profile").textContent = s.profile ? s.profile.name : "—";
     $("sc-uptime").textContent = fmtUptime(s.uptime_secs);
     $("sc-ip").textContent = s.ip || "—";
     $("sc-ver").textContent = s.version ? "v" + s.version : "—";

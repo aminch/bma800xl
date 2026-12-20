@@ -18,8 +18,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // Modified for BMA800XL from BMC64's src/webui/assets/js/api.js:
-// BMA800XL's request header, without profiles; listDir takes the volume;
-// drives 1 to 8 and the tape.
+// BMA800XL's request header; BMA800XL's profile calls; listDir takes the
+// volume; drives 1 to 8 and the tape.
 //
 // Every call to the device's /api/* endpoints lives here, so the other
 // modules deal only in plain values and ApiError.
@@ -136,6 +136,20 @@ export const makeDir = (vol, path) =>
 export const renameEntry = (vol, path, newName) =>
   post("/api/fs/rename?" + fsQuery(vol, path) +
        "&to=" + encodeURIComponent(newName), { headers: WEB_HEADER });
+
+// ---- profiles ----
+
+const idQuery = (id) => "id=" + encodeURIComponent(id);
+
+export const getProfiles = () => getJson("/api/profiles");
+// Switches and reboots.
+export const switchProfile = (id) =>
+  post("/api/profiles/switch?" + idQuery(id), { headers: WEB_HEADER });
+export const renameProfile = (id, name) =>
+  post("/api/profiles/rename?" + idQuery(id) + "&name=" + encodeURIComponent(name),
+       { headers: WEB_HEADER });
+export const deleteProfile = (id) =>
+  post("/api/profiles/delete?" + idQuery(id), { headers: WEB_HEADER });
 
 // The file's original modified time as local "YYYY-MM-DDTHH:MM:SS" (FAT
 // stores no time zone, and the file list shows the stored value as-is).

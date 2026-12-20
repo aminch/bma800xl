@@ -20,8 +20,9 @@
 #
 # Modified for BMA800XL from BMC64's tools/webui_dev_server.py: mocks
 # BMA800XL's /api/* (its machine, header, protected and editable files and
-# run types), without BMC64's Profiles page and its tools/webui_test/ run;
-# USB sticks (--usb); the Atari's drives, cartridge and tape.
+# run types), BMA800XL's profiles from --root's /profiles folder, without
+# BMC64's tools/webui_test/ run; USB sticks (--usb); the Atari's drives,
+# cartridge and tape.
 #
 
 """Local preview server for the BMA800XL web UI.
@@ -51,6 +52,7 @@ import datetime as _dt
 import json
 import os
 import posixpath
+import re
 import shutil
 import subprocess
 import sys
@@ -236,6 +238,9 @@ class Handler(BaseHTTPRequestHandler):
             import threading
             threading.Thread(target=self.server.shutdown, daemon=True).start()
             return
+        if path in ("/api/profiles/switch", "/api/profiles/rename",
+                    "/api/profiles/delete"):
+            return self.api_profile_change(path, parsed.query)
         if path == "/api/fs/upload":
             return self.api_fs_upload(parsed.query)
         if path == "/api/fs/save":
@@ -274,6 +279,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.api_status()
         if path == "/api/volumes":
             return self.api_volumes()
+        if path == "/api/profiles":
+            return self.api_profiles()
         if path == "/api/fs/list":
             return self.api_fs_list(query)
         if path == "/api/fs/download":
@@ -330,12 +337,152 @@ class Handler(BaseHTTPRequestHandler):
             "uptime_secs": int(time.time() - type(self).BOOT_TIME),
             "soc_temp_c": 48.6,
             "throttled": int(ARGS.throttled, 0),
-            "caps": {"settings": "/atari800.cfg", "run": self.RUN_TYPES, "basic": ""},
+            "caps": {"settings": self.profile_file(self.running_profile(), "atari800.cfg"),
+                     "run": self.RUN_TYPES, "basic": ""},
+            "profile": {"id": self.running_profile(),
+                        "name": self.profile_name(self.running_profile())},
             "drives": [dict(d) for d in MEDIA["drives"]],
             "cart": dict(MEDIA["cart"]),
             "cassette": dict(MEDIA["cassette"]),
             "hard_disk": json.loads(json.dumps(MEDIA["hard_disk"])),
         })
+
+    # -- profiles: --root's /profiles folder, as on the card --------------
+
+    @staticmethod
+    def read_keys(path):
+        """A key=value file as a dict; empty if it can't be read."""
+        keys = {}
+        try:
+            with open(path, encoding="latin-1") as fh:
+                for line in fh:
+                    if "=" in line and not line.lstrip().startswith(("#", ";")):
+                        k, v = line.split("=", 1)
+                        keys[k.strip()] = v.strip()
+        except OSError:
+            pass
+        return keys
+
+    def profile_ids(self):
+        """Main, then the folders with a profile.txt, by name."""
+        base = os.path.join(ARGS.root, "profiles")
+        ids = []
+        try:
+            for name in os.listdir(base):
+                if (re.fullmatch(r"[a-z0-9_-]{1,32}", name) and name != "main"
+                        and os.path.isfile(os.path.join(base, name, "profile.txt"))):
+                    ids.append(name)
+        except OSError:
+            pass
+        return ["main"] + sorted(ids, key=lambda i: self.profile_name(i).lower())
+
+    def profile_file(self, pid, name):
+        return "/" + name if pid == "main" else "/profiles/%s/%s" % (pid, name)
+
+    def profile_name(self, pid):
+        if pid == "main":
+            return "Main"
+        path = os.path.join(ARGS.root, "profiles", pid, "profile.txt")
+        return self.read_keys(path).get("name") or pid
+
+    def running_profile(self):
+        pid = self.read_keys(os.path.join(ARGS.root, "profiles", "active.txt")).get("profile")
+        return pid if pid in self.profile_ids() else "main"
+
+    def profile_summary(self, pid):
+        """A rough summary from the profile's files (the device reads many more)."""
+        cfg = self.read_keys(ARGS.root + self.profile_file(pid, "atari800.cfg"))
+        bma = self.read_keys(ARGS.root + self.profile_file(pid, "bma800xl.cfg"))
+        ram = cfg.get("RAM_SIZE", "")
+        ram_kb = int(ram) if ram.isdigit() else 64
+        machine = {"Atari 400/800": "400/800", "Atari 5200": "5200"}.get(
+            cfg.get("MACHINE_TYPE"), {64: "800XL", 128: "130XE"}.get(ram_kb, "XL/XE"))
+        return {
+            "ram_kb": ram_kb,
+            "machine": machine,
+            "tv": "NTSC" if cfg.get("DEFAULT_TV_MODE") == "NTSC" else "PAL",
+            "resolution": bma.get("resolution", ""),
+            "os": "Automatic", "basic": "On" if cfg.get("DISABLE_BASIC") == "0" else "Off",
+            "cartridge": "" if cfg.get("CARTRIDGE_TYPE") == "0"
+                         else os.path.basename(cfg.get("CARTRIDGE_FILENAME", "")),
+            "hard_disk": "", "hard_disk_image": "",
+            "disk_set": os.path.basename(bma.get("disk_set", "")),
+            "disks": self.disk_set_disks(bma.get("disk_set", "")),
+            "autostart": os.path.basename(bma.get("autostart", "")),
+            "ports": "", "keyboard": "UK" if bma.get("keyboard") == "uk" else "US",
+            "picture": "CRT" if bma.get("crt_shader") in ("1", "on") else "Sharp",
+        }
+
+    @staticmethod
+    def disk_set_disks(path):
+        """The disk set's images for D1: to D8: ("" for none), read from
+        --root as the device reads it from the card."""
+        disks = [""] * 8
+        if not path:
+            return disks
+        try:
+            with open(os.path.join(ARGS.root, path.split(":", 1)[-1].lstrip("/")),
+                      encoding="latin-1") as fh:
+                for i, line in zip(range(8), fh):
+                    line = line.strip()
+                    if line not in ("", "Empty", "Off"):
+                        disks[i] = line.rsplit("/", 1)[-1]
+        except OSError:
+            pass
+        return disks
+
+    def api_profiles(self):
+        running = self.running_profile()
+        profiles = []
+        for pid in self.profile_ids():
+            files = {"settings": self.profile_file(pid, "bma800xl.cfg"),
+                     "atari800": self.profile_file(pid, "atari800.cfg")}
+            if pid != "main":
+                files = dict(profile=self.profile_file(pid, "profile.txt"), **files)
+            profiles.append({"id": pid, "name": self.profile_name(pid),
+                             "files": files, "summary": self.profile_summary(pid)})
+        self._json(200, {"running": running, "message": "", "profiles": profiles})
+
+    def api_profile_change(self, path, query):
+        self._drain_body()
+        if not self.headers.get("X-BMA800XL-Web"):
+            return self._send(403, "missing X-BMA800XL-Web header\n")
+        q = urllib.parse.parse_qs(query)
+        pid = (q.get("id") or [""])[0]
+        if not pid:
+            return self._send(400, "missing id\n")
+        if pid not in self.profile_ids():
+            return self._send(404, "no such profile\n")
+        running = self.running_profile()
+        folder = os.path.join(ARGS.root, "profiles", pid)
+        if path.endswith("/switch"):
+            if pid == running:
+                return self._send(409, "already running\n")
+            os.makedirs(os.path.join(ARGS.root, "profiles"), exist_ok=True)
+            with open(os.path.join(ARGS.root, "profiles", "active.txt"), "w") as fh:
+                fh.write("config_version=1\nprofile=%s\n" % pid)
+            # As a reboot: the uptime starts again.
+            type(self).BOOT_TIME = time.time()
+            sys.stderr.write("  [mock] switched to profile %s (reboot)\n" % pid)
+            return self._json(202, {"ok": True})
+        if pid == "main":
+            return self._send(403, "Main can't be %s\n" %
+                              ("renamed" if path.endswith("/rename") else "deleted"))
+        if path.endswith("/rename"):
+            name = (q.get("name") or [""])[0]
+            if not name or len(name) > 32:
+                return self._send(400, "missing or too long name\n")
+            if any(ord(c) < 0x20 or ord(c) >= 0x7F for c in name):
+                return self._send(400, "name must be plain ASCII\n")
+            with open(os.path.join(folder, "profile.txt"), "w") as fh:
+                fh.write("config_version=1\nname=%s\n" % name)
+            sys.stderr.write("  [mock] renamed profile %s to %s\n" % (pid, name))
+            return self._json(200, {"ok": True})
+        if pid == running:
+            return self._send(409, "the running profile can't be deleted\n")
+        shutil.rmtree(folder, ignore_errors=True)
+        sys.stderr.write("  [mock] deleted profile %s\n" % pid)
+        return self._json(200, {"ok": True})
 
     def api_volumes(self):
         volumes = []

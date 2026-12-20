@@ -37,6 +37,8 @@
 // POST /api/screen-capture, POST /api/drive/attach, POST /api/drive/detach,
 // POST /api/drive/off, POST /api/cart/detach, POST /api/tape/attach,
 // POST /api/tape/detach, POST /api/hard-disk/set (in webui_media.cpp),
+// GET /api/profiles, POST /api/profiles/switch, POST /api/profiles/rename,
+// POST /api/profiles/delete (in webui_profiles.cpp),
 // POST /api/webui/disable. docs/API.md describes them.
 //
 // When a PIN is configured, every request must carry HTTP Basic Auth
@@ -52,6 +54,7 @@
 #include "webui_http.h"
 #include "webui_machine.h"
 #include "webui_media.h"
+#include "webui_profiles.h"
 #include "../port/screen_capture_request.h"
 
 #include <circle/bcmpropertytags.h>
@@ -284,17 +287,23 @@ void HandleStatus(CSocket *socket) {
     return;
   }
 
+  char profile[160];
+  if (WebUiProfileJson(profile, sizeof(profile)) < 0) {
+    SendText(socket, 500, "Internal Server Error", "status encode error\n");
+    return;
+  }
+
   char *body = s_status;
   int length = snprintf(
       body, sizeof(s_status),
       "{\"api_version\":%d,\"hostname\":\"%s\",\"version\":\"%s\",\"git\":\"%s\",\"machine\":\"%s\","
       "\"model\":\"%s\",\"ip\":\"%s\",\"net_status\":%d,\"net_text\":\"%s\","
       "\"uptime_secs\":%u,\"soc_temp_c\":%s,\"throttled\":%s,"
-      "\"caps\":%s,%s}",
+      "\"caps\":%s,%s,%s}",
       WEBUI_API_VERSION, WEBUI_HOSTNAME, BMA800XL_VERSION, BMA800XL_GIT, WebUiMachineGet()->name,
       model != 0 ? model : "",
       have_ip ? ip : "", net_status, NetStatusText(net_status), uptime,
-      soc_temp, throttled, caps, s_media_json);
+      soc_temp, throttled, caps, profile, s_media_json);
   if (length < 0 || (unsigned) length >= sizeof(s_status)) {
     SendText(socket, 500, "Internal Server Error", "status encode error\n");
     return;
@@ -647,6 +656,29 @@ boolean HandleConnection(CSocket *socket, const CIPAddress &client_ip,
       WebUiMediaTapeDetach(socket);
     } else {
       WebUiMediaHardDiskSet(socket, query);
+    }
+    return FALSE;
+  }
+
+  if (is_get && strcmp(target, "/api/profiles") == 0) {
+    WebUiProfiles(socket);
+    return FALSE;
+  }
+
+  if (is_post && (strcmp(target, "/api/profiles/switch") == 0 ||
+                  strcmp(target, "/api/profiles/rename") == 0 ||
+                  strcmp(target, "/api/profiles/delete") == 0)) {
+    // Same cross-site protection as /api/fs/save above.
+    if (!HasHeader(request, "x-bma800xl-web:")) {
+      SendText(socket, 403, "Forbidden", "missing X-BMA800XL-Web header\n");
+      return FALSE;
+    }
+    if (strcmp(target, "/api/profiles/switch") == 0) {
+      WebUiProfileSwitch(socket, query);
+    } else if (strcmp(target, "/api/profiles/rename") == 0) {
+      WebUiProfileRename(socket, query);
+    } else {
+      WebUiProfileDelete(socket, query);
     }
     return FALSE;
   }

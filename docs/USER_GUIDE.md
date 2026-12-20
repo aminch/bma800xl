@@ -369,6 +369,10 @@ The web UI has:
   **Gallery** to download or delete a screen capture.
   Captures made without a set clock may have no date; sorting by filename
   uses the capture sequence instead.
+- **Profiles**: a card for Main and each profile, with what it sets up.
+  **Switch to** reboots into a profile; ✎ edits its files; ⋯ renames or
+  deletes it. New profiles are made in the BMA800XL menu (see
+  [PROFILES.md](PROFILES.md)).
 - **Update**: the installed version and the latest releases on GitHub.
   Drop a downloaded release zip on it to install it on the next boot; see
   [The BMA800XL Updater](UPDATER.md).
