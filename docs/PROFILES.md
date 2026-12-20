@@ -21,6 +21,9 @@ The web UI's **Profiles** page shows the same for every profile, and can
 switch to, rename and delete them, and edit their files.
 
 Every change you make while a profile runs is saved in that profile only.
+Disk images, hard disk images, cartridges and disk sets aren't copied: a
+profile refers to them where they are. Two profiles using the same hard
+disk image share it, so changes made in one are seen in the other.
 
 ## Shared settings
 

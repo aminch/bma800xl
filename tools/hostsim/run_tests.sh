@@ -349,13 +349,15 @@ else
     fail "profilenew" "profiles/games or active.txt not as expected (see out/profilenew)"
 fi
 
-# Select Profile, Test's page, Switch: active.txt names it, video.txt has
-# its mode, NTSC 1080p.
+# Select Profile, Test's page (with its disk set's disks), Switch:
+# active.txt names it, video.txt has its mode, NTSC 1080p.
 make_profile profileswitch 0
-printf 'resolution=1920x1080\n' >> "$OUT/profileswitch/profiles/test/bma800xl.cfg"
+printf 'resolution=1920x1080\ndisk_set=disks.set\n' >> "$OUT/profileswitch/profiles/test/bma800xl.cfg"
+printf 'disks/dos.atr\nEmpty\nOff\ngames.atr\nEmpty\nEmpty\nEmpty\nEmpty\n' > "$OUT/profileswitch/disks.set"
 printf 'include video.txt\n' > "$OUT/profileswitch/config.txt"
 run profileswitch 50 "" '150 key 0x3a 1\n152 key 0x3a 0\n160 key 0x52 1\n162 key 0x52 0\n170 key 0x28 1\n172 key 0x28 0\n180 key 0x28 1\n182 key 0x28 0\n190 key 0x51 1\n192 key 0x51 0\n200 key 0x28 1\n202 key 0x28 0\n220 shot page.ppm\n230 key 0x52 1\n232 key 0x52 0\n240 key 0x28 1\n242 key 0x28 0\n290 quit\n'
 check_log profileswitch "reboot requested" "reboots into the profile chosen"
+check_image profileswitch page
 if grep -qx 'profile=test' "$OUT/profileswitch/profiles/active.txt" 2>/dev/null &&
    grep -qx 'sdtv_mode=0' "$OUT/profileswitch/video.txt" 2>/dev/null &&
    grep -qx 'hdmi_mode=16' "$OUT/profileswitch/video.txt"; then

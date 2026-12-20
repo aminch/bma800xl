@@ -100,13 +100,13 @@ static void add_line(char lines[][LINE_WIDTH + 1], int *n, const char *label, co
 	Util_strlcpy(lines[(*n)++], line, LINE_WIDTH + 1);
 }
 
-/* A profile's page: its summary, then ACTION (none when NULL) and Back,
+/* A profile's page: its summary (with the disk set's disks), then ACTION (none when NULL) and Back,
    which is selected. Returns TRUE if ACTION was chosen. */
 static int profile_page(const ProfileInfo *info, const char *action)
 {
 	enum { P_ACTION, P_BACK };
-	static char lines[13][LINE_WIDTH + 1];
-	static UI_tMenuItem items[13 + 4];
+	static char lines[13 + 8][LINE_WIDTH + 1];
+	static UI_tMenuItem items[13 + 8 + 4];
 	char text[96];
 	ProfileSummary s;
 	int n = 0, i;
@@ -128,6 +128,13 @@ static int profile_page(const ProfileInfo *info, const char *action)
 		add_line(lines, &n, "Hard disk", text);
 	}
 	add_line(lines, &n, "Disk set", s.disk_set);
+	if (s.disk_set[0] != '\0') {
+		for (i = 0; i < 8; i++) {
+			char label[8];
+			snprintf(label, sizeof(label), "  D%d", i + 1);
+			add_line(lines, &n, label, s.disks[i]);
+		}
+	}
 	add_line(lines, &n, "Autostart", s.autostart);
 	add_line(lines, &n, "Ports", s.ports);
 	add_line(lines, &n, "Keyboard", s.keyboard);
