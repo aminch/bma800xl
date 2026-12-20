@@ -39,6 +39,9 @@ int BMA_MenuControllers(void);
 /* Returns TRUE to reboot into another profile. */
 int BMA_MenuProfiles(void);
 int BMA_MenuVideoMode(int ntsc, const char *resolution);
+/* Saves the size and output shown now as the running profile's
+   "resolution" when it has none (nor has cmdline.txt). */
+void BMA_MenuSaveRunningMode(void);
 /* The Video menu's Mode text for a profile's TV system and "resolution". */
 void BMA_MenuVideoModeText(int ntsc, const char *resolution, char *text, size_t size);
 

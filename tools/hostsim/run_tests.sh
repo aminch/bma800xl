@@ -363,6 +363,11 @@ if grep -qx 'profile=test' "$OUT/profileswitch/profiles/active.txt" 2>/dev/null 
 else
     fail "profileswitch" "active.txt or video.txt not as expected (see out/profileswitch)"
 fi
+if grep -qx 'resolution=1280x720' "$OUT/profileswitch/bma800xl.cfg" 2>/dev/null; then
+    pass "profileswitch: Main's 720p saved on leaving it"
+else
+    fail "profileswitch" "Main's resolution not saved in bma800xl.cfg"
+fi
 
 # The same with a video.txt edited by hand: it is left as it is.
 make_profile profilevideo 0

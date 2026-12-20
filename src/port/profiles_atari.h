@@ -28,8 +28,9 @@
    it next to argv[0]). */
 const char *BMA_ProfileAtariConfig(void);
 
-/* Gets the next boot ready to start profile ID: active.txt, then its video
-   mode in video.txt (only logged if that fails). The caller then reboots. Returns NULL, or what went
+/* Gets the next boot ready to start profile ID: the running profile's video
+   mode saved if it has none, active.txt, then ID's video mode in video.txt
+   (only logged if that fails). The caller then reboots. Returns NULL, or what went
    wrong. */
 const char *BMA_ProfileSwitch(const char *id);
 

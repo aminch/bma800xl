@@ -55,6 +55,7 @@ const char *BMA_ProfileAtariConfig(void)
 const char *BMA_ProfileSwitch(const char *id)
 {
 	ProfileSummary summary;
+	BMA_MenuSaveRunningMode();
 	if (profiles_switch_to(id) != PROFILES_OK)
 		return "Cannot switch profile";
 	BMA_ProfileSummary(id, &summary);
@@ -70,6 +71,7 @@ const char *BMA_ProfileCreate(const char *name)
 	char path[FILENAME_MAX];
 	const char *error;
 
+	BMA_MenuSaveRunningMode();
 	if (profiles_create(name, id, sizeof id) != PROFILES_OK)
 		return "Cannot create the profile";
 	profiles_path(id, OPTIONS_SETTINGS_FILE, card_path, sizeof card_path);

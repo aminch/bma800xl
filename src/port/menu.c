@@ -722,6 +722,29 @@ void BMA_MenuVideoModeText(int ntsc, const char *resolution, char *text, size_t 
 	entry_text(mode_entry(ntsc, resolution), text, size);
 }
 
+/* Saves entry I as the running profile's "tv" and "resolution". */
+static void save_mode(int i)
+{
+	BMA_MenuSaveSetting("tv", i % 2 ? "ntsc" : "pal");
+	if (mode_sizes())
+		BMA_MenuSaveSetting("resolution", i >= MODE_COMPOSITE ? "composite"
+		                    : i == 2 || i == 3 ? "1920x1080" : "1280x720");
+}
+
+void BMA_MenuSaveRunningMode(void)
+{
+	const char *resolution = host_option("resolution", "");
+	int w, h;
+	if (!mode_sizes() || mode_legacy() || strcmp(resolution, "1280x720") == 0
+	    || strcmp(resolution, "1920x1080") == 0 || strcmp(resolution, "composite") == 0)
+		return;
+	host_display_size(&w, &h);
+	if (mode_pending < 0 && !mode_on_composite() && h != 720 && h != 1080)
+		return;
+	BMA_MenuSaveSetting("resolution", mode_shown() >= MODE_COMPOSITE ? "composite"
+	                    : mode_shown() == 2 || mode_shown() == 3 ? "1920x1080" : "1280x720");
+}
+
 /* video.txt as the menu writes it: hdmi_mode for both HDMI ports (720p
    unless LINES is 1080), sdtv_mode for the composite output, and with
    COMPOSITE the Pi 4's enable_tvout. It is the same as the card's video.txt
@@ -974,11 +997,15 @@ static int mode_menu(void)
 		return FALSE;
 	host_display_size(&w, &h);
 	i = BMA_MenuChoose("Video Mode", mode_list(), shown);
+	if (i < 0)
+		return FALSE;
 	/* A display that is neither 720p, 1080p nor composite matches no entry.
 	   A legacy config.txt is moved even for the entry shown. */
-	if (i < 0 || (i == shown && !legacy && (mode_pending >= 0 || !sizes || on_composite
-	                                        || h == 720 || h == 1080)))
+	if (i == shown && !legacy && (mode_pending >= 0 || !sizes || on_composite
+	                              || h == 720 || h == 1080)) {
+		save_mode(i);
 		return FALSE;
+	}
 	new_ntsc = i % 2;
 	new_composite = i >= MODE_COMPOSITE;
 	new_lines = !sizes ? h : i == 2 || i == 3 ? 1080 : 720;
@@ -991,10 +1018,7 @@ static int mode_menu(void)
 		UI_driver->fMessage("Cannot update config.txt", 1);
 		return FALSE;
 	}
-	BMA_MenuSaveSetting("tv", new_ntsc ? "ntsc" : "pal");
-	if (sizes)
-		BMA_MenuSaveSetting("resolution", new_composite ? "composite"
-		                    : new_lines == 1080 ? "1920x1080" : "1280x720");
+	save_mode(i);
 	if (new_ntsc != ntsc) {
 		Atari800_SetTVMode(new_ntsc ? Atari800_TV_NTSC : Atari800_TV_PAL);
 		Atari800_InitialiseMachine();
