@@ -168,6 +168,8 @@ def cmd_status():
     print("  %s %s on %s, api_version %s" % (s.get("machine"), s.get("version"),
                                             s.get("model"), s.get("api_version")))
     print("  Network: %s  %s" % (s.get("net_text"), s.get("ip")))
+    if s.get("profile"):
+        print("  Profile: %s" % s["profile"]["name"])
     show_media(s)
 
 
@@ -241,6 +243,67 @@ def cmd_hard_disk():
     show_after()
 
 
+def list_profiles():
+    """Prints the profiles, numbered; returns GET /api/profiles' reply."""
+    data = call("GET", "/api/profiles")
+    if data.get("message"):
+        print("  ! %s" % data["message"])
+    for i, p in enumerate(data["profiles"], 1):
+        print("  %d) %s%s" % (i, p["name"], "  (running)" if p["id"] == data["running"] else ""))
+    return data
+
+
+def ask_profile(title):
+    """Lists the profiles and asks for one; returns it."""
+    print("  %s:" % title)
+    profiles = list_profiles()["profiles"]
+    text = ask("Profile")
+    if not text.isdigit() or not 1 <= int(text) <= len(profiles):
+        raise ApiError("not in the list: " + text)
+    return profiles[int(text) - 1]
+
+
+def cmd_profiles():
+    data = list_profiles()
+    for p in data["profiles"]:
+        s = p["summary"]
+        print("\n  %s (%s)" % (p["name"], p["id"]))
+        print("    %s %dK, %s %s" % (s["machine"], s["ram_kb"], s["tv"], s["resolution"] or "auto"))
+        for key in ("os", "basic", "cartridge", "hard_disk", "hard_disk_image",
+                    "disk_set", "autostart", "ports", "keyboard", "picture"):
+            if s.get(key):
+                print("    %-16s %s" % (key + ":", s[key]))
+        for i, disk in enumerate(s.get("disks") or [], 1):
+            if disk:
+                print("      D%d: %s" % (i, disk))
+        print("    files: %s" % ", ".join(p["files"].values()))
+
+
+def cmd_profiles_json():
+    print(json.dumps(call("GET", "/api/profiles"), indent=2))
+
+
+def cmd_profile_switch():
+    p = ask_profile("Switch to")
+    if ask("Switch to %s? BMA800XL reboots (y/n)" % p["name"], "n").lower() == "y":
+        call("POST", "/api/profiles/switch", {"id": p["id"]})
+        print("  Queued: rebooting into %s." % p["name"])
+
+
+def cmd_profile_rename():
+    p = ask_profile("Rename")
+    name = ask("New name", p["name"])
+    call("POST", "/api/profiles/rename", {"id": p["id"], "name": name})
+    print("  Renamed.")
+
+
+def cmd_profile_delete():
+    p = ask_profile("Delete")
+    if ask("Delete %s and its folder? (y/n)" % p["name"], "n").lower() == "y":
+        call("POST", "/api/profiles/delete", {"id": p["id"]})
+        print("  Deleted.")
+
+
 def cmd_reboot():
     if ask("Reboot BMA800XL? (y/n)", "n").lower() == "y":
         call("POST", "/api/reboot")
@@ -282,6 +345,11 @@ COMMANDS = [
     ("Start a file (autostart)", cmd_autostart),
     ("Cold start the Atari", cmd_reset),
     ("Take a screen capture", cmd_capture),
+    ("Profiles", cmd_profiles),
+    ("Profiles as JSON", cmd_profiles_json),
+    ("Switch profile", cmd_profile_switch),
+    ("Rename a profile", cmd_profile_rename),
+    ("Delete a profile", cmd_profile_delete),
     ("Reboot BMA800XL", cmd_reboot),
 ]
 
