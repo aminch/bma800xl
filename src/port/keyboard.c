@@ -260,10 +260,12 @@ static int is_joystick_key(int usage)
 	return FALSE;
 }
 
+/* Modifier keys, except the left Windows key (the Atari key), and the
+   console keys. */
 static int is_modifier_or_console(int usage)
 {
-	return (usage >= K_LCTRL && usage <= K_RGUI) || usage == KBD_OPTION
-	    || usage == KBD_SELECT || usage == KBD_START;
+	return (usage >= K_LCTRL && usage <= K_RGUI && usage != K_LGUI)
+	    || usage == KBD_OPTION || usage == KBD_SELECT || usage == KBD_START;
 }
 
 /* Next key event, real or from a gamepad. Returns 0 when there is none. */

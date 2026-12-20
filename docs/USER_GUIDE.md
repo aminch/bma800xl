@@ -102,7 +102,8 @@ The keys follow atari800's usual layout:
 | F10                    | Take a screen capture                         |
 | F11                    | On-screen keyboard (pick a key with the arrows) |
 | F12                    | Turbo (run as fast as possible) on/off        |
-| ` (backtick), left Windows key | Atari key (inverse video); on a German or Norwegian keyboard only the Windows key, as `^` or \| is on the backtick key |
+| Left Windows key  (all layouts)   | Atari key (inverse video) |
+| ` (backtick) (US/UK) layout | Atari key (inverse video) |
 | Caps Lock              | Caps                                          |
 | Home                   | Clear                                         |
 | Insert, Delete         | Insert/delete character (with Shift: line)    |

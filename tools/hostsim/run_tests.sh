@@ -271,6 +271,27 @@ else
     fail "keyboarddemenu" "wpa_supplicant.conf doesn't have ssid=\"äöüÄß@\" (see out/keyboarddemenu)"
 fi
 
+echo "Atari key"
+# The key left of 1 then A types an inverse A on a US keyboard; the left
+# Windows key does the same on US and German keyboards.
+run atarikeyplain 50 "" "$(tap 160 0x04)200 shot typed.ppm\n210 quit\n"
+run atarikeygrave 50 "" "$(tap 160 0x35)$(tap 170 0x04)200 shot typed.ppm\n210 quit\n"
+run atarikeygui 50 "" "$(tap 160 0xe3)$(tap 170 0x04)200 shot typed.ppm\n210 quit\n"
+run atarikeyguide 50 "keyboard=de" "$(tap 160 0xe3)$(tap 170 0x04)200 shot typed.ppm\n210 quit\n"
+if [ -f "$OUT/atarikeygrave/typed.ppm" ] && [ -f "$OUT/atarikeyplain/typed.ppm" ] \
+    && ! cmp -s "$OUT/atarikeygrave/typed.ppm" "$OUT/atarikeyplain/typed.ppm"; then
+    pass "atarikeygrave: the key left of 1 is the Atari key"
+else
+    fail "atarikeygrave" "the key left of 1 then A types the same as A alone (see out/atarikeygrave)"
+fi
+for name in atarikeygui atarikeyguide; do
+    if [ -f "$OUT/atarikeygrave/typed.ppm" ] && cmp -s "$OUT/$name/typed.ppm" "$OUT/atarikeygrave/typed.ppm"; then
+        pass "$name: the left Windows key is the Atari key"
+    else
+        fail "$name" "the left Windows key then A differs from the key left of 1 then A (see out/$name)"
+    fi
+done
+
 echo "Joystick test"
 # Controllers is one down from Emulator Menu; Joystick Test is eight down
 # from the top of Controllers.

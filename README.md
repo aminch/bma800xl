@@ -84,7 +84,7 @@ ROMs and upgrading. All the documents are listed in
 | F12            | Turbo on/off                                         |
 | Alt+D, Alt+C, Alt+R, Alt+S, Alt+L | Disks, Cartridge, Run program, Save state, Load state |
 | Numeric keypad | Joystick 1 (8/2/4/6 and diagonals, 0 or 5 to fire)   |
-| ` (backtick) or Windows key | Atari (inverse video) key               |
+| ` (backtick) or left Windows key | Atari (inverse video) key          |
 
 Gamepads are joysticks 1 to 4: the D-pad or left stick moves, **A** fires,
 **B** is Space, **Y** is Return, **X** is Option, **Select**/**Start** are the
