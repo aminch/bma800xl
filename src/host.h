@@ -41,6 +41,10 @@ double host_option_double(const char *name, double default_value);
    card (src/options_keys.h). Both return 0 on failure. */
 int host_option_set(const char *name, const char *value);
 int host_options_save(void);
+/* Writes the settings that aren't global (bma800xl.cfg's) to PATH, a path
+   on the SD card such as "/profiles/geos/bma800xl.cfg", for a new profile.
+   Returns 0 on failure. */
+int host_options_save_profile_to(const char *path);
 
 /* ---- Time ---------------------------------------------------------------- */
 

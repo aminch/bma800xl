@@ -29,6 +29,7 @@
 #include "options_keys.h"
 #include "options_upgrade.h"
 #include "pi45/board.h"
+#include "profiles/profiles.h"
 #include "update/update.h"
 
 #include <assert.h>
@@ -54,6 +55,11 @@ static const char FromKernel[] = "bma800xl";
 // FatFs volumes of the USB sticks umsd1..umsd3 (Circle's
 // addon/fatfs/ffconf.h FF_VOLUME_STRS and diskio.cpp).
 static const char *const kUSBVolume[HOST_USB_STICKS] = {"USB:", "USB2:", "USB3:"};
+
+// The settings files each profile has its own copy of.
+static const char *const kProfileFiles[] = {OPTIONS_SETTINGS_FILE,
+                                            "atari800.cfg", 0};
+static const ProfilesConfig kProfilesConfig = {kProfileFiles};
 
 // Sample rate the VideoCore plays audio at.
 #define HW_SAMPLE_RATE 44100
@@ -240,10 +246,17 @@ bool CKernel::Initialize(void) {
   }
   // Settings saved by the BMA800XL menu win over cmdline.txt. Files from an
   // older release are upgraded first (src/options_upgrade.c).
+  // The running profile (src/profiles/) has its own bma800xl.cfg and
+  // atari800.cfg; Main's are in the root.
   char upgrade_log[160];
   int upgraded = options_upgrade(upgrade_log, sizeof upgrade_log);
-  mOptions.LoadSettings("SD:/" OPTIONS_GLOBAL_FILE,
-                        "SD:/" OPTIONS_SETTINGS_FILE);
+  profiles_boot_init(&kProfilesConfig);
+  char profile_settings[PROFILES_MAX_PATH_LEN];
+  char settings_path[PROFILES_MAX_PATH_LEN + 8];
+  profiles_path(profiles_running()->id, OPTIONS_SETTINGS_FILE,
+                profile_settings, sizeof profile_settings);
+  snprintf(settings_path, sizeof settings_path, "SD:%s", profile_settings);
+  mOptions.LoadSettings("SD:/" OPTIONS_GLOBAL_FILE, settings_path);
 
   // Until here the log went to the serial port. No setting means no log.
   const char *logging = mOptions.Get("enable_logging", "off");
@@ -255,6 +268,11 @@ bool CKernel::Initialize(void) {
   if (upgrade_log[0] != '\0') {
     mLogger.Write(FromKernel, upgraded < 0 ? LogError : LogNotice, "%s",
                   upgrade_log);
+  }
+  mLogger.Write(FromKernel, LogNotice, "Profile: %s",
+                profiles_running()->name);
+  if (profiles_boot_message()[0] != '\0') {
+    mLogger.Write(FromKernel, LogWarning, "%s", profiles_boot_message());
   }
   if (!mConsole.Initialize()) {
     return false;
@@ -1296,6 +1314,13 @@ int host_option_set(const char *name, const char *value) {
 int host_options_save(void) {
   Options *o = Options::Get();
   return o && o->SaveSettings();
+}
+
+int host_options_save_profile_to(const char *path) {
+  Options *o = Options::Get();
+  char fat_path[PROFILES_MAX_PATH_LEN + 8];
+  snprintf(fat_path, sizeof fat_path, "SD:%s", path);
+  return o && o->SaveSettingsTo(fat_path);
 }
 
 const char *host_model_name(void) {

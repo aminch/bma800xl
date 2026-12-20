@@ -54,6 +54,7 @@
 #include "../../src/host.h"
 #include "../../src/gamepad_profiles.h"
 #include "../../src/options_keys.h"
+#include "../../src/profiles/profiles.h"
 
 /* From src/port/webui_requests.c, called by the web UI on the Pi. */
 #include "../../src/port/media_request.h"
@@ -82,7 +83,8 @@ static const char *option(const char *name)
 
 /* Settings changed by the menu, which win over BMA_CMDLINE, as on the Pi.
    Saved as the Pi saves them: the global ones (options_keys.h) to
-   ./bma800xl-global.cfg, the rest to ./bma800xl.cfg. */
+   ./bma800xl-global.cfg, the rest to the running profile's bma800xl.cfg
+   (./bma800xl.cfg for Main). */
 static char set_name[48][24], set_value[48][72];
 static int n_set;
 
@@ -116,7 +118,18 @@ static int save_settings(const char *path, int global)
 
 int host_options_save(void)
 {
-	return save_settings(OPTIONS_GLOBAL_FILE, 1) & save_settings(OPTIONS_SETTINGS_FILE, 0);
+	char path[PROFILES_MAX_PATH_LEN + 1];
+	profiles_path(profiles_running()->id, OPTIONS_SETTINGS_FILE, path + 1,
+	              sizeof path - 1);
+	path[0] = '.';
+	return save_settings(OPTIONS_GLOBAL_FILE, 1) & save_settings(path, 0);
+}
+
+int host_options_save_profile_to(const char *path)
+{
+	char full[PROFILES_MAX_PATH_LEN + 1];
+	snprintf(full, sizeof full, ".%s", path);
+	return save_settings(full, 0);
 }
 
 const char *host_option(const char *name, const char *default_value)
@@ -887,8 +900,16 @@ int host_set_log_destination(int destination)
 
 extern void bma800xl_main(void);
 
+static const char *const profile_files[] = {OPTIONS_SETTINGS_FILE, "atari800.cfg", 0};
+static const ProfilesConfig profiles_config = {profile_files};
+
 int main(void)
 {
+	profiles_boot_init(&profiles_config);
+	fprintf(stderr, "[sim] Profile: %s\n", profiles_running()->name);
+	if (*profiles_boot_message())
+		fprintf(stderr, "[sim] %s\n", profiles_boot_message());
+
 	const char *r = getenv("BMA_REFRESH");
 	if (r)
 		refresh = atof(r);

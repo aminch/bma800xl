@@ -50,6 +50,9 @@ public:
   // changed).
   bool Set(const char *name, const char *value);
   bool SaveSettings(void);
+  // Writes the settings that aren't global to PATH (a new profile's
+  // settings file).
+  bool SaveSettingsTo(const char *path);
 
   static Options *Get(void);
 
@@ -66,7 +69,7 @@ private:
   static int Find(const SettingsFile &file, const char *name);
   static bool Put(SettingsFile &file, const char *name, const char *value);
   static void Load(SettingsFile &file, const char *path);
-  static bool Save(SettingsFile &file);
+  static bool Save(const SettingsFile &file, const char *path);
   SettingsFile &FileFor(const char *name);
   const SettingsFile &FileFor(const char *name) const;
 

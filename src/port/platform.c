@@ -60,6 +60,7 @@
 #include "../host.h"
 #include "../update/update.h"
 #include "bma800xl.h"
+#include "profiles_atari.h"
 #include "fujinet.h"
 #include "screen_capture_request.h"
 
@@ -738,6 +739,13 @@ static int build_args(char **argv, int max)
 	   argv[0]: the root of the SD card. */
 	Util_catpath(argv0, sd_root(), "atari800");
 	argv[argc++] = argv0;
+
+	/* Any profile but Main has its own atari800.cfg (src/profiles/). */
+	value = BMA_ProfileAtariConfig();
+	if (value != NULL && argc + 1 < max) {
+		argv[argc++] = "-config";
+		argv[argc++] = (char *) value;
+	}
 
 	value = host_option("machine", NULL);
 	if (value != NULL) {

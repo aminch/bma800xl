@@ -25,9 +25,11 @@ OBJS := $(addprefix $(OUT)/a8/,$(A8_SRCS:.c=.o)) \
         $(OUT)/port/platform.o $(OUT)/port/keyboard.o $(OUT)/port/gamepad.o \
         $(OUT)/port/menu.o $(OUT)/port/menu_controllers.o $(OUT)/port/modem.o \
         $(OUT)/port/file_selector.o $(OUT)/port/screen_capture.o $(OUT)/port/screen_capture_name.o \
-        $(OUT)/port/webui_requests.o \
+        $(OUT)/port/webui_requests.o $(OUT)/port/profiles_atari.o \
         $(OUT)/port/fujinet.o $(OUT)/gamepad_profiles.o $(OUT)/options_keys.o \
         $(OUT)/host_sim.o $(OUT)/update_stub.o \
+        $(OUT)/profiles/profile_kv.o $(OUT)/profiles/profile_store.o \
+        $(OUT)/profiles/profile_boot.o $(OUT)/sd_fs_posix.o $(OUT)/sd_fs_file.o \
         $(PNG_OBJS) $(ZLIB_COMMON) $(ZLIB_DEFLATE)
 
 all: $(OUT)/bma800xl_sim
@@ -109,7 +111,24 @@ $(OUT)/options_keys.o: $(ROOT)/src/options_keys.c $(ROOT)/src/options_keys.h
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -Wall -c -o $@ $<
 
-$(OUT)/host_sim.o: host_sim.c $(ROOT)/src/host.h $(ROOT)/src/options_keys.h
+# The profiles core (src/profiles/) on the test's folder, as in
+# tools/profiles_test/.
+PROFILES_HEADERS := $(ROOT)/src/profiles/profiles.h $(ROOT)/src/profiles/profiles_internal.h \
+                    $(ROOT)/src/sdcard/sd_fs.h
+$(OUT)/profiles/%.o: $(ROOT)/src/profiles/%.c $(PROFILES_HEADERS)
+	@mkdir -p $(dir $@)
+	$(CC) -O2 -g -Wall -c -o $@ $<
+
+$(OUT)/sd_fs_posix.o: $(ROOT)/tools/sdcard/sd_fs_posix.c $(ROOT)/src/sdcard/sd_fs.h
+	@mkdir -p $(OUT)
+	$(CC) -O2 -g -Wall -c -o $@ $<
+
+$(OUT)/sd_fs_file.o: $(ROOT)/src/sdcard/sd_fs_file.c $(ROOT)/src/sdcard/sd_fs.h
+	@mkdir -p $(OUT)
+	$(CC) -O2 -g -Wall -c -o $@ $<
+
+$(OUT)/port/profiles_atari.o: $(ROOT)/src/profiles/profiles.h
+$(OUT)/host_sim.o: host_sim.c $(ROOT)/src/host.h $(ROOT)/src/options_keys.h $(ROOT)/src/profiles/profiles.h
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -Wall -c -o $@ $<
 

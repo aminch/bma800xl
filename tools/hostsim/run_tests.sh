@@ -307,6 +307,24 @@ else
 fi
 check_image setting controllers
 
+echo "A profile boots with its own files"
+# The same change as above, in a profile: saved to the profile's
+# bma800xl.cfg, and atari800 uses the profile's atari800.cfg.
+mkdir -p "$OUT/profile/profiles/test"
+printf 'config_version=1\nprofile=test\n' > "$OUT/profile/profiles/active.txt"
+printf 'config_version=1\nname=Test\n' > "$OUT/profile/profiles/test/profile.txt"
+printf 'Atari800\nDISABLE_BASIC=1\n' > "$OUT/profile/profiles/test/atari800.cfg"
+run profile 50 "" '150 key 0x3a 1\n152 key 0x3a 0\n170 key 0x51 1\n172 key 0x51 0\n180 key 0x28 1\n182 key 0x28 0\n200 key 0x51 1\n202 key 0x51 0\n210 key 0x51 1\n212 key 0x51 0\n220 key 0x51 1\n222 key 0x51 0\n230 key 0x51 1\n232 key 0x51 0\n240 key 0x28 1\n242 key 0x28 0\n280 quit\n'
+check_log profile "\\[sim\\] Profile: Test$" "the profile is running"
+check_log profile "Reading Atari800 config file: \\./profiles/test/atari800\\.cfg" "atari800 uses the profile's atari800.cfg"
+if grep -q "^keypad_joystick=0" "$OUT/profile/profiles/test/bma800xl.cfg" 2>/dev/null &&
+   [ ! -e "$OUT/profile/bma800xl.cfg" ] && [ ! -e "$OUT/profile/atari800.cfg" ] &&
+   grep -q "^DISABLE_BASIC=1" "$OUT/profile/profiles/test/atari800.cfg"; then
+    pass "profile: settings saved in the profile only"
+else
+    fail "profile" "settings not saved in profiles/test only (see out/profile)"
+fi
+
 echo "Per-port gamepad button editor and keyboard capture"
 run padmapping 50 "" '1 pad 0 0\n1 padname 0 Generic USB Controller\n150 key 0x3a 1\n152 key 0x3a 0\n170 key 0x51 1\n172 key 0x51 0\n180 key 0x28 1\n182 key 0x28 0\n200 key 0x28 1\n202 key 0x28 0\n220 key 0x4f 1\n222 key 0x4f 0\n240 key 0x28 1\n242 key 0x28 0\n260 key 0x28 1\n262 key 0x28 0\n280 pad 0 1\n282 pad 0 0\n300 key 0x51 1\n302 key 0x51 0\n320 key 0x28 1\n322 key 0x28 0\n340 key 0x51 1\n342 key 0x51 0\n360 key 0x51 1\n362 key 0x51 0\n380 key 0x28 1\n382 key 0x28 0\n400 key 0x28 1\n402 key 0x28 0\n420 pad 0 2\n422 pad 0 0\n440 key 0x28 1\n442 key 0x28 0\n460 key 0x28 1\n462 key 0x28 0\n480 key 0x0d 1\n482 key 0x0d 0\n510 shot mapping.ppm\n520 quit\n'
 if grep -qx 'joy1_buttons=2,1013,2,1040,7,20,3,4' "$OUT/padmapping/bma800xl.cfg" 2>/dev/null; then

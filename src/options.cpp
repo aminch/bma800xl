@@ -221,18 +221,26 @@ bool Options::SaveSettings(void) {
     return false;
   }
   bool ok = true;
-  if (m_Global.Changed && !Save(m_Global)) {
-    ok = false;
-  }
-  if (m_Settings.Changed && !Save(m_Settings)) {
-    ok = false;
+  SettingsFile *files[] = {&m_Global, &m_Settings};
+  for (SettingsFile *file : files) {
+    if (file->Changed) {
+      if (Save(*file, file->Path)) {
+        file->Changed = false;
+      } else {
+        ok = false;
+      }
+    }
   }
   return ok;
 }
 
-bool Options::Save(SettingsFile &file) {
+bool Options::SaveSettingsTo(const char *path) {
+  return Save(m_Settings, path);
+}
+
+bool Options::Save(const SettingsFile &file, const char *path) {
   FIL fil;
-  if (f_open(&fil, file.Path, FA_WRITE | FA_CREATE_ALWAYS) != FR_OK) {
+  if (f_open(&fil, path, FA_WRITE | FA_CREATE_ALWAYS) != FR_OK) {
     return false;
   }
   f_puts(file.Global ? OPTIONS_GLOBAL_HEADER : OPTIONS_SETTINGS_HEADER, &fil);
@@ -240,11 +248,7 @@ bool Options::Save(SettingsFile &file) {
   for (int i = 0; i < file.Count; i++) {
     f_printf(&fil, "%s=%s\r\n", file.Name[i], file.Value[i]);
   }
-  if (f_close(&fil) != FR_OK) {
-    return false;
-  }
-  file.Changed = false;
-  return true;
+  return f_close(&fil) == FR_OK;
 }
 
 Options *Options::Get(void) { return s_pThis; }
