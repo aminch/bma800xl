@@ -246,6 +246,7 @@ void BMA_ProfileSummary(const char *id, ProfileSummary *s)
 	ports(id, s);
 	setting(id, "keyboard", value, sizeof(value));
 	snprintf(s->keyboard, sizeof(s->keyboard), "%s", strcmp(value, "uk") == 0 ? "UK"
+	         : strcmp(value, "de") == 0 ? "German"
 	         : strcmp(value, "no") == 0 ? "Norwegian" : "US");
 
 	if (setting_on(id, "crt_shader"))

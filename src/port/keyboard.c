@@ -45,9 +45,9 @@
 
 /* Keyboard layouts, as in BMC64 (src/keyboard/layout_*.c): the character
    each key types, as a Unicode code point (Latin-1), unshifted, shifted,
-   with AltGr (right Alt) and with Shift+AltGr. 0 means none. Letters are
-   not listed; they type a-z. Characters the Atari has no key for (å, £...)
-   only type in the menus. */
+   with AltGr (right Alt) and with Shift+AltGr. 0 means none. Letters not
+   listed type a-z. Characters the Atari has no key for (å, £...) only
+   type in the menus. */
 typedef struct {
 	unsigned char usage;
 	unsigned short normal;
@@ -109,11 +109,32 @@ static const layout_key_t keys_no[] = {
 	{0, 0, 0, 0, 0}
 };
 
+/* German. Y and Z swap places, AltGr+Q is @ and AltGr+M is µ. The dead
+   keys (^ left of 1, ´ ` right of ß) type their character at once. */
+static const layout_key_t keys_de[] = {
+	{K_LETTER('y'), 'z', 'Z', 0, 0}, {K_LETTER('z'), 'y', 'Y', 0, 0},
+	{K_LETTER('q'), 'q', 'Q', '@', 0}, {K_LETTER('m'), 'm', 'M', 0xb5, 0},
+	{K_1, '1', '!', 0, 0}, {0x1f, '2', '"', 0xb2, 0},
+	{0x20, '3', 0xa7, 0xb3, 0}, {0x21, '4', '$', 0, 0},
+	{0x22, '5', '%', 0, 0}, {0x23, '6', '&', 0, 0},
+	{0x24, '7', '/', '{', 0}, {0x25, '8', '(', '[', 0},
+	{K_9, '9', ')', ']', 0}, {K_0, '0', '=', '}', 0},
+	{K_MINUS, 0xdf, '?', '\\', 0}, {K_EQUAL, 0xb4, '`', 0, 0},
+	{K_LEFTBRACKET, 0xfc, 0xdc, 0, 0}, {K_RIGHTBRACKET, '+', '*', '~', 0},
+	{K_BACKSLASH, '#', '\'', 0, 0}, {K_NONUS_HASH, '#', '\'', 0, 0},
+	{K_SEMICOLON, 0xf6, 0xd6, 0, 0}, {K_QUOTE, 0xe4, 0xc4, 0, 0},
+	{K_GRAVE, '^', 0xb0, 0, 0}, {K_COMMA, ',', ';', 0, 0},
+	{K_PERIOD, '.', ':', 0, 0}, {K_SLASH, '-', '_', 0, 0},
+	{K_NONUS_BACKSLASH, '<', '>', '|', 0},
+	{0, 0, 0, 0, 0}
+};
+
 static const layout_t layouts[] = {
 	{"us", keys_us, FALSE},
 	{"uk", keys_uk, FALSE},
 	{"gb", keys_uk, FALSE},
 	{"no", keys_no, TRUE},
+	{"de", keys_de, TRUE},
 	{NULL, NULL, FALSE}
 };
 
@@ -403,18 +424,19 @@ static int read_keyboard(void)
 		return AKEY_NONE;
 
 	UI_alt_function = -1;
+	/* Alt+letter, by the letter the key types in the layout. */
 	if (key_is_down(K_LALT)) {
-		switch (lastkey) {
-		case K_LETTER('r'): UI_alt_function = UI_MENU_RUN; break;
-		case K_LETTER('y'): UI_alt_function = UI_MENU_SYSTEM; break;
-		case K_LETTER('o'): UI_alt_function = UI_MENU_SOUND; break;
-		case K_LETTER('a'): UI_alt_function = UI_MENU_ABOUT; break;
-		case K_LETTER('s'): UI_alt_function = UI_MENU_SAVESTATE; break;
-		case K_LETTER('d'): UI_alt_function = UI_MENU_DISK; break;
-		case K_LETTER('l'): UI_alt_function = UI_MENU_LOADSTATE; break;
-		case K_LETTER('c'): UI_alt_function = UI_MENU_CARTRIDGE; break;
-		case K_LETTER('t'): UI_alt_function = UI_MENU_CASSETTE; break;
-		case K_LETTER('j'): UI_alt_function = UI_MENU_CONTROLLER; break;
+		switch (usage_to_char(lastkey, FALSE, FALSE)) {
+		case 'r': UI_alt_function = UI_MENU_RUN; break;
+		case 'y': UI_alt_function = UI_MENU_SYSTEM; break;
+		case 'o': UI_alt_function = UI_MENU_SOUND; break;
+		case 'a': UI_alt_function = UI_MENU_ABOUT; break;
+		case 's': UI_alt_function = UI_MENU_SAVESTATE; break;
+		case 'd': UI_alt_function = UI_MENU_DISK; break;
+		case 'l': UI_alt_function = UI_MENU_LOADSTATE; break;
+		case 'c': UI_alt_function = UI_MENU_CARTRIDGE; break;
+		case 't': UI_alt_function = UI_MENU_CASSETTE; break;
+		case 'j': UI_alt_function = UI_MENU_CONTROLLER; break;
 		default: break;
 		}
 	}

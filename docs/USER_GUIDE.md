@@ -102,7 +102,7 @@ The keys follow atari800's usual layout:
 | F10                    | Take a screen capture                         |
 | F11                    | On-screen keyboard (pick a key with the arrows) |
 | F12                    | Turbo (run as fast as possible) on/off        |
-| ` (backtick), left Windows key | Atari key (inverse video); on a Norwegian keyboard only the Windows key, as \| is on the backtick key |
+| ` (backtick), left Windows key | Atari key (inverse video); on a German or Norwegian keyboard only the Windows key, as `^` or \| is on the backtick key |
 | Caps Lock              | Caps                                          |
 | Home                   | Clear                                         |
 | Insert, Delete         | Insert/delete character (with Shift: line)    |
@@ -128,10 +128,12 @@ shows the Atari picture without the confirmation, scaling or CRT effects.
 
 Characters are typed as they appear on the PC keyboard, so Shift+2 gives `@`
 on a US keyboard. The layout is chosen in the menu's *Controllers*, or with
-`keyboard=uk` (UK) or `keyboard=no` (Norwegian) in `cmdline.txt`. On a
-Norwegian keyboard AltGr (right Alt) types `@ $ { [ ] } \`, and `^` types
-at once. Characters the Atari has no key for, such as `å ø æ £`, can only be
-typed in the menus (Wi-Fi network names and passwords, file names).
+`keyboard=uk` (UK), `keyboard=de` (German) or `keyboard=no` (Norwegian) in
+`cmdline.txt`. On a Norwegian keyboard AltGr (right Alt) types
+`@ $ { [ ] } \`, and `^` types at once. On a German keyboard AltGr types
+`@ { [ ] } \ |`, Y and Z are where they are printed, and `^` types at
+once. Characters the Atari has no key for, such as `å ø æ ä ö ü ß £`, can
+only be typed in the menus (Wi-Fi network names and passwords, file names).
 
 To boot a game with BASIC switched off, hold **F2** (Option) while it starts,
 or turn BASIC off in *System Settings*.
@@ -170,9 +172,9 @@ game itself from joystick to trackball control, before pressing Start.
 default; `keypad_joystick=0` turns it off.
 
 **Arrow keys**: with `arrow_joystick=1` the arrow keys are joystick 1 and
-right Ctrl or right Alt fires (only right Ctrl with a Norwegian layout,
-where right Alt is AltGr). Useful on keyboards without a numeric keypad.
-The arrows then no longer move the Atari's cursor.
+right Ctrl or right Alt fires (only right Ctrl with a German or Norwegian
+layout, where right Alt is AltGr). Useful on keyboards without a numeric
+keypad. The arrows then no longer move the Atari's cursor.
 
 **Gamepads**: in a game, the D-pad or left stick is the joystick. The default
 buttons are:
@@ -450,7 +452,7 @@ from the web UI.
 | `audio_out`         | `auto`, `hdmi`, `headphones` | `auto`   | Where the sound goes (`auto`: HDMI, or the headphone jack if the display takes no sound) |
 | `volume`            | 0 to 100                     | `100`    | Sound volume |
 | `audio_buffer_ms`   | 10 or more                   | `40`     | Sound buffer; raise it if the sound breaks up. At least 32 on the Pi 4 and 40 on the Pi 5: shorter ones play at that |
-| `keyboard`          | `us`, `uk`, `no`             | `us`     | PC keyboard layout |
+| `keyboard`          | `us`, `uk`, `de`, `no`       | `us`     | PC keyboard layout |
 | `joy1_pad` ... `joy4_pad` | `0` automatic, `1`-`4` a gamepad, `-1` none | `0` | Gamepad for each Atari joystick port |
 | `joy1_mode` ... `joy4_mode` | `joystick`, `paddles` | `joystick` | Joystick or a pair of paddles on each Atari joystick port |
 | `joy1_input` ... `joy4_input` | `source,axis,deadzone,diagonals` | `1,-1,50,0` | Source: 1 auto (0 also combines both), 2 axes, 3 D-pad. Axis: zero-based first axis, -1 device default. Dead zone: 0–95%. Diagonals: 0 original, 1 none, 2 narrow, 3 wide. |

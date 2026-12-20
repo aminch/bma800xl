@@ -243,6 +243,34 @@ echo "Alt+Y: atari800's System Settings, without its Video system item"
 run altsystem 50 "" '150 key 0xe2 1\n152 key 0x1c 1\n154 key 0x1c 0\n156 key 0xe2 0\n190 shot system.ppm\n200 quit\n'
 check_image altsystem system
 
+echo "German keyboard"
+# Shift+7, AltGr+Q, Shift+0, +, ^, AltGr+8, AltGr+9, AltGr+ß, AltGr+<,
+# Shift+<, Shift+ß, #, Shift+#, ü, Shift+A, the Z key, the Y key type what
+# the US layout types for "/@=+^[]\|>?#'Ayz" (ü has no Atari key).
+run keyboardus 50 "" "160 type /@=+^[]\\\\|>?#'Ayz\n260 shot typed.ppm\n270 quit\n"
+run keyboardde 50 "keyboard=de" "$(tap 160 0x24 0xe1)$(tap 168 0x14 0xe6)$(tap 176 0x27 0xe1)$(tap 184 0x30)$(tap 190 0x35)$(tap 196 0x25 0xe6)$(tap 204 0x26 0xe6)$(tap 212 0x2d 0xe6)$(tap 220 0x64 0xe6)$(tap 228 0x64 0xe1)$(tap 236 0x2d 0xe1)$(tap 244 0x32)$(tap 250 0x32 0xe1)$(tap 258 0x2f)$(tap 264 0x04 0xe1)$(tap 272 0x1d)$(tap 278 0x1c)320 shot typed.ppm\n330 quit\n"
+if [ -f "$OUT/keyboardus/typed.ppm" ] && cmp -s "$OUT/keyboardde/typed.ppm" "$OUT/keyboardus/typed.ppm"; then
+    pass "keyboardde: Shift, AltGr, Y and Z type as printed"
+else
+    fail "keyboardde" "typed text differs from the US layout's (see out/keyboardde, out/keyboardus)"
+fi
+# Alt with the key printed Y opens System Settings, as Alt+Y does on a US
+# keyboard.
+run altsystemde 50 "keyboard=de" '150 key 0xe2 1\n152 key 0x1d 1\n154 key 0x1d 0\n156 key 0xe2 0\n190 shot system.ppm\n200 quit\n'
+if [ -f "$OUT/altsystem/system.ppm" ] && cmp -s "$OUT/altsystemde/system.ppm" "$OUT/altsystem/system.ppm"; then
+    pass "altsystemde: Alt+Y on the German Y key"
+else
+    fail "altsystemde" "Alt+Y on the German Y key doesn't open System Settings"
+fi
+# In the menus ä, ö, ü, ß and AltGr+Q's @ can be typed: Wi-Fi Network as
+# in keyboardnomenu, type "äöüÄß@" and Return.
+run keyboarddemenu 50 "keyboard=de" "150 key 0x3a 1\n152 key 0x3a 0\n170 key 0x52 1\n172 key 0x52 0\n175 key 0x52 1\n177 key 0x52 0\n180 key 0x28 1\n182 key 0x28 0\n200 key 0x51 1\n202 key 0x51 0\n208 key 0x51 1\n210 key 0x51 0\n216 key 0x28 1\n218 key 0x28 0\n$(tap 240 0x34)$(tap 248 0x33)$(tap 256 0x2f)$(tap 264 0x34 0xe1)$(tap 272 0x2d)$(tap 280 0x14 0xe6)310 key 0x28 1\n312 key 0x28 0\n340 quit\n"
+if grep -q 'ssid="äöüÄß@"' "$OUT/keyboarddemenu/wpa_supplicant.conf" 2>/dev/null; then
+    pass "keyboarddemenu: name typed with ä, ö, ü, ß and AltGr+Q saved"
+else
+    fail "keyboarddemenu" "wpa_supplicant.conf doesn't have ssid=\"äöüÄß@\" (see out/keyboarddemenu)"
+fi
+
 echo "Joystick test"
 # Controllers is one down from Emulator Menu; Joystick Test is eight down
 # from the top of Controllers.

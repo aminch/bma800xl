@@ -413,8 +413,8 @@ static void joystick_menu(int port)
 int BMA_MenuControllers(void)
 {
 	enum { C_PORT1, C_PORT2, C_PORT3, C_PORT4, C_KEYPAD, C_ARROWS, C_GPIO, C_LAYOUT, C_TEST };
-	static const char *const layouts[] = {"us", "uk", "no", NULL};
-	static const char *const layout_names[] = {"US", "UK", "Norwegian", NULL};
+	static const char *const layouts[] = {"us", "uk", "de", "no", NULL};
+	static const char *const layout_names[] = {"US", "UK", "German", "Norwegian", NULL};
 	static char port_text[4][32], layout[16];
 	static UI_tMenuItem items[] = {
 		UI_MENU_ACTION_PREFIX(C_PORT1, "Joystick 1: ", port_text[0]),

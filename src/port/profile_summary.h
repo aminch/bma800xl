@@ -43,7 +43,7 @@ typedef struct {
 	char disks[8][64];  /* the disk set's images for D1: to D8:, "" for none */
 	char autostart[64];
 	char ports[64];     /* "2 Paddles, GPIO joysticks" when not all joysticks */
-	char keyboard[16];  /* "US", "UK", "Norwegian" */
+	char keyboard[16];  /* "US", "UK", "German", "Norwegian" */
 	char picture[24];   /* "Sharp", "Smooth", "CRT", "CRT, curved" */
 } ProfileSummary;
 
