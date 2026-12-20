@@ -1,6 +1,6 @@
 ## 2.0.1
 
-- Fix the left Windows key not working as the Atari (inverse video) key, so German and Norwegian keyboards have an Atari key. On a Pi 400 or Pi 500 keyboard the Raspberry key is now also the Atari key. #8
+- Fix the left Windows key not working as the Atari (inverse video) key, so German and Norwegian keyboards have an Atari key. #8
 
 ## 2.0.0
 
