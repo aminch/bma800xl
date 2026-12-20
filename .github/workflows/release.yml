@@ -42,6 +42,7 @@ jobs:
           tools/hostsim/run_tests.sh
           tools/pi4kms/run_tests.sh
           tools/pi4scaler/run_tests.sh
+          tools/profiles_test/run_tests.sh
           if [ "$(python3 tools/update/updater_cfg.py kernel)" = "yes" ]
           then
             python3 tools/update/test/run_tests.py

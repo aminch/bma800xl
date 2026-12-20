@@ -45,6 +45,8 @@ OBJS = src/main.o src/kernel.o src/logging.o src/options.o src/options_keys.o \
        src/webui/webui.o src/webui/webui_http.o src/webui/webui_fs.o \
        src/webui/webui_machine.o src/webui/webui_media.o src/webui/webui_assets.o \
        src/sdcard/sd_fs_fatfs.o src/sdcard/sd_fs_file.o \
+       src/profiles/profile_kv.o src/profiles/profile_store.o \
+       src/profiles/profile_boot.o \
        $(PNG_OBJS) $(ZLIB_COMMON) $(ZLIB_DEFLATE)
 
 # The BMA800XL Updater (src/update/, with zlib inflate) is built in when updater.cfg
@@ -184,6 +186,7 @@ EXTRACLEAN += $(OBJS) src/*.o src/port/*.d src/*.d src/webui/*.d src/sdcard/*.d 
               src/kms/pi4/*.o src/kms/pi4/*.d \
               src/kms/pi5/*.o src/kms/pi5/*.d src/v3d/*.o src/v3d/*.d \
               src/pi45/*.o src/pi45/*.d src/fujinet/*.d \
+              src/profiles/*.d \
               $(UPDATER_OBJS) src/update/*.d src/update/update_stub.o third_party/zlib/*.d
 .PHONY: check-submodule distclean
 
