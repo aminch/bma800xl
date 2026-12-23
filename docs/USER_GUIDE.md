@@ -225,6 +225,22 @@ mode press a button to claim an automatic port. *Joystick Test* shows the
 paddle positions (1–228). Paddles work on joysticks 1–2, and on 3–4 with
 the Atari 400/800.
 
+**Joy2B+ games (USB gamepads only)**: some games are written or patched for
+Joy2B+, a joystick with a second and third fire button. A USB gamepad can
+assign the extra fire buttons and then act as a Joy2B+.
+
+**Note:** real Joy2B+ joysticks are **NOT SUPPORTED**.
+
+Leave *Type* on *Joystick*, and under *Button Mapping* give two buttons the
+actions *Joy2B+ Fire 2* and *Joy2B+ Fire 3*. For example, A = *Fire*,
+B = *Joy2B+ Fire 2* and X = *Joy2B+ Fire 3*; B and X then no longer give
+Space and Option. *Joystick Test* shows the two buttons as F2 and F3; if B is
+one of them, leave the test with Esc or Start.
+
+Neither action is mapped by default. Remove them for paddle games, as they
+change the port's paddle positions. They don't work on the Atari 5200, or on
+a port where a mouse is set up as paddles or a similar device.
+
 To remap buttons, open **F1 → Controllers → Joystick 1–4 → Button
 Mapping**, select *Select to Start Button Detection...*, then press and release
 the actual button. Alternatively select its entry in the list. Choose
@@ -269,6 +285,12 @@ In the menus, either joystick moves the cursor and fire selects an item.
 
 Atari joystick connector (DB9): pin 1 up, 2 down, 3 left, 4 right, 6 fire,
 8 ground.
+
+**Warning:** DO NOT connect joysticks modified for Joy2B+ to the GPIO pins (usually via an adapter) that has
+5 V on pin 7. The joystick passes the 5 V on to pins 5 and 9 through
+resistors, and if the adapter connects those to the GPIO header it can **damage
+the Pi**, whose GPIO pins are 3.3 V only. The extra buttons are NOT SUPPORTED on GPIO
+ connected joysticks anyway, only standard joysticks are. 
 
 ## PAL and NTSC
 

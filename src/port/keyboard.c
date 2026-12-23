@@ -698,8 +698,8 @@ int BMA_JoystickState(int port)
 	return port >= 0 && port < 4 ? joystick_state(port) : 0;
 }
 
-/* All four joysticks' state, and paddle positions, in one number to notice
-   changes. */
+/* All four joysticks' state, paddle positions and Joy2B+ buttons, in one
+   number to notice changes. */
 static int joystick_signature(void)
 {
 	unsigned port, signature = 0;
@@ -708,6 +708,9 @@ static int joystick_signature(void)
 		if (BMA_PadPaddles(port))
 			signature ^= ((unsigned) BMA_PaddlePosition(port, 0) << 20)
 			            ^ ((unsigned) BMA_PaddlePosition(port, 1) << 24);
+		else
+			signature ^= ((unsigned) (BMA_Joy2bFire(port, 0) > 0) << (20 + 2 * port))
+			            ^ ((unsigned) (BMA_Joy2bFire(port, 1) > 0) << (21 + 2 * port));
 	}
 	return (int) (signature & 0x7fffffff);
 }

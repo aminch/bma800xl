@@ -1,3 +1,7 @@
+## 2.0.2
+
+- Add **Joy2B+ Fire 2** and **Joy2B+ Fire 3** USB gamepad button actions, for games that support Joy2B+. #9
+
 ## 2.0.1
 
 - Fix the left Windows key not working as the Atari (inverse video) key, so German and Norwegian keyboards have an Atari key. #8

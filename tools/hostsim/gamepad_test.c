@@ -845,6 +845,129 @@ static void paddles(void)
 	pads[0] = 0;
 }
 
+static void joy2b(void)
+{
+	unsigned char down[256];
+	int bindings[BMA_PAD_BUTTONS], pot, signature;
+
+	/* Not mapped by default, on any gamepad: an ordinary joystick's 228. */
+	reset();
+	for (pot = 0; pot < 8; pot++)
+		assert(Atari_POT(pot) == 228);
+	pads[0] = HOST_PAD_A | HOST_PAD_B | HOST_PAD_X | HOST_PAD_Y;
+	assert(Atari_POT(0) == 228 && Atari_POT(1) == 228);
+	pads[0] = 0;
+	strcpy(usb_ids[0], "venca3-24");
+	known_pads[0] = known_pads[1] = 0;
+	BMA_GamepadUpdate();
+	for (pot = 0; pot < 8; pot++)
+		assert(Atari_POT(pot) == 228);
+
+	/* Each button alone, then all three with a direction. */
+	reset();
+	BMA_DefaultPadBindings(0, bindings);
+	bindings[1] = BMA_PAD_JOY2B_FIRE2;
+	bindings[2] = BMA_PAD_JOY2B_FIRE3;
+	assert(BMA_SavePadBindings(0, bindings));
+	assert(strncmp(saved[0], "1,21,22,", 8) == 0);
+	assert(Atari_POT(0) == 1 && Atari_POT(1) == 1);
+	pads[0] = HOST_PAD_A;
+	assert(Atari_POT(0) == 1 && Atari_POT(1) == 1);
+	pads[0] = HOST_PAD_B;
+	assert(Atari_POT(0) == 228 && Atari_POT(1) == 1);
+	assert(BMA_JoystickState(0) == 0);
+	assert(PLATFORM_Keyboard() == AKEY_NONE);
+	pads[0] = HOST_PAD_X;
+	assert(Atari_POT(0) == 1 && Atari_POT(1) == 228);
+	PLATFORM_Keyboard();
+	assert(INPUT_key_consol == INPUT_CONSOL_NONE);
+	pads[0] = HOST_PAD_A | HOST_PAD_B | HOST_PAD_X | HOST_PAD_LEFT;
+	assert(Atari_POT(0) == 228 && Atari_POT(1) == 228);
+	assert(BMA_JoystickState(0) == (HOST_JOY_LEFT | HOST_JOY_FIRE));
+
+	/* The menu combination hides the buttons. */
+	pads[0] = HOST_PAD_B | HOST_PAD_X | HOST_PAD_HOME;
+	assert(Atari_POT(0) == 1 && Atari_POT(1) == 1);
+	pads[0] = HOST_PAD_B | HOST_PAD_X | HOST_PAD_SELECT | HOST_PAD_START;
+	assert(Atari_POT(0) == 1 && Atari_POT(1) == 1);
+
+	/* The ports are independent. */
+	pads[0] = HOST_PAD_B;
+	pads[1] = HOST_PAD_X;
+	assert(Atari_POT(2) == 228 && Atari_POT(3) == 228);
+	assert(BMA_SavePadBindings(1, bindings));
+	assert(Atari_POT(0) == 228 && Atari_POT(1) == 1);
+	assert(Atari_POT(2) == 1 && Atari_POT(3) == 228);
+
+	/* Unplugged while held, before a port is claimed, and plugged back in. */
+	pads[0] = -1;
+	assert(Atari_POT(0) == 1 && Atari_POT(1) == 1);
+	BMA_GamepadUpdate();
+	assert(port_pad[0] == -1);
+	assert(Atari_POT(0) == 1 && Atari_POT(1) == 1);
+	pads[0] = 0;
+	BMA_GamepadUpdate();
+	assert(port_pad[0] == -1 && Atari_POT(0) == 1);
+	pads[0] = HOST_PAD_B;
+	BMA_GamepadUpdate();
+	assert(port_pad[0] == 0);
+	assert(Atari_POT(0) == 228 && Atari_POT(1) == 1);
+
+	/* Saved and reloaded. */
+	BMA_InputSettingsChanged();
+	assert(BMA_PadBinding(0, 1) == BMA_PAD_JOY2B_FIRE2);
+	assert(BMA_PadBinding(0, 2) == BMA_PAD_JOY2B_FIRE3);
+	assert(Atari_POT(0) == 228 && Atari_POT(1) == 1);
+
+	/* Only one action mapped, to two buttons. */
+	reset();
+	BMA_DefaultPadBindings(0, bindings);
+	bindings[2] = bindings[31] = BMA_PAD_JOY2B_FIRE3;
+	assert(BMA_SavePadBindings(0, bindings));
+	assert(Atari_POT(0) == 228 && Atari_POT(1) == 1);
+	pads[0] = HOST_PAD_X;
+	assert(Atari_POT(0) == 228 && Atari_POT(1) == 228);
+	pads[0] = 0;
+	extra_buttons[0] = UINT32_C(1) << 31;
+	assert(Atari_POT(0) == 228 && Atari_POT(1) == 228);
+	extra_buttons[0] = 0;
+
+	/* Paddle mode ignores the actions. */
+	bindings[1] = BMA_PAD_JOY2B_FIRE2;
+	assert(BMA_SavePadBindings(0, bindings));
+	assert(BMA_SavePadPaddles(0, TRUE));
+	assert(Atari_POT(0) == 228 && Atari_POT(1) == 228);
+	set_axis(0, 0, 0, -32768, 32767);
+	set_axis(0, 1, 32767, -32768, 32767);
+	assert(Atari_POT(0) == 114 && Atari_POT(1) == 1);
+	pads[0] = HOST_PAD_B | HOST_PAD_X;
+	assert(Atari_POT(0) == 114 && Atari_POT(1) == 1);
+	assert(BMA_JoystickState(0) == 0);
+
+	/* The joystick test notices each button. B leaves it only from a port
+	   where it is not a Joy2B+ button; Start always does. */
+	pads[0] = 0;
+	assert(BMA_SavePadPaddles(0, FALSE));
+	signature = joystick_signature();
+	pads[0] = HOST_PAD_B;
+	assert(joystick_signature() != signature);
+	pads[0] = HOST_PAD_X;
+	assert(joystick_signature() != signature);
+	BMA_joystick_test = TRUE;
+	pads[0] = HOST_PAD_B;
+	BMA_GamepadKeys(down);
+	assert(!down[K_ESCAPE]);
+	pads[0] = HOST_PAD_START;
+	BMA_GamepadKeys(down);
+	assert(down[K_ESCAPE]);
+	pads[0] = 0;
+	pads[1] = HOST_PAD_B;
+	BMA_GamepadKeys(down);
+	assert(down[K_ESCAPE]);
+	BMA_joystick_test = FALSE;
+	release();
+}
+
 static void persistence(void)
 {
 	const char *invalid[] = {"", "1,2", "1,2,3,4,5,6,7,8,9",
@@ -898,8 +1021,9 @@ int main(void)
 	direction_settings();
 	axis_thresholds();
 	paddles();
+	joy2b();
 	persistence();
 	puts("PASS per-device profiles, per-port overrides, independent buttons, legacy mappings, "
-	     "held keys, action edges, menu controls, unplugging, paddles and settings validation");
+	     "held keys, action edges, menu controls, unplugging, paddles, Joy2B+ and settings validation");
 	return 0;
 }

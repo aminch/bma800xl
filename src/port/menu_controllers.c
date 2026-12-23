@@ -43,7 +43,7 @@
 static void joystick_test(void)
 {
 	enum { T_BACK = 1 };
-	static char line[4][40];
+	static char line[4][40], leave[40];
 	static UI_tMenuItem items[] = {
 		UI_MENU_LABEL("Move a joystick or press fire."),
 		UI_MENU_LABEL(""),
@@ -52,7 +52,7 @@ static void joystick_test(void)
 		UI_MENU_LABEL(line[2]),
 		UI_MENU_LABEL(line[3]),
 		UI_MENU_LABEL(""),
-		UI_MENU_LABEL("Leave with Esc, or B on a gamepad."),
+		UI_MENU_LABEL(leave),
 		UI_MENU_ACTION(T_BACK, "Back"),
 		UI_MENU_END
 	};
@@ -60,10 +60,17 @@ static void joystick_test(void)
 	BMA_joystick_test = TRUE;
 	for (;;) {
 		int port, option;
+		strcpy(leave, "Leave with Esc, or B on a gamepad.");
 		for (port = 0; port < 4; port++) {
 			int s = BMA_JoystickState(port);
+			int fire2 = BMA_Joy2bFire(port, 0), fire3 = BMA_Joy2bFire(port, 1);
 			int pad = BMA_PortPad(port);
-			char source[24];
+			char source[24], joy2b[8] = "";
+			if (BMA_Joy2bOnB(port))
+				strcpy(leave, "Leave with Esc, or Start on a gamepad.");
+			if (fire2 >= 0 || fire3 >= 0)
+				snprintf(joy2b, sizeof(joy2b), " %s %s",
+				         fire2 > 0 ? "F2" : "--", fire3 > 0 ? "F3" : "--");
 			if (pad >= 0)
 				snprintf(source, sizeof(source), "Gamepad %d", pad + 1);
 			else
@@ -76,13 +83,13 @@ static void joystick_test(void)
 				         s & HOST_JOY_RIGHT ? "Fire" : "----");
 				continue;
 			}
-			snprintf(line[port], sizeof(line[port]), "%d %-10s %s %s %s %s %s",
+			snprintf(line[port], sizeof(line[port]), "%d %-10s %s %s %s %s %s%s",
 			         port + 1, source,
 			         s & HOST_JOY_UP ? "Up" : "--",
 			         s & HOST_JOY_DOWN ? "Dn" : "--",
 			         s & HOST_JOY_LEFT ? "Lt" : "--",
 			         s & HOST_JOY_RIGHT ? "Rt" : "--",
-			         s & HOST_JOY_FIRE ? "Fire" : "----");
+			         s & HOST_JOY_FIRE ? "Fire" : "----", joy2b);
 		}
 		/* The input code sends Tab (-2 here) when a joystick changes. */
 		option = UI_driver->fSelect("Joystick Test", 0, T_BACK, items, NULL);
@@ -113,7 +120,8 @@ static int button_action(int pad, int button, int current)
 	static const char *const categories[] = {"Action", "Atari Key", "Keyboard Key", "None", NULL};
 	static const char *const keyboard[] = {"Press Keyboard Key...", "Escape Key", NULL};
 	static const int actions[] = {
-		BMA_PAD_FIRE, BMA_PAD_PADDLE_FIRE, BMA_PAD_MENU, BMA_PAD_KEYBOARD,
+		BMA_PAD_FIRE, BMA_PAD_PADDLE_FIRE, BMA_PAD_JOY2B_FIRE2,
+		BMA_PAD_JOY2B_FIRE3, BMA_PAD_MENU, BMA_PAD_KEYBOARD,
 		BMA_PAD_WARMSTART, BMA_PAD_COLDSTART, BMA_PAD_TURBO, BMA_PAD_RUN, BMA_PAD_DISK,
 		BMA_PAD_CARTRIDGE, BMA_PAD_TAPE, BMA_PAD_SAVE, BMA_PAD_LOAD,
 		BMA_PAD_QUICKSAVE, BMA_PAD_QUICKLOAD

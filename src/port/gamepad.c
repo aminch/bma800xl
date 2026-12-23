@@ -22,6 +22,8 @@
  * Paddles follow its SDL2 paddle mode (Atari_POT, PLATFORM_PORT in
  * sdl/input.c): two axes give the port's two POT values, and the paddle
  * triggers are the port's left and right direction lines.
+ * Joy2B+ button values follow its test program (TestJ2b.asm,
+ * https://github.com/ascrnet/Joy2Bplus) and RetroArch's atari800.
  * USB reports use BMA800XL's host.h; defaults are in gamepad_profiles.c.
  */
 
@@ -68,7 +70,7 @@ static const char *const pad_action_names[BMA_PAD_ACTIONS] = {
 	"Open Menu", "On-screen Keyboard", "Warm Reset", "Cold Reset", "Turbo",
 	"Run Program", "Disk Menu", "Cartridge Menu", "Tape Menu",
 	"Save State", "Load State", "Quick Save", "Quick Load",
-	"Second Paddle Fire"
+	"Second Paddle Fire", "Joy2B+ Fire 2", "Joy2B+ Fire 3"
 };
 static int pad_bindings[HOST_PADS][BMA_PAD_BUTTONS];
 static unsigned action_held[HOST_PADS], action_pending[HOST_PADS];
@@ -333,11 +335,51 @@ int BMA_PaddlePosition(int port, int paddle)
 	return 228 - (int) ((value * 227 + range / 2) / range);
 }
 
-/* atari800's paddle input (input.h): POTs 0-7, two to a joystick port. */
+static int pad_menu_pressed(int state);
+
+static int is_joy2b_action(int binding)
+{
+	return binding == BMA_PAD_JOY2B_FIRE2 || binding == BMA_PAD_JOY2B_FIRE3;
+}
+
+/* Joy2B+ Fire 2 (FIRE 0) or Fire 3 (FIRE 1) on Atari joystick PORT: 1 while
+   held, 0 while not, with or without a gamepad, or -1 when no button has the
+   action or the port is in paddle mode. */
+int BMA_Joy2bFire(int port, int fire)
+{
+	int action = fire ? BMA_PAD_JOY2B_FIRE3 : BMA_PAD_JOY2B_FIRE2;
+	int state = host_pad_state(port_pad[port]);
+	uint32_t held = state >= 0 && !pad_menu_pressed(state)
+	              ? host_pad_buttons(port_pad[port]) : 0;
+	int button, result = -1;
+	if (BMA_PadPaddles(port))
+		return -1;
+	for (button = 0; button < BMA_PAD_BUTTONS; button++) {
+		if (pad_bindings[port][button] != action)
+			continue;
+		if (held & (UINT32_C(1) << button))
+			return 1;
+		result = 0;
+	}
+	return result;
+}
+
+/* Whether gamepad B (button 1) is a Joy2B+ button on Atari joystick PORT,
+   and so does not leave the joystick test. */
+int BMA_Joy2bOnB(int port)
+{
+	return port >= 0 && !BMA_PadPaddles(port) && is_joy2b_action(pad_bindings[port][1]);
+}
+
+/* atari800's paddle input (input.h): POTs 0-7, two to a joystick port. In
+   joystick mode they are the Joy2B+ buttons: 228 held, 1 released, and 228,
+   as an ordinary joystick, when not mapped. */
 int Atari_POT(int pot)
 {
 	int value = BMA_PaddlePosition(pot / 2, pot & 1);
-	return value < 0 ? 228 : value;
+	if (value >= 0)
+		return value;
+	return BMA_Joy2bFire(pot / 2, pot & 1) == 0 ? 1 : 228;
 }
 
 const char *BMA_PadButtonName(int button)
@@ -676,9 +718,15 @@ void BMA_GamepadKeys(unsigned char *down)
 	}
 	menu_combo_key = 0;
 
-	/* The joystick test shows the pad: only B and Start leave it. */
+	/* The joystick test shows the pad: only Start, and B unless it is a
+	   Joy2B+ button, leave it. */
 	if (BMA_joystick_test) {
-		if (all & (HOST_PAD_B | HOST_PAD_START)) down[K_ESCAPE] = 1;
+		if (all & HOST_PAD_START) down[K_ESCAPE] = 1;
+		for (pad = 0; pad < HOST_PADS; pad++) {
+			int s = host_pad_state(pad);
+			if (s > 0 && (s & HOST_PAD_B) && !BMA_Joy2bOnB(pad_port(pad)))
+				down[K_ESCAPE] = 1;
+		}
 		return;
 	}
 
