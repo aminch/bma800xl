@@ -31,6 +31,7 @@
 //   profiles.js   the Profiles page
 //   menu.js       pop-up menu for a file row's Actions button
 //   editor.js     overlay editor for config files
+//   snow.js       snow and a Santa hat from 19 December to 16 January
 //   ../update/    the Update page (release check, upload of bma800xl-update.zip)
 //
 
@@ -41,6 +42,7 @@ import { initScreenCaptures, showScreenCaptures, hideScreenCaptures } from "./sc
 import { initEditor } from "./editor.js";
 import { initProfiles, loadProfiles } from "./profiles.js";
 import { loadMachine } from "./machine.js";
+import { initSnow } from "./snow.js";
 import { initUpdate, showUpdate } from "../update/update.js";
 import { UPDATER } from "../update/settings.js";
 
@@ -80,6 +82,7 @@ initFiles();
 initScreenCaptures();
 initEditor();
 initProfiles();
+initSnow();
 // The Update page is left out when updater.cfg turns it off.
 if (UPDATER.enabled) {
   initUpdate($("view-update"));
