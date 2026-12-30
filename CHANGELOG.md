@@ -1,4 +1,4 @@
-## 2.0.3
+## 2.1.0
 
 - Include the [XL Office](https://xloffice.mycomuapp.com/) Collection 1.25 disk by MyComuApp in `disks/xloffice`.
 - Include **XL Office Collection** profile that starts it with FujiNet N1: on (see [PROFILES.md](docs/PROFILES.md#xl-office-collection)).
