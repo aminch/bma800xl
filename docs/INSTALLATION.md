@@ -72,21 +72,48 @@ networks in range and asks for the password. See
 
 ## Upgrading
 
+### With the BMA800XL Updater
+
 If your installed version includes the BMA800XL Updater, use it: it
 replaces only what has changed, keeps files you changed unless you choose
 otherwise, and backs up the originals. See [UPDATER.md](UPDATER.md).
 
-Otherwise, copy the new release's files over the old ones, except for files
-you have changed: `config.txt` and `cmdline.txt` if you edited them, and
-`video.txt` if you chose another mode in *Video*, *Mode*. A `config.txt` you keep
-from a release before `video.txt` shows as *Legacy* in *Video*, *Mode*;
-choosing a mode there moves it to `video.txt`. Your settings
-(`bma800xl.cfg`, `bma800xl-global.cfg`, `atari800.cfg`, `wpa_supplicant.conf`, `profiles/`), ROMs and Atari
-files are not in the release zip and stay as they are. To move the card to
-a Pi 2, the `config.txt` must have the `[pi2]` section that picks
-`kernel7.img`; releases before Pi 2 support don't.
+### By hand
 
-With networking on, a new kernel (`kernel8-32.img` for a Pi 3 or Zero 2 W,
-`kernel7.img` for a Pi 2, `kernel.img` for a Pi Zero or Zero W) can also be uploaded in the web UI's file manager
-and started with **Reboot**. Updates that change other files (the Pi
-firmware in the root or in `firmware/`) need the card in a computer.
+Put the card in a computer and copy the new release's files over the old
+ones, except for these if you have changed them:
+
+- `config.txt` and `cmdline.txt`, if you edited them
+- `video.txt`, if you chose another mode in *Video*, *Mode*
+- `disks/xloffice/` and `profiles/xl-office-collection/`, if you use the XL
+  Office Collection (see the note below)
+
+Your settings (`bma800xl.cfg`, `bma800xl-global.cfg`, `atari800.cfg`,
+`wpa_supplicant.conf`), the profiles you made, your ROMs and your Atari
+files are not in the release zip, so they stay as they are.
+
+> **XL Office Collection:** your documents, bookmarks and address books are
+> saved on its disks in `disks/xloffice/`. Copying the release's disks over
+> them deletes them.
+
+### Keeping an old `config.txt`
+
+- From before `video.txt`: *Video*, *Mode* shows *Legacy*. Choosing a mode
+  there moves the setting to `video.txt`.
+- From before Pi 2 support: it has no `[pi2]` section, so the card won't
+  start a Pi 2. Use the new release's `config.txt` for that.
+
+### Only the kernel, from the web UI
+
+With networking on, you can upload a new kernel in the web UI's file manager
+and start it with **Reboot**. This updates only the emulator; if a release
+changes other files, such as the Raspberry Pi firmware, use one of the ways
+above.
+
+| Board | Kernel |
+|-------|--------|
+| Pi Zero, Zero W | `kernel.img` |
+| Pi 2 | `kernel7.img` |
+| Pi 3, Zero 2 W | `kernel8-32.img` |
+| Pi 4 B, Pi 400 | `kernel8-rpi4.img` |
+| Pi 5, 500, 500+ | `kernel_2712.img` |

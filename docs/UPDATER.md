@@ -66,8 +66,14 @@ Then choose:
 - **Skip this update**: renames the file to `bma800xl-update.zip.skipped`
   so it isn't offered again.
 
-Your own files (`bma800xl.cfg`, `bma800xl-global.cfg`, `atari800.cfg`, `wpa_supplicant.conf`, `profiles/`, ROMs,
+Your own files (`bma800xl.cfg`, `bma800xl-global.cfg`, `atari800.cfg`, `wpa_supplicant.conf`, your own `profiles/`, ROMs,
 disks, programs, cartridges, tapes, saved states, ...) are never touched.
+
+The XL Office Collection disks and profile are part of the release. Once you
+have saved something on a disk or changed the profile, it is listed as
+**Changed** and kept; choosing Replace for a disk replaces it with one without
+your documents (the old one goes to `/backup`). A newer version of the
+Collection is a new disk; the old one stays on the card.
 
 ## Older versions
 

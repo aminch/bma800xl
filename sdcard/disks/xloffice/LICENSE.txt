@@ -1,0 +1,91 @@
+XL Office Collection 1.25 - Freeware license
+===========================================
+
+Copyright MyComuApp. All rights reserved.
+https://xloffice.mycomuapp.com
+
+XL Office is freeware. MyComuApp grants you, at no cost:
+
+1. USE. You may use XL Office on as many computers and emulators as you
+   like, at home, at school or at work.
+
+2. SHARING. You may copy and share XL Office with anyone, on disks, on
+   the internet, on FujiNet servers, on magazine cover disks and in
+   software collections, as long as:
+   - the files are unchanged and complete (the disk image, README.txt
+     and this LICENSE.txt), and
+   - you do not charge for XL Office itself. Charging only the cost of the
+     media or the shipping is allowed.
+
+3. NOT ALLOWED. You may not sell XL Office, modify it, distribute modified
+   copies, or present it as your own work. Section 7 is the only exception.
+
+4. YOUR DOCUMENTS. Letters, spreadsheets and presentations you make with
+   XL Office belong to you, without restrictions.
+
+5. NO WARRANTY. XL Office is provided "as is", without warranty of any
+   kind. MyComuApp is not liable for any damage or data loss arising from
+   its use. Keep backup copies of your disks.
+
+6. THIRD PARTIES. The disk includes MyDOS 4.53/4 by Wordmark Systems
+   (Charles Marslett and Robert Puff), freeware. Atari and the Atari
+   XL/XE names are trademarks of their respective owners; XL Office is an
+   independent project, not affiliated with or endorsed by them.
+
+7. HARDWARE MAKERS. Makers of Atari-compatible computers, consoles and
+   accessories may preinstall or include XL Office with their products, and
+   sell those products, at no cost and without asking. They may include only
+   some of the programs, and leave out or replace the DOS. The programs
+   themselves must stay unchanged, XL Office must not be sold separately,
+   and it must be credited as "XL Office by MyComuApp". Third-party notices
+   must be kept. For any other change, write to us.
+
+Questions: contacto@mycomuapp.com
+
+-------------------------------------------------------------------------------
+
+XL Office Collection 1.25 - Licencia freeware
+============================================
+
+Copyright MyComuApp. Todos los derechos reservados.
+https://xloffice.mycomuapp.com
+
+XL Office es freeware (software gratuito). MyComuApp le permite, sin costo:
+
+1. USO. Usar XL Office en todos los computadores y emuladores que quiera,
+   en la casa, en el colegio o en el trabajo.
+
+2. COMPARTIR. Copiar y compartir XL Office con quien quiera, en disquetes,
+   en internet, en servidores FujiNet, en discos de revistas y en
+   colecciones de programas, siempre que:
+   - los archivos esten completos y sin cambios (la imagen de disco,
+     README.txt y este LICENSE.txt), y
+   - no cobre por XL Office. Se permite cobrar solo el costo del medio o
+     del envio.
+
+3. NO SE PERMITE. Vender XL Office, modificarlo, distribuir copias
+   modificadas ni presentarlo como obra propia. El punto 7 es la unica
+   excepcion.
+
+4. SUS DOCUMENTOS. Las cartas, planillas y presentaciones que haga con
+   XL Office son suyas, sin restricciones.
+
+5. SIN GARANTIA. XL Office se entrega "tal como esta", sin garantia de
+   ningun tipo. MyComuApp no responde por danos ni perdida de datos
+   derivados de su uso. Guarde copias de respaldo de sus disquetes.
+
+6. TERCEROS. El disco incluye MyDOS 4.53/4 de Wordmark Systems (Charles
+   Marslett y Robert Puff), freeware. Atari y los nombres Atari XL/XE
+   son marcas de sus respectivos duenos; XL Office es un proyecto
+   independiente, no afiliado ni respaldado por ellos.
+
+7. FABRICANTES DE EQUIPOS. Los fabricantes de computadores, consolas y
+   accesorios compatibles con Atari pueden preinstalar o incluir XL Office
+   en sus productos, y vender esos productos, sin costo y sin pedir permiso.
+   Pueden incluir solo algunos de los programas, y quitar o reemplazar el
+   DOS. Los programas mismos deben quedar sin cambios, XL Office no se puede
+   vender por separado, y se debe dar el credito "XL Office by MyComuApp".
+   Los avisos de terceros se deben conservar. Para cualquier otro cambio,
+   escribanos.
+
+Consultas: contacto@mycomuapp.com

@@ -19,6 +19,10 @@ Gamepads: D-pad and A to fire, Home (or Select+Start) for the menu.
 Put your files in the disks, programs, carts and tapes folders (or
 anywhere). Real Atari ROMs can go in the ROM folder; they are optional.
 
+The XL Office Collection by MyComuApp (https://xloffice.mycomuapp.com/) is
+included: choose Profiles, Select Profile in the menu. Its internet programs
+need networking turned on (below).
+
 Video is 720p at 50 Hz for a PAL Atari. For NTSC, or 1080p, choose
 Video, Mode in the menu (F1). The video mode is kept in video.txt.
 

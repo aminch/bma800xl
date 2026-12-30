@@ -30,6 +30,12 @@ FujiNet HTTPS uses the [Mbed TLS](https://github.com/Mbed-TLS/mbedtls) library s
 
 The [FujiNet project](https://fujinet.online/) developed the Atari network-device protocol. BMA800XL's `N1:` device independently implements the commands used by XL Term and XL Browser, using the [FujiNet firmware](https://github.com/FujiNetWIFI/fujinet-firmware) as the reference for SIO commands, data transfers and status codes.
 
+## XL Office Collection
+
+The SD card includes the XL Office Collection 1.25 by MyComuApp, from [https://xloffice.mycomuapp.com/](https://xloffice.mycomuapp.com/). It is a separate program that runs on the emulated Atari, not part of BMA800XL's code, and isn't under the GNU General Public License.
+
+It is freeware, copyright MyComuApp: free to use and to share complete and unchanged, but not to sell or modify. The disk image, README and licence are included unchanged, with MyComuApp's sample data disk, [`XLOffice-Data.atr`](https://xloffice.mycomuapp.com/download/XLOffice-Data.atr). Its [licence](../sdcard/disks/xloffice/LICENSE.txt) and [README](../sdcard/disks/xloffice/README.txt) are with it in [`sdcard/disks/xloffice/`](../sdcard/disks/xloffice/) and on the SD card. The disk also contains MyDOS 4.53/4 by Wordmark Systems (Charles Marslett and Robert Puff), freeware.
+
 ## GCC Runtime
 
 BMA800XL links runtime code from the [Arm GNU Toolchain](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads) 15.2.rel1 (GCC), under the GNU General Public License version 3 with the GCC Runtime Library Exception 3.1. The toolchain's GCC licence section is in [`sdcard/licenses/GCC-Runtime.txt`](../sdcard/licenses/GCC-Runtime.txt).
