@@ -122,6 +122,16 @@ REQUIRED_FILES=(
     "tapes/README.txt"
     "states/README.txt"
     "ROM/README.txt"
+
+    # The XL Office Collection, with its README and licence, and its profile
+    "disks/xloffice/XLOffice-Collection-1.25.atr"
+    "disks/xloffice/XLOffice-Data.atr"
+    "disks/xloffice/XLOffice.set"
+    "disks/xloffice/README.txt"
+    "disks/xloffice/LICENSE.txt"
+    "profiles/xl-office-collection/profile.txt"
+    "profiles/xl-office-collection/bma800xl.cfg"
+    "profiles/xl-office-collection/atari800.cfg"
 )
 
 RELEASE=0
@@ -192,12 +202,22 @@ do
 done
 
 # The user's own settings and profiles never go in a release (the updater
-# would replace them).
-for user_file in bma800xl.cfg bma800xl-global.cfg atari800.cfg profiles
+# would replace them); only the XL Office Collection profile does.
+for user_file in bma800xl.cfg bma800xl-global.cfg atari800.cfg
 do
     if [ -e "$RELEASE_DIRECTORY/$user_file" ]
     then
         echo "Must not be in a release: $user_file"
+        problems=1
+    fi
+done
+
+for user_file in "$RELEASE_DIRECTORY"/profiles/*
+do
+    if [ -e "$user_file" ] &&
+       [ "$(basename "$user_file")" != "xl-office-collection" ]
+    then
+        echo "Must not be in a release: profiles/$(basename "$user_file")"
         problems=1
     fi
 done

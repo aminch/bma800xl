@@ -492,10 +492,20 @@ void BMA_SyncFiles(void)
 
 /* ---- Configuration ---------------------------------------------------------- */
 
+/* MOUSE_DEVICE's values, in the order of INPUT_MOUSE_* (input.h): the
+   names atari800's -mouse option takes. */
+static const char *const mouse_devices[] = {
+	"OFF", "PAD", "TOUCH", "KOALA", "PEN", "GUN", "AMIGA", "ST", "TRAK", "JOY"
+};
+enum { MOUSE_DEVICES = sizeof(mouse_devices) / sizeof(mouse_devices[0]) };
+
 void PLATFORM_ConfigInit(void)
 {
 	view_mode = VIEW_NORMAL;
 	FujiNet_enabled = FALSE;
+	INPUT_mouse_mode = INPUT_MOUSE_OFF;
+	INPUT_mouse_port = 0;
+	INPUT_mouse_speed = 3;
 	/* Start in BASIC, like a real 800XL. Hold Option (F2) while booting a
 	   game that needs BASIC off, or turn it off in System Settings. */
 	Atari800_disable_basic = FALSE;
@@ -505,6 +515,31 @@ int PLATFORM_Configure(char *option, char *parameters)
 {
 	if (strcmp(option, "FUJINET_N1") == 0) {
 		FujiNet_enabled = Util_sscanbool(parameters) == 1;
+		return TRUE;
+	}
+	/* The mouse in atari800's Controller Configuration menu. */
+	if (strcmp(option, "MOUSE_DEVICE") == 0) {
+		int i;
+		for (i = 0; i < MOUSE_DEVICES; i++) {
+			if (Util_stricmp(parameters, mouse_devices[i]) == 0) {
+				INPUT_mouse_mode = i;
+				return TRUE;
+			}
+		}
+		return FALSE;
+	}
+	if (strcmp(option, "MOUSE_PORT") == 0) {
+		int port = Util_sscandec(parameters);
+		if (port < 1 || port > 4)
+			return FALSE;
+		INPUT_mouse_port = port - 1;
+		return TRUE;
+	}
+	if (strcmp(option, "MOUSE_SPEED") == 0) {
+		int speed = Util_sscandec(parameters);
+		if (speed < 1 || speed > 9)
+			return FALSE;
+		INPUT_mouse_speed = speed;
 		return TRUE;
 	}
 	/* Older versions kept these in atari800.cfg. They are BMA800XL
@@ -517,6 +552,9 @@ int PLATFORM_Configure(char *option, char *parameters)
 void PLATFORM_ConfigSave(FILE *fp)
 {
 	fprintf(fp, "FUJINET_N1=%d\n", FujiNet_enabled);
+	fprintf(fp, "MOUSE_DEVICE=%s\n", mouse_devices[INPUT_mouse_mode]);
+	fprintf(fp, "MOUSE_PORT=%d\n", INPUT_mouse_port + 1);
+	fprintf(fp, "MOUSE_SPEED=%d\n", INPUT_mouse_speed);
 }
 
 /* ---- On-screen message ------------------------------------------------------ */

@@ -25,6 +25,28 @@ Disk images, hard disk images, cartridges and disk sets aren't copied: a
 profile refers to them where they are. Two profiles using the same hard
 disk image share it, so changes made in one are seen in the other.
 
+## XL Office Collection
+
+BMA800XL comes with one profile, *XL Office Collection*, which starts the
+[XL Office](https://xloffice.mycomuapp.com/) Collection by MyComuApp: a
+word processor, spreadsheet, web browser, chat and more on one disk. Choose
+it under *Select Profile*; the disk starts by itself.
+
+XL Term, XL Browser and XL Chat need networking: turn on Ethernet or Wi-Fi
+under *Network* in the menu and reboot. FujiNet N1: is already on in this
+profile. XL Browser also needs a certificate file for `https://` addresses
+(see [NETWORKING.md](NETWORKING.md#fujinet-n1-xl-term-xl-chat-and-xl-browser)).
+
+The programs are on D1: and a data disk for your documents, with some
+samples, is on D2:. Put `D2:` in front of a name to save there, e.g.
+`D2:LETTER`; without it, documents go on the program disk. Browser bookmarks
+and the XL Term and XL Chat address books are always on the program disk.
+
+Both disks are in `disks/xloffice/`: `XLOffice-Collection-1.25.atr` and
+`XLOffice-Data.atr`. Keep a backup of them. The manual is at
+https://xloffice.mycomuapp.com/, and the README and licence are next to the
+disks.
+
 ## Shared settings
 
 These are the same in every profile, kept in `bma800xl-global.cfg`: the

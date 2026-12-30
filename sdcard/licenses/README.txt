@@ -30,5 +30,8 @@ projects; this folder has their notices and licences:
 The Raspberry Pi firmware and Wi-Fi firmware licences are with the
 firmware (LICENCE.broadcom, COPYING.linux, and the firmware folder).
 
+The XL Office Collection disk by MyComuApp is freeware with its own
+licence, disks/xloffice/LICENSE.txt.
+
 All third-party software in BMA800XL:
 https://github.com/aminch/bma800xl/blob/main/docs/THIRD_PARTY.md

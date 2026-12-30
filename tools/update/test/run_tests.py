@@ -104,7 +104,8 @@ def test_input(work):
         "-I", os.path.join(REPO, "src", "port"),
         "-I", os.path.join(REPO, "third_party", "atari800", "src"),
         "-o", exe, os.path.join(HERE, "input_test.c"),
-        os.path.join(SRC, "update_host.c")
+        os.path.join(SRC, "update_host.c"),
+        os.path.join(REPO, "src", "gamepad_profiles.c")
     ], check=True)
     subprocess.run([exe], check=True)
 

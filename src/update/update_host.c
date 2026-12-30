@@ -37,6 +37,7 @@
 #include "platform.h"
 #include "screen.h"
 
+#include "../gamepad_profiles.h"
 #include "../host.h"
 #include "../usb_hid_keys.h"
 #include "update_host.h"
@@ -116,6 +117,18 @@ static void repeat_key(int key, int pressed, unsigned source) {
   }
 }
 
+// 1 while pad's confirm button is held: the one that confirms in the menus
+// (gamepad_profiles.c), as in src/port/gamepad.c.
+static int pad_confirm(int pad) {
+  struct host_pad_info info;
+  if (!host_pad_info(pad, &info)) {
+    return 0;
+  }
+  const struct bma_gamepad_profile *profile =
+      BMA_GamepadProfile(info.usb_id, info.known);
+  return (host_pad_buttons(pad) >> profile->menu_confirm_button) & 1;
+}
+
 static unsigned joy_state(void) {
   unsigned bits = 0;
   for (int pad = 0; pad < HOST_PADS; pad++) {
@@ -127,7 +140,7 @@ static unsigned joy_state(void) {
     if (s & HOST_PAD_DOWN) bits |= JOY_DOWN;
     if (s & HOST_PAD_LEFT) bits |= JOY_LEFT;
     if (s & HOST_PAD_RIGHT) bits |= JOY_RIGHT;
-    if (s & HOST_PAD_A) bits |= JOY_SELECT;
+    if (pad_confirm(pad)) bits |= JOY_SELECT;
     if (s & HOST_PAD_B) bits |= JOY_BACK;
   }
   for (int port = 0; port < 2; port++) {

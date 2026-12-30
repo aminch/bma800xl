@@ -1,3 +1,11 @@
+## 2.0.3
+
+- Include the [XL Office](https://xloffice.mycomuapp.com/) Collection 1.25 disk by MyComuApp in `disks/xloffice`.
+- Include **XL Office Collection** profile that starts it with FujiNet N1: on (see [PROFILES.md](docs/PROFILES.md#xl-office-collection)).
+- Include **XL Office Data** sample disk
+- **Save Configuration** now also saves the mouse device, port and speed.
+- Fix the A button on the 8BitDo M30 not working in the BMA800XL Updater.
+  
 ## 2.0.2
 
 - Add **Joy2B+ Fire 2** and **Joy2B+ Fire 3** USB gamepad button actions, for games that support Joy2B+. #9

@@ -22,6 +22,7 @@
 
 #include <assert.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "../../../src/host.h"
 #include "../../../src/usb_hid_keys.h"
@@ -30,9 +31,20 @@
 static double now;
 static int event_ready, event_usage, event_pressed;
 static int pad, joystick;
+static uint32_t pad_buttons;
+static const char *pad_usb_id = "";
+static int pad_known;
 
 double host_time(void) { return now; }
 int host_pad_state(int index) { return index == 0 ? pad : -1; }
+uint32_t host_pad_buttons(int index) { return index == 0 ? pad_buttons : 0; }
+int host_pad_info(int index, struct host_pad_info *info) {
+  if (index != 0) return 0;
+  memset(info, 0, sizeof(*info));
+  snprintf(info->usb_id, sizeof(info->usb_id), "%s", pad_usb_id);
+  info->known = pad_known;
+  return 1;
+}
 int host_gpio_joystick(int port) { return port == 0 ? joystick : 0; }
 double host_option_double(const char *name, double fallback) {
   (void)name;
@@ -66,6 +78,18 @@ static void expect(int expected_key, int expected_pressed) {
 static void expect_none(void) {
   int key, pressed;
   assert(!uh_read_key(&key, &pressed));
+}
+
+// Presses the pad's button NUMBER (0 is the first) and lets it go.
+static void expect_confirm(int number, int confirms) {
+  pad_buttons = UINT32_C(1) << number;
+  pad = number == 0 ? HOST_PAD_A : number == 2 ? HOST_PAD_X : HOST_PAD_Y;
+  if (confirms) expect(UH_KEY_SELECT, 1);
+  expect_none();
+  pad_buttons = 0;
+  pad = 0;
+  if (confirms) expect(UH_KEY_SELECT, 0);
+  expect_none();
 }
 
 int main(void) {
@@ -130,6 +154,20 @@ int main(void) {
   expect(UH_KEY_SELECT, 0);
   keyboard(K_LEFT, 0);
   expect(UH_KEY_LEFT, 0);
+
+  // The first button (A) confirms, on known and generic pads.
+  for (pad_known = 0; pad_known < 2; pad_known++) {
+    expect_confirm(0, 1);
+    expect_confirm(2, 0);
+    expect_confirm(3, 0);
+  }
+  // The 8BitDo M30's first button is Y; A is its third.
+  pad_known = 0;
+  pad_usb_id = "venca3-24";
+  expect_confirm(0, 0);
+  expect_confirm(2, 1);
+  expect_confirm(3, 0);
+  pad_usb_id = "";
 
   pad = HOST_PAD_DOWN;
   uh_take_screen(1);

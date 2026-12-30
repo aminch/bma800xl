@@ -848,6 +848,25 @@ check_image trakball rightdown
 check_image trakball left
 check_image trakball click
 
+echo "The mouse device, port and speed are kept in atari800.cfg"
+mkdir -p "$OUT/mousesave" "$OUT/mouseload"
+cp "$OUT/trakball/trak.xex" "$OUT/mousesave/"
+printf 'Atari800\nMOUSE_PORT=2\nMOUSE_SPEED=5\n' > "$OUT/mousesave/atari800.cfg"
+run mousesave 50 "autostart=trak.xex" "${TRAK_KEYS}320 webui start trak.xex save\n400 quit\n"
+if [ "$(grep '^MOUSE_' "$OUT/mousesave/atari800.cfg" | tr '\n' ' ')" = "MOUSE_DEVICE=TRAK MOUSE_PORT=2 MOUSE_SPEED=5 " ]; then
+    pass "mousesave: the device chosen, the port and the speed are saved"
+else
+    fail "mousesave" "$(grep '^MOUSE_' "$OUT/mousesave/atari800.cfg")"
+fi
+cp "$OUT/trakball/trak.xex" "$OUT/mouseload/"
+printf 'Atari800\nMOUSE_DEVICE=TRAK\nMOUSE_PORT=9\n' > "$OUT/mouseload/atari800.cfg"
+run mouseload 50 "autostart=trak.xex" "320 mouse 0 0 1\n350 shot click.ppm\n360 quit\n"
+if cmp -s "$OUT/mouseload/click.ppm" "$OUT/trakball/click.ppm"; then
+    pass "mouseload: the saved trackball works, and a wrong port is ignored"
+else
+    fail "mouseload" "the picture differs from the trackball chosen in the menu"
+fi
+
 echo "The Home press that opens the menu isn't also Escape in it"
 run padhold 50 "" '1 pad 0 0\n150 pad 0 0x100\n250 pad 0 0\n280 shot menu.ppm\n290 quit\n'
 check_image padhold menu
