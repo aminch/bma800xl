@@ -169,6 +169,11 @@ mouse button is fire.
 *Missile Command* also needs **Ctrl+T** at its title screen to switch the
 game itself from joystick to trackball control, before pressing Start.
 
+*Save Configuration* keeps the mouse device, port and speed. While a mouse
+device is on, a joystick in the same port may not work, even with no mouse
+connected. Save it in a profile of its own (see [PROFILES.md](PROFILES.md))
+to keep it out of your other games.
+
 **Numeric keypad**: 8/2/4/6 and 7/9/1/3 for diagonals, 0 or 5 to fire. On by
 default; `keypad_joystick=0` turns it off.
 
