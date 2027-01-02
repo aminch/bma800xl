@@ -175,13 +175,23 @@ static int compare_times(const void *a, const void *b)
 	return (x > y) - (x < y);
 }
 
-/* Times a few vertical blanks to find the display's refresh rate. The rate
-   is from the middle half of the times, sorted: one blank noticed late makes
-   one time too long and the next too short. */
+/* The mean of the middle half of the times, sorted, which leaves out those
+   that vertical blanks noticed late made too long or too short. */
+static double middle_mean(double *times, int count)
+{
+	double sum = 0.0;
+	int i;
+	qsort(times, count, sizeof(times[0]), compare_times);
+	for (i = count / 4; i < count - count / 4; i++)
+		sum += times[i];
+	return sum / (count - count / 4 * 2);
+}
+
+/* Times a few vertical blanks to find the display's refresh rate. */
 static void measure_refresh_rate(void)
 {
 	enum { SKIP = 3, COUNT = 12 };
-	double times[COUNT], last = 0.0, sum = 0.0;
+	double times[COUNT], last = 0.0;
 	int i;
 	for (i = 0; i < SKIP + COUNT; i++) {
 		double t;
@@ -191,10 +201,7 @@ static void measure_refresh_rate(void)
 			times[i - SKIP] = t - last;
 		last = t;
 	}
-	qsort(times, COUNT, sizeof(times[0]), compare_times);
-	for (i = COUNT / 4; i < COUNT - COUNT / 4; i++)
-		sum += times[i];
-	refresh_rate = (COUNT - COUNT / 4 * 2) / sum;
+	refresh_rate = 1.0 / middle_mean(times, COUNT);
 	{
 		char msg[64];
 		snprintf(msg, sizeof(msg), "Display refresh rate: %.3f Hz", refresh_rate);
@@ -205,7 +212,11 @@ static void measure_refresh_rate(void)
 static int refresh_refined = FALSE;
 
 #if !defined(RASPPI) || RASPPI != 1
-static double vbl_window_start = 0.0;
+/* When vertical blanks happened, since the last missed or doubled one: the
+   first VBL_TIMES and the latest VBL_TIMES (number n at n % VBL_TIMES). */
+enum { VBL_TIMES = 100 };
+static double vbl_first[VBL_TIMES];
+static double vbl_latest[VBL_TIMES];
 static double vbl_last = 0.0;
 static long vbl_count = 0;
 
@@ -216,11 +227,24 @@ static void track_refresh_rate(void)
 
 	if (vbl_count == 0 || t - vbl_last > 1.5 * period || t - vbl_last < 0.5 * period) {
 		/* A missed or doubled vertical blank: start a new window. */
-		vbl_window_start = t;
 		vbl_count = 0;
 	}
+	if (vbl_count < VBL_TIMES)
+		vbl_first[vbl_count] = t;
+	vbl_latest[vbl_count % VBL_TIMES] = t;
 	vbl_last = t;
 	vbl_count++;
+}
+
+/* The refresh rate over the window, from the time between each of the first
+   blanks and the one vbl_count - VBL_TIMES later. */
+static double window_refresh_rate(void)
+{
+	double times[VBL_TIMES];
+	int i;
+	for (i = 0; i < VBL_TIMES; i++)
+		times[i] = vbl_latest[(vbl_count + i) % VBL_TIMES] - vbl_first[i];
+	return (vbl_count - VBL_TIMES) / middle_mean(times, VBL_TIMES);
 }
 #endif
 
@@ -244,14 +268,14 @@ static int refine_refresh_rate(void)
 	if (measured <= 0.0)
 		return FALSE;
 #else
-	if (vbl_count < 200)
-		return FALSE;
-	measured = (vbl_count - 1) / (vbl_last - vbl_window_start);
 	/* First refinement after about four seconds; later ones only when the
 	   sound is paused anyway (in the menus) and the figure has moved. */
-	if (refresh_refined && !(UI_is_active && fabs(measured / refresh_rate - 1.0) > 2e-5))
+	if (vbl_count < 2 * VBL_TIMES)
 		return FALSE;
-	if (refresh_refined && vbl_count < 1000)
+	if (refresh_refined && (!UI_is_active || vbl_count < 1000))
+		return FALSE;
+	measured = window_refresh_rate();
+	if (refresh_refined && fabs(measured / refresh_rate - 1.0) <= 2e-5)
 		return FALSE;
 #endif
 	Log_print("BMA800XL: display refresh rate %.4f Hz", measured);
