@@ -1,3 +1,11 @@
+## 2.2.0
+
+- Halve the boot time: Down to around 5 seconds.
+  - Faster SD card start.
+  - The Atari's power-on memory test runs at full speed.
+  - USB starts after Atari emulator starts to boot.
+- Fix the display's refresh rate sometimes being measured slightly wrong.
+
 ## 2.1.0
 
 - Include the [XL Office](https://xloffice.mycomuapp.com/) Collection 1.25 disk by MyComuApp in `disks/xloffice`.
