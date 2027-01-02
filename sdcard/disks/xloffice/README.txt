@@ -1,4 +1,4 @@
-XL Office Collection 1.25 - Every program on one disk
+XL Office Collection 1.28 - Every program on one disk
 ====================================================
 
 All the programs of the XL Office family on a single 1 MB disk image, with a
@@ -8,7 +8,7 @@ sample files. For any Atari XL/XE with 64 KB (600XL with 64 KB, 800XL, 1200XL, 6
 XEGS), NTSC or PAL.
 
 FILES
-  XLOffice-Collection-1.25.atr   1 MB disk image with MyDOS 4.53/4 and the menu
+  XLOffice-Collection-1.28.atr   1 MB disk image with MyDOS 4.53/4 and the menu
   README.txt                    These instructions
   LICENSE.txt                   Freeware license: free to use and share, unchanged
 
@@ -18,7 +18,7 @@ WHERE IT WORKS
   real 5.25" floppy: for real disks, use the separate disk of each program.
 
 HOW TO RUN
-  Mount XLOffice-Collection-1.25.atr as drive 1 (D1:) and turn on the computer.
+  Mount XLOffice-Collection-1.28.atr as drive 1 (D1:) and turn on the computer.
   There is no need to hold OPTION. The menu appears: press the letter of a program (W, C, S, B, A,
   P, F, G, T, X, N, R, I), or use the arrows and RETURN, or the joystick. L opens
   the settings: the language (English / Spanish) of every program and, in the
@@ -41,7 +41,7 @@ CREDITS
 
 -------------------------------------------------------------------------------
 
-XL Office Collection 1.25 - Todos los programas en un disco
+XL Office Collection 1.28 - Todos los programas en un disco
 ==========================================================
 
 Todos los programas de la familia XL Office en una sola imagen de disco de
@@ -51,7 +51,7 @@ sus archivos de ejemplo. Para cualquier Atari XL/XE de 64 KB (600XL con 64 KB, 8
 65XE, 130XE, 800XE, XEGS), NTSC o PAL.
 
 ARCHIVOS
-  XLOffice-Collection-1.25.atr   Imagen de disco de 1 MB con MyDOS 4.53/4 y el menu
+  XLOffice-Collection-1.28.atr   Imagen de disco de 1 MB con MyDOS 4.53/4 y el menu
   README.txt                    Estas instrucciones
   LICENSE.txt                   Licencia freeware: gratis para usar y compartir, sin cambios
 
@@ -62,7 +62,7 @@ DONDE FUNCIONA
   programa.
 
 COMO CORRERLO
-  Monte XLOffice-Collection-1.25.atr como unidad 1 (D1:) y encienda el
+  Monte XLOffice-Collection-1.28.atr como unidad 1 (D1:) y encienda el
   computador. No hace falta mantener OPTION. Aparece el menu: pulse la letra de un
   programa (W, C, S, B, A, P, F, G, T, X, N, R, I), o use las flechas y RETURN, o el
   joystick. L abre los ajustes: el idioma (ingles / espanol) de todos los

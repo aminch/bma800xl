@@ -42,7 +42,7 @@ samples, is on D2:. Put `D2:` in front of a name to save there, e.g.
 `D2:LETTER`; without it, documents go on the program disk. Browser bookmarks
 and the XL Term and XL Chat address books are always on the program disk.
 
-Both disks are in `disks/xloffice/`: `XLOffice-Collection-1.25.atr` and
+Both disks are in `disks/xloffice/`: `XLOffice-Collection.atr` and
 `XLOffice-Data.atr`. Keep a backup of them. The manual is at
 https://xloffice.mycomuapp.com/, and the README and licence are next to the
 disks.

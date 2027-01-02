@@ -1,4 +1,4 @@
-XL Office Collection 1.25 - Freeware license
+XL Office Collection 1.28 - Freeware license
 ===========================================
 
 Copyright MyComuApp. All rights reserved.
@@ -44,7 +44,7 @@ Questions: contacto@mycomuapp.com
 
 -------------------------------------------------------------------------------
 
-XL Office Collection 1.25 - Licencia freeware
+XL Office Collection 1.28 - Licencia freeware
 ============================================
 
 Copyright MyComuApp. Todos los derechos reservados.

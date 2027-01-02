@@ -124,7 +124,7 @@ REQUIRED_FILES=(
     "ROM/README.txt"
 
     # The XL Office Collection, with its README and licence, and its profile
-    "disks/xloffice/XLOffice-Collection-1.25.atr"
+    "disks/xloffice/XLOffice-Collection.atr"
     "disks/xloffice/XLOffice-Data.atr"
     "disks/xloffice/XLOffice.set"
     "disks/xloffice/README.txt"
