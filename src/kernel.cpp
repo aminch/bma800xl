@@ -1322,6 +1322,71 @@ void CKernel::Reboot(void) {
   reboot();
 }
 
+#if RASPPI == 4
+
+// The firmware's GPIO tags RPI_FIRMWARE_GET_GPIO_CONFIG and
+// RPI_FIRMWARE_SET_GPIO_CONFIG (include/soc/bcm2835/raspberrypi-firmware.h in
+// Linux), which Circle doesn't have. The firmware answers with GPIO 0 when
+// the request worked.
+#define PROPTAG_GET_GPIO_CONFIG 0x00030043
+#define PROPTAG_SET_GPIO_CONFIG 0x00038043
+
+struct TPropertyTagGPIOConfig {
+  TPropertyTag Tag;
+  u32 nGPIO;
+  u32 nDirection;   // 1: output
+  u32 nPolarity;
+  u32 nTermEnable;
+  u32 nTermPullUp;
+  u32 nState;       // only when setting
+} PACKED;
+
+// The Pi 400's power off line, GLOBAL_SHUTDOWN: line 5 of the firmware's
+// GPIOs, active high (gpio-poweroff in bcm2711-rpi-400.dtb).
+#define GPIO_GLOBAL_SHUTDOWN (EXP_GPIO_BASE + 5)
+
+static void SetGlobalShutdown(unsigned state) {
+  CBcmPropertyTags tags;
+  TPropertyTagGPIOState tag;
+  tag.nGPIO = GPIO_GLOBAL_SHUTDOWN;
+  tag.nState = state;
+  tags.GetTag(PROPTAG_SET_SET_GPIO_STATE, &tag, sizeof tag, 8);
+}
+
+// Switches the Pi 400 off. Makes the line an output, high, keeping its
+// polarity, then takes it low and high again 100 ms apart, and allows 3
+// seconds for the power to go: the steps and times of Linux's
+// drivers/power/reset/gpio-poweroff.c and
+// drivers/gpio/gpio-raspberrypi-exp.c. Returns only if the Pi is still on.
+static void PowerOffPi400(void) {
+  CBcmPropertyTags tags;
+  TPropertyTagGPIOConfig config;
+  memset(&config, 0, sizeof config);
+  config.nGPIO = GPIO_GLOBAL_SHUTDOWN;
+  // Without the state, which this tag doesn't have.
+  if (!tags.GetTag(PROPTAG_GET_GPIO_CONFIG, &config,
+                   sizeof config - sizeof config.nState, 20) ||
+      config.nGPIO != 0) {
+    return;
+  }
+  config.nGPIO = GPIO_GLOBAL_SHUTDOWN;
+  config.nDirection = 1;
+  config.nTermEnable = 0;
+  config.nTermPullUp = 0;
+  config.nState = 1;
+  if (!tags.GetTag(PROPTAG_SET_GPIO_CONFIG, &config, sizeof config, 24) ||
+      config.nGPIO != 0) {
+    return;
+  }
+  CTimer::SimpleMsDelay(100);
+  SetGlobalShutdown(0);
+  CTimer::SimpleMsDelay(100);
+  SetGlobalShutdown(1);
+  CTimer::SimpleMsDelay(3000);
+}
+
+#endif
+
 void CKernel::PowerOff(void) {
 #if RASPPI >= 4
   mLogger.Write(FromKernel, LogNotice, "Powering off");
@@ -1338,12 +1403,19 @@ void CKernel::PowerOff(void) {
     TPropertyTagSimple tag;
     tags.GetTag(0x00030048, &tag, sizeof tag, 0);
   }
-  // Then a restart into "partition 63", which the firmware takes as a halt:
-  // the same as Linux's power off on the Raspberry Pi (bcm2835_wdt.c,
-  // bcm2835_power_off). The Pi 4 B's bootloader then halts, waking on
-  // GPIO3 (WAKE_ON_GPIO=1, its default; with 0 and POWER_OFF_ON_HALT=1 it
-  // switches its outputs off); the Pi 400's switches off, and its power key
-  // turns it back on (rpi-eeprom firmware-2711/release-notes.md). The Pi 5,
+#if RASPPI == 4
+  // The Pi 400 has a line that switches it off; its power key turns it back
+  // on.
+  if (CMachineInfo::Get()->GetMachineModel() == MachineModel400) {
+    PowerOffPi400();
+  }
+#endif
+  // Then, and on the Pi 400 if it is still on, a restart into "partition 63",
+  // which the firmware takes as a halt: the same as Linux's power off on the
+  // other boards (bcm2835_wdt.c, bcm2835_power_off). The Pi 4 B's bootloader
+  // then halts, waking on GPIO3 (WAKE_ON_GPIO=1, its default; with 0 and
+  // POWER_OFF_ON_HALT=1 it switches its outputs off)
+  // (rpi-eeprom firmware-2711/release-notes.md). The Pi 5,
   // 500 and 500+ halt until their power button or key is pressed (Raspberry
   // Pi documentation, "Raspberry Pi 5 power button"). Circle:
   // CBcmWatchdog.
