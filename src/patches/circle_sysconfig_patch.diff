@@ -1,5 +1,5 @@
 diff --git a/include/circle/sysconfig.h b/include/circle/sysconfig.h
-index 566e6eb7..fed5f043 100644
+index 566e6eb7..95c5f0be 100644
 --- a/include/circle/sysconfig.h
 +++ b/include/circle/sysconfig.h
 @@ -155,7 +155,7 @@
@@ -29,6 +29,15 @@ index 566e6eb7..fed5f043 100644
  #endif
  #endif
  
+@@ -261,7 +261,7 @@
+ // You can reduce the time needed for booting, if you disable this.
+ 
+ #ifndef NO_CALIBRATE_DELAY
+-#define CALIBRATE_DELAY
++//#define CALIBRATE_DELAY
+ #endif
+ 
+ ///////////////////////////////////////////////////////////////////////
 @@ -467,7 +467,7 @@
  // GNU-C 12.x uses floating point registers for optimization. This may
  // occur anywhere in the code, even in IRQ and FIQ handlers.

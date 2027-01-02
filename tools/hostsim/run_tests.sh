@@ -136,6 +136,8 @@ check_audio() {
 echo "Boot to BASIC and type"
 run basic 50 "" '150 shot boot.ppm\n160 type PRINT 2+2\\n\n220 shot print.ppm\n230 quit\n'
 check_log basic "synchronised to display" "locked to a 50 Hz display"
+check_log basic "Atari screen on after [0-9]+ frames \\(fast start\\)" "the memory test runs fast"
+check_log basic "First picture" "the first picture is logged"
 check_image basic boot
 check_image basic print
 

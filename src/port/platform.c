@@ -29,6 +29,9 @@
  * then perfectly smooth. The sound is generated at a rate scaled by the
  * small difference between the two frame rates so the audio buffer neither
  * fills up nor runs dry. Otherwise atari800's own timer based pacing is used.
+ *
+ * The fast start is from FL8BIT's src/emulators/atari800/quick-start.c
+ * (Copyright (C) 2027 aminch, GPL 3 or later), adapted to this main loop.
  */
 
 #include "config.h"
@@ -40,7 +43,10 @@
 #include <unistd.h>
 
 #include "akey.h"
+#include "antic.h"
 #include "atari.h"
+#include "cartridge.h"
+#include "cassette.h"
 #include "colours.h"
 #include "cpu.h"
 #include "input.h"
@@ -163,18 +169,32 @@ static void crash_logging_init(void)
 	UI_BASIC_driver.fInit();
 }
 
-/* Times a few vertical blanks to find the display's refresh rate. */
+static int compare_times(const void *a, const void *b)
+{
+	double x = *(const double *) a, y = *(const double *) b;
+	return (x > y) - (x < y);
+}
+
+/* Times a few vertical blanks to find the display's refresh rate. The rate
+   is from the middle half of the times, sorted: one blank noticed late makes
+   one time too long and the next too short. */
 static void measure_refresh_rate(void)
 {
 	enum { SKIP = 3, COUNT = 12 };
-	double start = 0.0;
+	double times[COUNT], last = 0.0, sum = 0.0;
 	int i;
 	for (i = 0; i < SKIP + COUNT; i++) {
+		double t;
 		host_video_present(TRUE);
-		if (i == SKIP - 1)
-			start = host_time();
+		t = host_time();
+		if (i >= SKIP)
+			times[i - SKIP] = t - last;
+		last = t;
 	}
-	refresh_rate = COUNT / (host_time() - start);
+	qsort(times, COUNT, sizeof(times[0]), compare_times);
+	for (i = COUNT / 4; i < COUNT - COUNT / 4; i++)
+		sum += times[i];
+	refresh_rate = (COUNT - COUNT / 4 * 2) / sum;
 	{
 		char msg[64];
 		snprintf(msg, sizeof(msg), "Display refresh rate: %.3f Hz", refresh_rate);
@@ -371,6 +391,66 @@ static void feed_silence(void)
 		host_sound_write(silence, frames);
 }
 
+/* ---- Start ------------------------------------------------------------------ */
+
+/* An Atari's screen is black after power-on while its OS tests the memory.
+   Until ANTIC is told to read a display list, the emulation runs as fast as
+   it can, without showing frames or playing sound. Not with a cartridge or a
+   tape that starts, nor if the screen is on already (a saved state). */
+#define DMACTL_SCREEN_ON 0x20       /* ANTIC reads a display list */
+#define FAST_START_MAX_FRAMES 150   /* for an OS that leaves the screen off */
+
+static int fast_start = FALSE;
+static int start_frame = 0;
+static int screen_on_logged = FALSE;
+static int first_picture_logged = FALSE;
+
+static void fast_start_begin(void)
+{
+	start_frame = Atari800_nframes;
+	fast_start = CARTRIDGE_main.type == CARTRIDGE_NONE && !CASSETTE_hold_start
+	             && !(ANTIC_DMACTL & DMACTL_SCREEN_ON);
+	if (fast_start)
+		Sound_Pause();
+}
+
+static void fast_start_end(void)
+{
+	if (fast_start) {
+		fast_start = FALSE;
+		Sound_Continue();
+	}
+}
+
+/* After each emulated frame. */
+static void fast_start_update(void)
+{
+	int frames = Atari800_nframes - start_frame;
+
+	if (!screen_on_logged && (ANTIC_DMACTL & DMACTL_SCREEN_ON)) {
+		char msg[64];
+		snprintf(msg, sizeof(msg), "Atari screen on after %d frames%s", frames,
+		         fast_start ? " (fast start)" : "");
+		host_log(msg);
+		screen_on_logged = TRUE;
+	}
+	if (fast_start) {
+		if (screen_on_logged || frames >= FAST_START_MAX_FRAMES)
+			fast_start_end();
+		else
+			feed_silence();
+	}
+}
+
+/* After each picture shown. */
+static void log_first_picture(void)
+{
+	if (!first_picture_logged) {
+		host_log("First picture");
+		first_picture_logged = TRUE;
+	}
+}
+
 /* ---- Time ------------------------------------------------------------------- */
 
 /* atari800's clock: real time plus the sleeps it asked for that were
@@ -392,8 +472,9 @@ double PLATFORM_Time(void)
 void PLATFORM_Sleep(double s)
 {
 	/* With the emulation locked to the display, the wait for vertical blank
-	   does the pacing; atari800's timer would only make frames late. */
-	if (s <= 0.0 || (vsync_lock && !UI_is_active && !Atari800_turbo)) {
+	   does the pacing; atari800's timer would only make frames late. The
+	   fast start doesn't wait at all. */
+	if (s <= 0.0 || (!UI_is_active && (fast_start || (vsync_lock && !Atari800_turbo)))) {
 		if (s > 0.0)
 			skipped_sleep += s;
 		host_yield();
@@ -906,6 +987,7 @@ void bma800xl_main(void)
 	   is set again. */
 	update_run_if_pending();
 	apply_view();
+	fast_start_begin();
 
 	for (;;) {
 		INPUT_key_code = PLATFORM_Keyboard();
@@ -913,6 +995,9 @@ void bma800xl_main(void)
 			capture_pending = TRUE;
 			INPUT_key_code = AKEY_NONE;
 		}
+
+		if (INPUT_key_code == AKEY_UI || INPUT_key_code == AKEY_KEYB)
+			fast_start_end();
 
 		/* F1, Home or Select+Start open the BMA800XL menu, which leads on
 		   to atari800's. Alt+letter shortcuts go straight to atari800's. */
@@ -946,7 +1031,8 @@ void bma800xl_main(void)
 
 		BMA_ReadMouse();
 		Atari800_Frame();
-		if (Atari800_display_screen) {
+		fast_start_update();
+		if (Atari800_display_screen && !fast_start) {
 			int web_capture = BMA_WebCaptureStart();
 			if (capture_pending || web_capture) {
 				char name[BMA_CAPTURE_FILENAME_MAX];
@@ -961,6 +1047,7 @@ void bma800xl_main(void)
 					BMA_WebCaptureDone(saved, name);
 			}
 			PLATFORM_DisplayScreen();
+			log_first_picture();
 		} else
 			host_yield();
 
