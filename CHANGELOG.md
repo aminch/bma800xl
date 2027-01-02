@@ -4,6 +4,7 @@
   - Faster SD card start.
   - The Atari's power-on memory test runs at full speed.
   - USB starts after Atari emulator starts to boot.
+- Update the emulator core to [Atari800 7.3.3](https://github.com/atari800/atari800/releases/tag/ATARI800_7_3_3).
 - Fix the display's refresh rate sometimes being measured slightly wrong.
 
 ## 2.1.0
