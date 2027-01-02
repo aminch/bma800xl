@@ -32,9 +32,9 @@ The [FujiNet project](https://fujinet.online/) developed the Atari network-devic
 
 ## XL Office Collection
 
-The SD card includes the XL Office Collection 1.25 by MyComuApp, from [https://xloffice.mycomuapp.com/](https://xloffice.mycomuapp.com/). It is a separate program that runs on the emulated Atari, not part of BMA800XL's code, and isn't under the GNU General Public License.
+The SD card includes the XL Office Collection 1.28 by MyComuApp, from [https://xloffice.mycomuapp.com/](https://xloffice.mycomuapp.com/). It is a separate program that runs on the emulated Atari, not part of BMA800XL's code, and isn't under the GNU General Public License.
 
-It is freeware, copyright MyComuApp: free to use and to share complete and unchanged, but not to sell or modify. The disk image, README and licence are included unchanged, with MyComuApp's sample data disk, [`XLOffice-Data.atr`](https://xloffice.mycomuapp.com/download/XLOffice-Data.atr). Its [licence](../sdcard/disks/xloffice/LICENSE.txt) and [README](../sdcard/disks/xloffice/README.txt) are with it in [`sdcard/disks/xloffice/`](../sdcard/disks/xloffice/) and on the SD card. The disk also contains MyDOS 4.53/4 by Wordmark Systems (Charles Marslett and Robert Puff), freeware.
+It is freeware, copyright MyComuApp: free to use and to share complete and unchanged, but not to sell or modify. The disk image (renamed `XLOffice-Collection.atr`), README and licence are included unchanged, with MyComuApp's sample data disk, [`XLOffice-Data.atr`](https://xloffice.mycomuapp.com/download/XLOffice-Data.atr). Its [licence](../sdcard/disks/xloffice/LICENSE.txt) and [README](../sdcard/disks/xloffice/README.txt) are with it in [`sdcard/disks/xloffice/`](../sdcard/disks/xloffice/) and on the SD card. The disk also contains MyDOS 4.53/4 by Wordmark Systems (Charles Marslett and Robert Puff), freeware.
 
 ## GCC Runtime
 
