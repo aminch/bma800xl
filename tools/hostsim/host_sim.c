@@ -883,6 +883,8 @@ int host_display_caps(void)
 	return caps != NULL ? atoi(caps) : HOST_DISPLAY_CONFIG | HOST_DISPLAY_COMPOSITE;
 }
 
+void host_first_picture(void) {}
+
 void host_log(const char *message)
 {
 	fprintf(stderr, "[log] %s\n", message);

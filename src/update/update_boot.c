@@ -18,9 +18,9 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // From BMC64's src/update/update_boot.c, unchanged apart from the BMA800XL
-// name.
+// name and update_is_pending().
 //
-// The two entry points the rest of BMA800XL calls (update.h).
+// The entry points the rest of BMA800XL calls (update.h).
 //
 
 #include "update.h"
@@ -45,6 +45,8 @@ void update_boot_check(void) {
     uh_log(UA_ZIP " found");
   }
 }
+
+int update_is_pending(void) { return update_pending; }
 
 void update_run_if_pending(void) {
   if (!update_pending) {

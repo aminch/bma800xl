@@ -269,6 +269,9 @@ double host_display_vblank_rate(double estimate);
                                         sdtv_mode in config.txt (the Pi 0
                                         to 3 and Pi 4 B, not the Pi 400) */
 int host_display_caps(void);
+/* Call once the emulator has shown its first picture. */
+void host_first_picture(void);
+
 /* Writes a line of text to the log. */
 void host_log(const char *message);
 

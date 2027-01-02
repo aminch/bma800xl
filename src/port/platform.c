@@ -467,10 +467,11 @@ static void fast_start_update(void)
 }
 
 /* After each picture shown. */
-static void log_first_picture(void)
+static void picture_shown(void)
 {
 	if (!first_picture_logged) {
 		host_log("First picture");
+		host_first_picture();
 		first_picture_logged = TRUE;
 	}
 }
@@ -1071,7 +1072,7 @@ void bma800xl_main(void)
 					BMA_WebCaptureDone(saved, name);
 			}
 			PLATFORM_DisplayScreen();
-			log_first_picture();
+			picture_shown();
 		} else
 			host_yield();
 

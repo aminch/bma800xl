@@ -39,6 +39,9 @@ extern "C" {
 // /bma800xl-update.zip is waiting.
 void update_boot_check(void);
 
+// Whether an update is waiting, after update_boot_check().
+int update_is_pending(void);
+
 // On the emulator's core, once atari800 has started and before the emulation
 // runs. If an update is waiting, shows the update view. Returns when the user
 // chooses not to update now; if the update is applied, BMA800XL reboots

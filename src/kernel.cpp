@@ -19,7 +19,9 @@
 //
 // Gamepad names and individual buttons use Circle's usb/usbgamepad.h and
 // device.h interfaces. The USB sticks follow Circle's
-// doc/usb-plug-and-play.txt and addon/fatfs/diskio.cpp.
+// doc/usb-plug-and-play.txt and addon/fatfs/diskio.cpp. Starting USB on core
+// 0 with the emulator already running on core 1 is from BMC64's
+// src/viceapp.cpp.
 //
 
 #include "kernel.h"
@@ -30,11 +32,13 @@
 #include "options_upgrade.h"
 #include "pi45/board.h"
 #include "profiles/profiles.h"
+#include "sdcard/sd_fs.h"
 #include "update/update.h"
 
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+#include <strings.h>
 
 #include <circle/bcmpropertytags.h>
 #include <circle/bcmwatchdog.h>
@@ -75,6 +79,11 @@ static const unsigned kJoyGpio[2][5] = {
     {17, 18, 27, 22, 23}, // Atari joystick port 1
     {5, 6, 12, 13, 19},   // Atari joystick port 2
 };
+
+#ifdef ARM_ALLOW_MULTI_CORE
+// USB starts this long after the emulator if no picture has been shown.
+#define USB_START_TIMEOUT (5 * CLOCKHZ)
+#endif
 
 CKernel *CKernel::s_pThis = 0;
 
@@ -290,8 +299,18 @@ bool CKernel::Initialize(void) {
   NetworkInitialize(&mOptions);
   mLog.Flush();
 
-  if (!mUSBHCI.Initialize()) {
-    return false;
+  // On the Pi 2 and later USB starts once the first picture is shown (Run()),
+  // unless it is needed before.
+#ifdef ARM_ALLOW_MULTI_CORE
+  bool usb_first = USBNeededAtStart();
+#else
+  bool usb_first = true;
+#endif
+  if (usb_first) {
+    if (!mUSBHCI.Initialize()) {
+      return false;
+    }
+    m_bUSBStarted = true;
   }
   for (unsigned i = 0; i < HOST_USB_STICKS; i++) {
     if (f_mount(&mUSBFileSystem[i], kUSBVolume[i], 0) != FR_OK) {
@@ -362,6 +381,69 @@ bool CKernel::Initialize(void) {
   return ok;
 }
 
+#ifdef ARM_ALLOW_MULTI_CORE
+
+// Whether TEXT has a path on a USB stick in it.
+static bool NamesUSBStick(const char *text) {
+  for (; *text != '\0'; text++) {
+    for (unsigned i = 0; i < HOST_USB_STICKS; i++) {
+      if (strncasecmp(text, kUSBVolume[i], strlen(kUSBVolume[i])) == 0) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+// Whether a line of the file at PATH has a path on a USB stick in it, other
+// than the folders atari800's file browser was last in. A file too big to
+// check counts as having one.
+static bool FileNamesUSBStick(const char *path) {
+  const int size = 32 * 1024;
+  char *text = new char[size];
+  int length = sd_read_file(path, text, size);
+  bool found = length < 0 && length != SD_NOT_FOUND;
+  if (length > 0) {
+    char *line = text;
+    while (!found && line != 0) {
+      char *end = strchr(line, '\n');
+      if (end != 0) {
+        *end++ = '\0';
+      }
+      found = strncmp(line, "ATARI_FILES_DIR=", 16) != 0 &&
+              strncmp(line, "SAVED_FILES_DIR=", 16) != 0 && NamesUSBStick(line);
+      line = end;
+    }
+  }
+  delete[] text;
+  return found;
+}
+
+// An update's view needs a keyboard or gamepad, and a disk, cartridge, tape
+// or ROM the emulator starts with can be on a stick.
+bool CKernel::USBNeededAtStart(void) {
+  const char *reason = 0;
+  const char *disk_set = mOptions.Get("disk_set", "");
+  char atari_config[PROFILES_MAX_PATH_LEN];
+  profiles_path(profiles_running()->id, "atari800.cfg", atari_config,
+                sizeof atari_config);
+  if (update_is_pending()) {
+    reason = "an update is waiting";
+  } else if (NamesUSBStick(mOptions.Get("autostart", "")) ||
+             NamesUSBStick(disk_set) ||
+             (disk_set[0] != '\0' && FileNamesUSBStick(disk_set)) ||
+             FileNamesUSBStick(atari_config)) {
+    reason = "the settings use a USB stick";
+  }
+  if (reason == 0) {
+    return false;
+  }
+  mLogger.Write(FromKernel, LogNotice, "USB starts before the emulator: %s", reason);
+  return true;
+}
+
+#endif
+
 void CKernel::UpdateUSBPlugAndPlay(void) {
   if (mUSBHCI.UpdatePlugAndPlay()) {
     SetupUSBKeyboards();
@@ -386,6 +468,7 @@ TShutdownMode CKernel::Run(void) {
   bma800xl_main();
   return ShutdownHalt;
 #else
+  unsigned launched = CTimer::GetClockTicks();
   mEmulatorCore.Launch();
 
 #if RASPPI >= 4
@@ -406,13 +489,27 @@ TShutdownMode CKernel::Run(void) {
   }
 #endif
 
-  // Core 0 only looks after USB devices coming and going, and watches that
-  // the emulator on core 1 keeps going. Interrupts keep being handled here.
+  // Core 0 starts USB if it hasn't yet, looks after USB devices coming and
+  // going, and watches that the emulator on core 1 keeps going. Interrupts
+  // keep being handled here.
   unsigned last_beat = 0;
   unsigned last_change = CTimer::GetClockTicks();
   bool stalled = false;
+  bool start_usb = !m_bUSBStarted;
   for (;;) {
-    UpdateUSBPlugAndPlay();
+    if (start_usb &&
+        (m_bFirstPicture || CTimer::GetClockTicks() - launched > USB_START_TIMEOUT)) {
+      start_usb = false;
+      if (mUSBHCI.Initialize()) {
+        m_bUSBStarted = true;
+        mLogger.Write(FromKernel, LogNotice, "USB started");
+      } else {
+        mLogger.Write(FromKernel, LogError, "Cannot start USB");
+      }
+    }
+    if (m_bUSBStarted) {
+      UpdateUSBPlugAndPlay();
+    }
 
     unsigned beat = s_Core1Beat;
     unsigned now = CTimer::GetClockTicks();
@@ -1483,6 +1580,8 @@ extern int circle_get_network_ip_address(char *address, unsigned int size);
 int host_network_address(char *address, unsigned size) {
   return circle_get_network_ip_address(address, size);
 }
+
+void host_first_picture(void) { CKernel::Get()->FirstPicture(); }
 
 void host_log(const char *message) {
   CLogger::Get()->Write(FromKernel, LogNotice, "%s", message);

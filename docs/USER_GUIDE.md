@@ -137,7 +137,9 @@ once. Characters the Atari has no key for, such as `å ø æ ä ö ü ß £`, ca
 only be typed in the menus (Wi-Fi network names and passwords, file names).
 
 To boot a game with BASIC switched off, hold **F2** (Option) while it starts,
-or turn BASIC off in *System Settings*.
+or turn BASIC off in *System Settings*. Note: on the
+Pi 2 and later the keyboard and gamepads work a few seconds after the
+picture appears so you will need to use the system setting.
 
 ## Joysticks
 

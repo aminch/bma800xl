@@ -139,6 +139,7 @@ public:
   int GetLogDestination(void) const { return mLog.GetDestination(); }
   // Core 1: writes queued log text to the log file.
   void DrainLog(void) { mLog.Drain(); }
+  void FirstPicture(void) { m_bFirstPicture = true; }
 
   static CKernel *Get(void) { return s_pThis; }
 
@@ -160,6 +161,9 @@ public:
   void UpdateUSBPlugAndPlay(void);
 
 private:
+#ifdef ARM_ALLOW_MULTI_CORE
+  bool USBNeededAtStart(void);
+#endif
   void SetupUSBKeyboards(void);
   void SetupUSBGamePads(void);
   void SetupUSBMice(void);
@@ -273,6 +277,11 @@ private:
   CGPIOPin *m_pJoyPins[2][5];
 
   CSpinLock m_Lock;
+
+  // Core 0 only.
+  bool m_bUSBStarted = false;
+  // Set on core 1 once the emulator has shown a picture, read on core 0.
+  volatile bool m_bFirstPicture = false;
 
   static CKernel *s_pThis;
   // Until the emulator is launched only core 0 runs, and may write the log

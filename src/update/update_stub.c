@@ -21,12 +21,14 @@
 // and also built into the PC test harness.
 //
 // Built instead of the updater when updater.cfg has updater = off (or there is
-// no updater.cfg), and in the PC test harness (tools/hostsim): the two entry
+// no updater.cfg), and in the PC test harness (tools/hostsim): the entry
 // points do nothing, so bma800xl-update.zip is ignored.
 //
 
 #include "update.h"
 
 void update_boot_check(void) {}
+
+int update_is_pending(void) { return 0; }
 
 void update_run_if_pending(void) {}
